@@ -7,7 +7,7 @@ import { placeLayers as oldPlaceLayers, placeId, PLACE_IDS, PLACE_UI as OLD_UI }
 import { newYear } from "./places/newyear.js";
 import { zzPrint, hatOnHead, capyParts } from "./judge.js";
 import { judgeFigureOf, itemSeatOf, judgeId } from "./judges.js";
-import { lightOf, inked, tinted, shading, groundShadow, fillSlots } from "./light.js";
+import { lightOf, inked, tinted, grained, shading, groundShadow, fillSlots } from "./light.js";
 import { NEW_JUDGE } from "../style.js";
 import { pile, loaf, PILE } from "./loaf.js";
 import { KEY } from "./cat.js";
@@ -162,7 +162,9 @@ export function sceneParts(o = {}) {
     /* o.lightRes 2: a coarser grid for a small picture (the album's postcards), a quarter of the work */
     const over = shading(parts, lit, o.lightRes === 2 ? 2 : 1);
     if (over.head) over.head = `<g transform="translate(-200 -182)">${over.head}</g>`;
-    lit0 = fillSlots(tinted(inked(character0), lit.tint), over);
+    /* o.grain: the paper grain too (off in the game: the designer did not pick it; a comparison asked for it, 2026-11-28) */
+    const done = tinted(inked(character0), lit.tint);
+    lit0 = fillSlots(o.grain ? grained(done) : done, over);
   }
   const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${lit0}</g>` : lit0;
   const moving = lit ? tinted(inked(runners), lit.tint) : runners;

@@ -17,6 +17,7 @@
      head move on their own and are left out; the time of day's colour still reaches them.
    - groundShadow(light): a soft dark oval under the feet, away from the sun. */
 import { f } from "../util.js";
+import { GRAIN_TILE, GRAIN_UNITS } from "./grain.js";
 
 export const KEY = "#262122";
 /* which side the sun is on at each place: 1 on the right (the station), -1 on the left (the hot spring, the jungle,
@@ -63,6 +64,24 @@ export function tinted(svg, tint) {
   return String(svg).replace(/\b(fill|stroke|stop-color)="(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})"/g, (m, k, c) => {
     if (!memo.has(c)) memo.set(c, times(c, tint));
     return `${k}="${memo.get(c)}"`;
+  });
+}
+
+/* The paper grain (on the board; the designer left it out, then asked to see it beside, 2026-11-28): over every shape with a
+   colour of its own, and every wide band of fur or yarn, the same shape again painted with a small tile of faint dark
+   specks (print/grain.js, made by tools/art/grain.mjs). Each copy is in its shape's own group, so it moves with it.
+   A shape that is already see-through (a shade, the belly) is left, so no place gets the specks twice. Off unless
+   asked for (sceneParts o.grain) */
+export const grainDefs = () => `<pattern id="lc-grain" patternUnits="userSpaceOnUse" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"><image href="${GRAIN_TILE}" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"/></pattern>`;
+export function grained(svg) {
+  return grainDefs() + String(svg).replace(/<(path|rect|circle|ellipse|polygon)\b([^>]*?)\/>/g, (m, tag, attrs) => {
+    if (/\s(opacity|fill-opacity|stroke-dasharray|id)=/.test(attrs)) return m;
+    const fill = (attrs.match(/\sfill="([^"]*)"/) || [])[1], w = +((attrs.match(/\sstroke-width="([0-9.]+)"/) || [])[1] || 0);
+    let a;
+    if (fill && fill[0] === "#") a = attrs.replace(/\sfill="[^"]*"/, ' fill="url(#lc-grain)"').replace(/\sstroke="[^"]*"/, ' stroke="none"');
+    else if (fill === "none" && w > 6 && /\sstroke="#/.test(attrs)) a = attrs.replace(/\sstroke="[^"]*"/, ' stroke="url(#lc-grain)"');
+    else return m;
+    return `${m}<${tag}${a} pointer-events="none"/>`;
   });
 }
 
