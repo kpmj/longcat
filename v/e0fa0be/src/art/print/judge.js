@@ -7,7 +7,7 @@ import { FACES } from "../judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { moreItems } from "./items.js";
 import { stationItems } from "./station-items.js";
-import { slot, pathPolys, ellPoly, inked } from "./light.js";
+import { slot, pathPolys, ellPoly, inked, grained } from "./light.js";
 
 export const J = { fur: "#b3885d", dk: "#916b46", muzzle: "#d3b189", ink: "#2a2223", key: "#262122", yuzu: "#ebb229", yuzuDk: "#cf8f1c", leaf: "#5d8a63", ear: "#c79c84", mouth: "#7a3b33", white: "#f8f2e2", tear: "#8fb8cc", card: "#f3ead6" };
 const LW = 2.7;
@@ -135,9 +135,11 @@ export function hatOnHead(L, seat = YUZU_SEAT, extra = {}) {
 export function judgeHead(face, o = {}) {
   const p = typeof face === "object" && face ? face : printPose(face);
   /* the new capybara's ears are pointed and stand at the head's top corners; the first one's are small and round */
-  const earArt = NEW_JUDGE
+  const earArt0 = NEW_JUDGE
     ? (sx, flick) => `<g transform="translate(${sx * 63} -99) scale(${sx * 1.05} 1.05) rotate(${-12 + (flick ? -30 : 0)})">${sh("M-17 14L-10 -16Q-6 -26 2 -19L18 7Z", J.fur)}${fl("M-9 10L-5 -9Q-2 -15 3 -10L10 5Z", "#e9c9a0", .95)}</g>`
     : (sx, flick) => `<g transform="translate(${sx * 67} -71) rotate(${sx * 40 + (flick ? -34 : 0)})">${sh(ell(0, 0, 9, 11.5), J.dk)}${fl(ell(0, 1.5, 4, 6), J.ear, .9)}</g>`;
+  /* the paper grain (print/light.js): the ears and the thing on the head move on their own, so they get it shape by shape */
+  const grainy = !!(o.lit && o.lit.grain), earArt = (sx, flick) => (grainy ? grained(earArt0(sx, flick)) : earArt0(sx, flick));
   /* animated: each ear twitches now and then, out of step with the other */
   /* the finer judge (o.motion) also says which side an ear is on (--lc-d), so both lie back outwards */
   const ear = (sx, flick) => (o.animate && !flick ? `<g class="lc-ear" style="animation-delay:${sx < 0 ? -2 : -5.6}s;animation-duration:${sx < 0 ? 7.5 : 9.5}s${o.motion && o.motion.face ? `;--lc-d:${sx}` : ""}">${earArt(sx, flick)}</g>` : earArt(sx, flick))
@@ -168,7 +170,7 @@ export function judgeHead(face, o = {}) {
   /* animated: the yuzu can be tapped on its own and hops. o.itemLift: how far the hat has raised it */
   const lift = num(o.itemLift);
   /* o.item: what is on the head, the yuzu unless a place says otherwise; its data-tap is its own name */
-  const itemId = ITEMS[o.item] ? o.item : "yuzu", item = ITEMS[itemId];
+  const itemId = ITEMS[o.item] ? o.item : "yuzu", item0 = ITEMS[itemId], item = (h, l) => (grainy ? grained(item0(h, l)) : item0(h, l));
   const yz = o.animate && !p.hop ? `<g data-tap="${itemId}"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item(0, lift)}</g>` : item(0, lift)}</g></g>` : item(p.hop, lift);
   /* the new head: the face sits higher (NEW.face), and its outline is open at the bottom, where the body goes on */
   const faceArt = NEW_JUDGE ? `<g transform="translate(0 ${NEW.face})">${muzzle}${face2}${brow}${tear}</g>` : muzzle + face2 + brow + tear;

@@ -30,7 +30,8 @@ export const LIGHT = {
   golden: { shadow: "#5a2d3a", sa: .32, rim: "#ffd391", ra: .5, tint: "#ffe6c4", ground: .26 },
   night: { shadow: "#1c2240", sa: .38, rim: "#cfdcff", ra: .3, tint: "#aebbe0", ground: .32 },
 };
-export const lightOf = (place, time) => (LIGHT[time] ? { place, time, side: SUN_SIDE[place] || -1, ...LIGHT[time] } : null);
+/* grain: the paper grain too (style.js GRAIN, or a page that asks) */
+export const lightOf = (place, time, grain = false) => (LIGHT[time] ? { place, time, side: SUN_SIDE[place] || -1, ...LIGHT[time], grain: !!grain } : null);
 
 /* ---- colours ---- */
 const rgb = h => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -67,19 +68,21 @@ export function tinted(svg, tint) {
   });
 }
 
-/* The paper grain (on the board; the designer left it out, then asked to see it beside, 2026-11-28): over every shape with a
-   colour of its own, and every wide band of fur or yarn, the same shape again painted with a small tile of faint dark
-   specks (print/grain.js, made by tools/art/grain.mjs). Each copy is in its shape's own group, so it moves with it.
-   A shape that is already see-through (a shade, the belly) is left, so no place gets the specks twice. Off unless
-   asked for (sceneParts o.grain) */
+/* The paper grain (on the board; the designer left it out, then asked to see it beside, and then in the game, 2026-11-28): a
+   small tile of faint dark specks (print/grain.js, made by tools/art/grain.mjs), repeated. On the big parts (the feet,
+   the body, the head, each garment) it is one shape, the part's outline, laid with the shade (shading below). On the
+   small things that move on their own (the ears, the cats, the thing on the head) every shape with a colour of its
+   own, and every wide band of fur, is drawn again with the tile (grained); a shape that is already see-through is
+   left, so no place gets the specks twice, and so is a key line's band. Off unless asked for (style.js GRAIN, or
+   sceneParts o.grain). grainDefs goes once into each picture that has grain */
 export const grainDefs = () => `<pattern id="lc-grain" patternUnits="userSpaceOnUse" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"><image href="${GRAIN_TILE}" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"/></pattern>`;
 export function grained(svg) {
-  return grainDefs() + String(svg).replace(/<(path|rect|circle|ellipse|polygon)\b([^>]*?)\/>/g, (m, tag, attrs) => {
+  return String(svg).replace(/<(path|rect|circle|ellipse|polygon)\b([^>]*?)\/>/g, (m, tag, attrs) => {
     if (/\s(opacity|fill-opacity|stroke-dasharray|id)=/.test(attrs)) return m;
     const fill = (attrs.match(/\sfill="([^"]*)"/) || [])[1], w = +((attrs.match(/\sstroke-width="([0-9.]+)"/) || [])[1] || 0);
     let a;
     if (fill && fill[0] === "#") a = attrs.replace(/\sfill="[^"]*"/, ' fill="url(#lc-grain)"').replace(/\sstroke="[^"]*"/, ' stroke="none"');
-    else if (fill === "none" && w > 6 && /\sstroke="#/.test(attrs)) a = attrs.replace(/\sstroke="[^"]*"/, ' stroke="url(#lc-grain)"');
+    else if (fill === "none" && w > 6 && /\sstroke="#/.test(attrs) && !attrs.includes(`stroke="${KEY}"`) && !attrs.includes(`stroke="${LOOSE}"`)) a = attrs.replace(/\sstroke="[^"]*"/, ' stroke="url(#lc-grain)"');
     else return m;
     return `${m}<${tag}${a} pointer-events="none"/>`;
   });
@@ -305,7 +308,7 @@ const STEPS = 7;
 const MEMO = new Map();
 export function shading(parts, L, res = 1) {
   if (!L || !parts || !parts.length) return {};
-  const key = JSON.stringify([L.place, L.time, res, parts]);
+  const key = JSON.stringify([L.place, L.time, L.grain, res, parts]);
   if (MEMO.has(key)) return MEMO.get(key);
   const G = gridFor(parts, res), RES = G.r, owners = [...new Set(parts.map(p => p.owner))];
   const own = owners.map(owner => raster(G, parts.filter(p => p.owner === owner).flatMap(p => p.shapes)));
@@ -325,7 +328,9 @@ export function shading(parts, L, res = 1) {
   const out = {};
   owners.forEach((owner, n) => {
     const O = own[n], S = windowOf(G, shade, O, boxes[n]), R = windowOf(G, rim, O, boxes[n]);
+    /* the grain on this part: its outline, laid with the tile, under the shade */
     let m = "";
+    if (L.grain) { const d = loopsPath(contours(windowOf(G, O, O, boxes[n]), .5)); if (d) m += `<path d="${d}" fill="url(#lc-grain)" fill-rule="evenodd"/>`; }
     for (let s = 0; s < STEPS; s++) { const d = loopsPath(contours(S, (s + .5) / STEPS * .9)); if (d) m += `<path d="${d}" fill="${L.shadow}" fill-opacity="${f(a * 1000) / 1000}" fill-rule="evenodd"/>`; }
     const dr = loopsPath(contours(R, .45));
     if (dr) m += `<path d="${dr}" fill="${L.rim}" fill-opacity="${L.ra}" fill-rule="evenodd"/>`;

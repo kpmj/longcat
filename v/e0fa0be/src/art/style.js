@@ -22,3 +22,15 @@ export const NEW_JUDGE = JUDGE_STYLE === "new";
 const ARMS_ALL = ["under", "over", "covered"];
 const armsEnv = (typeof process !== "undefined" && process.env && process.env.LONGCAT_ARMS) || "";
 export const ARMS = NEW_JUDGE ? (ARMS_ALL.includes(armsEnv) ? armsEnv : "under") : "covered";
+/* The paper grain on the judge and its cats (print/light.js). the designer left it out on the style board, then asked to see it
+   in the game (2026-11-28: 「我想要看加紙紋的版本在遊戲裡面」): ?grain=1 in the address turns it on, ?grain=0 off, and
+   the choice is kept on this device (localStorage), like ?judge. LONGCAT_GRAIN=1 for tools and tests. */
+function grainFromPage() {
+  try {
+    const q = new URLSearchParams((globalThis.location && globalThis.location.search) || "");
+    if (q.has("grain")) { const v = q.get("grain") === "1" ? "1" : "0"; try { globalThis.localStorage.setItem("lc-grain", v); } catch { /* private window */ } return v; }
+    return globalThis.localStorage ? globalThis.localStorage.getItem("lc-grain") : null;
+  } catch { return null; }
+}
+const grainEnv = (typeof process !== "undefined" && process.env && process.env.LONGCAT_GRAIN) || null;
+export const GRAIN = (grainEnv || grainFromPage()) === "1";

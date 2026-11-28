@@ -7,8 +7,8 @@ import { placeLayers as oldPlaceLayers, placeId, PLACE_IDS, PLACE_UI as OLD_UI }
 import { newYear } from "./places/newyear.js";
 import { zzPrint, hatOnHead, capyParts } from "./judge.js";
 import { judgeFigureOf, itemSeatOf, judgeId } from "./judges.js";
-import { lightOf, inked, tinted, grained, shading, groundShadow, fillSlots } from "./light.js";
-import { NEW_JUDGE } from "../style.js";
+import { lightOf, inked, tinted, grained, grainDefs, shading, groundShadow, fillSlots } from "./light.js";
+import { NEW_JUDGE, GRAIN } from "../style.js";
 import { pile, loaf, PILE } from "./loaf.js";
 import { KEY } from "./cat.js";
 import { garmentLayers, stepPoint, guideMarkup, drawZone } from "./garments.js";
@@ -78,7 +78,8 @@ export function sceneParts(o = {}) {
   /* the light (the designer's pick on the style board, 2026-11-28; print/light.js): the new capybara in a place, its lines in
      their own colours, its far side in shade, its near edge lit, the time of day's colour on all of it, and its shadow
      on the ground. o.lit === false draws it as before (the board's "now") */
-  const lit = NEW_JUDGE && judgeId(o.judge) === "capybara" && o.lit !== false ? lightOf(place, time) : null;
+  /* o.grain: the paper grain, true or false; unset, as this device chose (style.js GRAIN, ?grain=1) */
+  const lit = NEW_JUDGE && judgeId(o.judge) === "capybara" && o.lit !== false ? lightOf(place, time, o.grain == null ? GRAIN : !!o.grain) : null;
   const ctx = { time, animate, seed, ink: L.ink, catMotion: o.catMotion || CAT_MOTION, lit };
   const order = ["bottom", "top", "scarf"];
   worn.sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
@@ -131,7 +132,7 @@ export function sceneParts(o = {}) {
   const WAIT_AT = { scarf: [200, 292, 1], top: [200, 432, -1], hat: [176, 73, 1] };
   const waitOne = (w, i) => {
     const z = drawZone(w.zone), [x, y, dir] = WAIT_AT[z] || WAIT_AT.top;
-    const m = loaf(x, y, dir, { ...w, mark: z }, "normal", 1.15, w.zone, time, animate ? 2.3 + i * 3.1 : null);
+    const m0 = loaf(x, y, dir, { ...w, mark: z }, "normal", 1.15, w.zone, time, animate ? 2.3 + i * 3.1 : null), m = lit && lit.grain ? grained(m0) : m0;
     return `<g class="lc-wait" data-wait="${zoneId(w.zone)}">${animate && o.arriving ? `<g class="lc-arrive" style="animation-delay:${f(.3 + i * .35)}s">${m}</g>` : m}</g>`;
   };
   const waitingAll = waiting.map((w, i) => [drawZone(w.zone), waitOne(w, i)]);
@@ -162,13 +163,11 @@ export function sceneParts(o = {}) {
     /* o.lightRes 2: a coarser grid for a small picture (the album's postcards), a quarter of the work */
     const over = shading(parts, lit, o.lightRes === 2 ? 2 : 1);
     if (over.head) over.head = `<g transform="translate(-200 -182)">${over.head}</g>`;
-    /* o.grain: the paper grain too (off in the game: the designer did not pick it; a comparison asked for it, 2026-11-28) */
-    const done = tinted(inked(character0), lit.tint);
-    lit0 = fillSlots(o.grain ? grained(done) : done, over);
+    lit0 = fillSlots(tinted(inked(character0), lit.tint), over);
   }
   const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${lit0}</g>` : lit0;
   const moving = lit ? tinted(inked(runners), lit.tint) : runners;
-  return { place, time, L, special, shelves, character: groundShadow(lit) + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
+  return { place, time, L, special, shelves, character: groundShadow(lit) + (lit && lit.grain ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
 }
 export const sceneInner = o => { const p = sceneParts(o); return `${p.L.back}${p.special}${p.L.seat}${p.shelves}${p.character}${p.L.front}${p.L.frame || ""}`; };
 /* the picture is clipped to its own 400 x 500 (a nested svg clips by itself): the page shows the svg in boxes of other

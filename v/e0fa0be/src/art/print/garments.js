@@ -26,7 +26,7 @@ import { COATS, KEY, LWC, coatMarkup, pawPair, foldMarkup, foldSpots, catHead, c
 import { zzPrint, bodyLeftAt } from "./judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { yarnOf, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
-import { slot } from "./light.js";
+import { slot, grained } from "./light.js";
 
 /* rows lowest first: [y, sag, x0, x1]. The hat is a small cap of three rows between the judge's ears; it runs right
    to left so the cat's head ends on the left, clear of the yuzu, which sits in the top row like an egg in a nest */
@@ -272,8 +272,11 @@ export function garmentLayers(g, ctx = {}) {
   const beat = { hat: 1.5, top: 7, scarf: 12.5 }[zone];
   /* the finer cat (catMotion, trial 2026-11-28): the tail in three pieces that swing one after another */
   const chain = cat && !tucked && ctx.animate && ctx.catMotion && ctx.catMotion.tail;
-  const tail = cat ? (tucked ? catTailTucked : chain ? catTailChain : catTail)(kind, first.x - hdT * 2, first.y + 2, hdT, w * .38, pal, beat) : tailFor(animal, kind, first.x - hdT * 2, first.y + 2, hdT, w * .38, pal, tucked);
-  const hind = zone === "hat" ? "" : pawPair(first.x + hdT * 12, first.y + w * .5, hdT, .9, pal);
+  /* the paper grain (print/light.js): the cat's own parts move on their own, so they get it shape by shape; the rows
+     get it as one shape, from the garment's outline */
+  const grain = ctx.lit && ctx.lit.grain ? grained : (m) => m;
+  const tail = grain(cat ? (tucked ? catTailTucked : chain ? catTailChain : catTail)(kind, first.x - hdT * 2, first.y + 2, hdT, w * .38, pal, beat) : tailFor(animal, kind, first.x - hdT * 2, first.y + 2, hdT, w * .38, pal, tucked));
+  const hind = zone === "hat" ? "" : grain(pawPair(first.x + hdT * 12, first.y + w * .5, hdT, .9, pal));
   const hx = end.x + hdH * Math.abs(Z.headDx), hy = end.y + Z.headDy - num(ctx.headLift);
   const tailG = ctx.animate && !tucked && !chain ? `<g class="lc-tail ${hdT > 0 ? "lc-tail-l" : "lc-tail-r"}">${tail}</g>` : tail;
   /* The step just sung. the designer, 2026-11-14: the wide cream light under the piece "seems a little distracting"; of five
@@ -289,7 +292,7 @@ export function garmentLayers(g, ctx = {}) {
   }
   const hop = s => (newSeg && ctx.animate ? `<g class="lc-new-hop">${s}</g>` : s);
   const headM = cat ? catHead(hx, hy, hdH, face, .95, pal, kind, ctx.animate ? beat : null, null, !!(ctx.animate && ctx.catMotion && ctx.catMotion.face)) : headFor(animal, kind, hx, hy, hdH, face, .95, pal, ctx.animate ? beat : null);
-  const head0 = pawPair(end.x + hdH * 3, end.y + 12, hdH, 1, pal) + headM;
+  const head0 = grain(pawPair(end.x + hdH * 3, end.y + 12, hdH, 1, pal) + headM);
   /* animated: an awake cat stretches now and then (each garment at its own moment); a sleeping one breathes */
   /* animated: the head can be patted (data-tap; the whole garment answers through data-group): it nuzzles and hearts rise */
   const head = (ctx.animate ? `<g data-tap="cat" data-group="g-${zone}" data-zone="${zone}">${hop(`<g class="${tucked ? "lc-snooze" : "lc-stretch"}" style="--lc-d:${hdH};animation-delay:${-beat}s"><g class="lc-nuzzle">${head0}</g></g>`)}${petHearts(hx, hy - 26)}</g>` : head0) + (mood === "asleep" ? zzPrint(hx + 14, hy - 20) : "");
