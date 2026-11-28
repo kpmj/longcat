@@ -11,8 +11,9 @@ import * as St from "../state.js";
 import { postcardSvg } from "../art/index.js";
 import { placeById, TIMES } from "../content.js";
 
-function cardSvg(card) {
-  return postcardSvg({ ...St.cardScene(app.S, card), caption: card.caption, title: placeById(card.place).name, dateLabel: St.monthLabel(card.date) });
+/* small: the postcard as the album's grid shows it, its light worked out on a coarser grid (art/print/light.js) */
+function cardSvg(card, small = false) {
+  return postcardSvg({ ...St.cardScene(app.S, card), caption: card.caption, title: placeById(card.place).name, dateLabel: St.monthLabel(card.date), lightRes: small ? 2 : 1 });
 }
 
 export function renderAlbum(root, topbar, segs, wireSegs) {
@@ -27,9 +28,9 @@ export function renderAlbum(root, topbar, segs, wireSegs) {
     return `<article class="month">
       <header><b>${esc(p.name)}</b><span>${status}</span></header>
       <div class="cards">${timeCards.map((c, i) => c
-        ? `<button class="pc" data-card="${c.id}" aria-label="${esc(TIMES[i].name)} postcard">${cardSvg(c)}</button>`
+        ? `<button class="pc" data-card="${c.id}" aria-label="${esc(TIMES[i].name)} postcard">${cardSvg(c, true)}</button>`
         : `<div class="pc empty"><span>${esc(TIMES[i].name)}</span></div>`).join("")}</div>
-      ${mixes.length ? `<div class="mixes">${mixes.map((c) => `<button class="pc mini" data-card="${c.id}" aria-label="Mixed postcard">${cardSvg(c)}</button>`).join("")}</div>` : ""}
+      ${mixes.length ? `<div class="mixes">${mixes.map((c) => `<button class="pc mini" data-card="${c.id}" aria-label="Mixed postcard">${cardSvg(c, true)}</button>`).join("")}</div>` : ""}
     </article>`;
   }).join("");
   const cur = St.currentTime(S, S.here), tn = cur ? TIMES.find((t) => t.id === cur).name.toLowerCase() : "";

@@ -11,6 +11,7 @@
    falls back to working the same things out from the layers, so it runs on either. */
 import { sceneParts } from "../art/print/scene.js";
 import { catHead } from "../art/print/cat.js";
+import { inked } from "../art/print/light.js";
 import { headFor, palFor } from "../art/print/guests.js";
 import { lookOf, animalId, kindId } from "../art/palettes.js";
 
@@ -115,5 +116,6 @@ const GUEST_ICON_BOX = "-29 -54 71 75"; // a guest's head can be much taller (th
 export function catIconSvg(g, zone, time) {
   const look = lookOf(g.look, zone, time), animal = animalId(g.animal), kind = kindId(g.kind), pal = palFor(animal, look);
   const head = animal === "cat" ? catHead(0, 0, 1, "normal", 1, pal, kind) : headFor(animal, kind, 0, 0, 1, "normal", 1, pal);
-  return `<svg class="cat-ico" viewBox="${animal === "cat" ? CAT_ICON_BOX : GUEST_ICON_BOX}" aria-hidden="true">${head}</svg>`;
+  /* the lines in their own colours, as the cats on the judge have them (art/print/light.js) */
+  return `<svg class="cat-ico" viewBox="${animal === "cat" ? CAT_ICON_BOX : GUEST_ICON_BOX}" aria-hidden="true">${inked(head)}</svg>`;
 }

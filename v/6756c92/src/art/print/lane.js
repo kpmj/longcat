@@ -6,6 +6,7 @@ import { lookOf, animalId, kindId, FUR } from "../palettes.js";
 import { headFor, tailFor, palFor as guestPal } from "./guests.js";
 import { yarnOf, yarnInk, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
 import { COATS, KEY, LWC, bodyMarkup, coatMarkup, pawPair, foldMarkup, foldSpots, catHead, catTail, catTailTucked } from "./cat.js";
+import { inked } from "./light.js";
 
 const MOODS = ["listen", "sing", "smug", "squint", "wide", "sleep"];
 const MOUTHS = ["mm", "oo", "ee", "ah", "ay"]; // o.mouth: the sound being sung, drawn on a cat's face (guests keep their own)
@@ -88,7 +89,8 @@ export function laneCatSvg(o = {}) {
     const [t, ink] = MARK[m.type] || MARK["?"];
     out += `<text x="${f(m.x)}" y="${f(m.y)}" text-anchor="middle" font-family="Nunito, Helvetica Neue, Arial, PingFang TC, sans-serif" font-weight="800" font-size="${f(20 * sc)}" fill="${ink}" stroke="#f8f2e2" stroke-width="${f(3.5 * sc)}" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
   }
-  return `<g class="lc-lane">${out}</g>`;
+  /* the lines in their own colours, as the cats on the judge have them (print/light.js) */
+  return `<g class="lc-lane">${inked(out)}</g>`;
 }
 
 /* one take as a short strip: tail stub, wobble from the shape, a fold for every note that got away, a head */
@@ -113,5 +115,6 @@ export function segmentSvg(o = {}) {
   const body = bodyMarkup([pts], wc, pal, { tuftR: S ? .5 : FUR[look.fur].tuftR, lw: LWC * .9 * hs }) + coatMarkup([{ pts: pts.filter((_, i) => i % 2 === 0), pattern: look.pattern }], wc, pal, animal === "cat" ? 1 : .55) + (S ? S.art + (S.cuffs || "") : "");
   const art = tailOf(animal, kind, x0 - 2, y + 2, 1, w * .38, pal, false) + pawPair(x0 + 12 * hs, y + w * .5, 1, .9 * hs, pal) + body + folds
     + pawPair(end.x + 3 * hs, end.y + w * .55, 1, hs, pal) + headOf(animal, kind, end.x + 8 * hs, end.y - 5 * hs, 1, "smug", .9 * hs, pal);
-  return svgDoc(`0 0 ${f(W)} ${f(H)}`, art);
+  /* the lines in their own colours, as the cats on the judge have them (print/light.js) */
+  return svgDoc(`0 0 ${f(W)} ${f(H)}`, inked(art));
 }

@@ -9,6 +9,7 @@ import { sceneInner, placeLayers } from "./scene.js";
 import { judgeFigure, hatOnHead } from "./judge.js";
 import { garmentLayers, drawZone } from "./garments.js";
 import { loaf } from "./loaf.js";
+import { inked } from "./light.js";
 import { COATS, KEY, coatMarkup, straight, pawPair, catHead, catTail, bodyMarkup } from "./cat.js";
 import { headFor, tailFor, GUEST_PAL } from "./guests.js";
 import { glyph } from "./lettering.js";
@@ -88,14 +89,14 @@ export function wardrobeThumbSvg(o = {}) {
   const wait = steps ? "" : loaf(326, 430, -1, g, "normal", 1.5, zone, time);
   const body = `${J.feet}${J.body}${J.lap}${J.head}${L && !H ? L.art + L.head : ""}${wait}`;
   const up = H ? Math.max(0, H.itemLift - 6) : 0;
-  return svgDoc("0 0 120 120", `<rect width="120" height="120" rx="8" fill="${PAPER}"/>${inset(4, 4, 112, 112, `-12 ${f(40 - up)} 424 424`, body)}<rect x="1" y="1" width="118" height="118" rx="8" fill="none" stroke="${KEY}" stroke-width="1.5"/>`);
+  return svgDoc("0 0 120 120", `<rect width="120" height="120" rx="8" fill="${PAPER}"/>${inset(4, 4, 112, 112, `-12 ${f(40 - up)} 424 424`, inked(body))}<rect x="1" y="1" width="118" height="118" rx="8" fill="none" stroke="${KEY}" stroke-width="1.5"/>`);
 }
 
 /* a cat sitting as a loaf, showing its kind: ears and tail */
 export function catKindSvg(kind, o = {}) {
   const k = kindId(kind), look = lookOf((o && o.look) || { fur: "short", pattern: "plain", palette: "ginger" }, "bottom", "morning"), pal = COATS[look.palette] || COATS.ginger;
   const art = `<g transform="translate(40 24) scale(1.2)">${catTail(k, 0, 0, -1, 8, pal)}</g><rect x="-25" y="3" width="71" height="37" rx="18.5" fill="${pal.fur}" stroke="${KEY}" stroke-width="2.6"/>${coatMarkup([{ pts: straight(-16, 20, 50), pattern: look.pattern }], 22, pal, 1)}<ellipse cx="6" cy="29" rx="22" ry="8" fill="${pal.belly}"/>${pawPair(-10, 38, 1, 1, pal)}${catHead(-12, -4, 1, "normal", 1.2, pal, k)}`;
-  return svgDoc("0 0 120 100", `<g transform="translate(48 54) scale(.86)">${art}</g>`);
+  return svgDoc("0 0 120 100", `<g transform="translate(48 54) scale(.86)">${inked(art)}</g>`);
 }
 
 /* a special-month guest lying long */

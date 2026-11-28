@@ -206,7 +206,7 @@ export function openPicker({ after = null, except = null, tipText = null } = {})
   const fresh = ZONES.every((z) => St.progress(S, place, time, z.id) === 0);
   const el = sheet(`
     <h3>${after ? esc(after) + "<br>" : ""}${except ? "Wear which one instead?" : fresh ? "Which one first?" : "Which one next?"}</h3>
-    <p class="muted">${first ? "The first one is also the tutorial: twelve short steps, one at a time." : except ? "The one you’re wearing keeps its steps and waits for you." : "Each garment trains one thing: the scarf agility, the top breath, the hat range. Its twelve drills are new at each time of day."}</p>
+    <p class="muted">${first ? "The first one is also the tutorial: twelve short steps, one at a time." : except ? "The one you’re wearing keeps its steps and waits for you." : "Each garment trains one thing: the scarf agility, the top breath, the hat range."}</p>
     <div class="pick-row">${left.map((z) => `<button class="pick" data-zone="${z.id}">
       ${wardrobeThumbSvg({ zone: z.id, ...St.garmentSpec(S, place, time, z.id), steps: STEPS })}
       <b>${esc(garmentName(time, z.id))}</b><em>${esc(z.aim)}</em><span>${esc(SOUNDS[z.id].cat)} · “${sylFor(z.id, time)}” · ${St.progress(S, place, time, z.id)} / ${STEPS}</span></button>`).join("")}</div>`, { onClose: () => {} });

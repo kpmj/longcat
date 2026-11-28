@@ -26,6 +26,7 @@ import { COATS, KEY, LWC, coatMarkup, pawPair, foldMarkup, foldSpots, catHead, c
 import { zzPrint, bodyLeftAt } from "./judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { yarnOf, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
+import { slot } from "./light.js";
 
 /* rows lowest first: [y, sag, x0, x1]. The hat is a small cap of three rows between the judge's ears; it runs right
    to left so the cat's head ends on the left, clear of the yuzu, which sits in the top row like an egg in a nest */
@@ -292,7 +293,8 @@ export function garmentLayers(g, ctx = {}) {
   /* animated: an awake cat stretches now and then (each garment at its own moment); a sleeping one breathes */
   /* animated: the head can be patted (data-tap; the whole garment answers through data-group): it nuzzles and hearts rise */
   const head = (ctx.animate ? `<g data-tap="cat" data-group="g-${zone}" data-zone="${zone}">${hop(`<g class="${tucked ? "lc-snooze" : "lc-stretch"}" style="--lc-d:${hdH};animation-delay:${-beat}s"><g class="lc-nuzzle">${head0}</g></g>`)}${petHearts(hx, hy - 26)}</g>` : head0) + (mood === "asleep" ? zzPrint(hx + 14, hy - 20) : "");
-  const artAll = trim + tailG + hind + art + (S ? S.art : "") + (rib ? `<path d="${rib}" stroke="${S ? S.rim : pal.furDk}" stroke-width="1.5" stroke-linecap="round" fill="none"/>` : "") + (S && S.cuffs ? S.cuffs : "") + pills;
+  /* ctx.lit: where the garment's share of the light goes (print/light.js), over the garment and under its cat's head */
+  const artAll = trim + tailG + hind + art + (S ? S.art : "") + (rib ? `<path d="${rib}" stroke="${S ? S.rim : pal.furDk}" stroke-width="1.5" stroke-linecap="round" fill="none"/>` : "") + (S && S.cuffs ? S.cuffs : "") + pills + (ctx.lit ? slot(`g-${zone}`) : "");
   /* how high the garment reaches at scene x: the top of its fur within 9 px of x, and the top of the cat's head when
      that is under x. Infinity where nothing is there yet. The judge's fruit is seated on this (hatOnHead) */
   const furTop = S ? S.top : w / 2 + (F.tuftR > .51 || F.fluff ? Math.max(0, w * F.tuftR + F.fluff - w / 2) : 0);
@@ -303,7 +305,9 @@ export function garmentLayers(g, ctx = {}) {
     if (dx < 18) top = Math.min(top, hy - 18.5 * Math.sqrt(1 - (dx / 19.5) ** 2));
     return top;
   };
-  return { under: hop(under), art: ctx.animate ? `<g data-tap="cat" data-group="g-${zone}" data-zone="${zone}">${hop(artAll)}</g>` : artAll, head: head + mark, headAt: { x: hx, y: hy }, topAt };
+  /* hull: the rows as thick lines, the garment's outline for the light */
+  const hull = rows.map(r => ({ line: r.pts.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]), w: Math.max(w + 2 * LW, S ? S.ws + 3.8 : 0) }));
+  return { under: hop(under), art: ctx.animate ? `<g data-tap="cat" data-group="g-${zone}" data-zone="${zone}">${hop(artAll)}</g>` : artAll, head: head + mark, headAt: { x: hx, y: hy }, topAt, hull };
 }
 
 /* a dashed guide over the steps not yet worn (from `from` to 12) */

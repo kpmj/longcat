@@ -7,6 +7,7 @@ import { FACES } from "../judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { moreItems } from "./items.js";
 import { stationItems } from "./station-items.js";
+import { slot, pathPolys, ellPoly, inked } from "./light.js";
 
 export const J = { fur: "#b3885d", dk: "#916b46", muzzle: "#d3b189", ink: "#2a2223", key: "#262122", yuzu: "#ebb229", yuzuDk: "#cf8f1c", leaf: "#5d8a63", ear: "#c79c84", mouth: "#7a3b33", white: "#f8f2e2", tear: "#8fb8cc", card: "#f3ead6" };
 const LW = 2.7;
@@ -160,7 +161,10 @@ export function judgeHead(face, o = {}) {
   /* idle: a third face waits for a pat: eyes shut in arcs and a small smile (shown while lc-tapped) */
   const face2 = idle ? `<g class="lc-face"><g class="lc-yawn-off">${MOUTH.split}${eyes}</g><g class="lc-yawn-on">${MOUTH.yawn}${eye(-52, "shut", [0, 0])}${eye(52, "shut", [0, 0])}</g></g><g class="lc-face-pet">${MOUTH.smile}${eye(-52, "happy", [0, 0])}${eye(52, "happy", [0, 0])}</g>` : eyes;
   const tear = p.tear ? sh("M-58 -16q-6 8 0 14q6 -6 0 -14z", J.tear, .6) : "";
-  const shade = fl(NEW_JUDGE ? NEW.shade : "M60 -70C76 -58 80 -40 80 -28L86 30C88 52 78 68 58 76C74 58 74 10 60 -70Z", J.dk, .35);
+  const shade0 = fl(NEW_JUDGE ? NEW.shade : "M60 -70C76 -58 80 -40 80 -28L86 30C88 52 78 68 58 76C74 58 74 10 60 -70Z", J.dk, .35);
+  /* o.lit (print/light.js): the drawn shade lies on the side away from the sun, so with the sun on the right it goes
+     to the left */
+  const shade = o.lit && o.lit.side > 0 ? `<g transform="scale(-1 1)">${shade0}</g>` : shade0;
   /* animated: the yuzu can be tapped on its own and hops. o.itemLift: how far the hat has raised it */
   const lift = num(o.itemLift);
   /* o.item: what is on the head, the yuzu unless a place says otherwise; its data-tap is its own name */
@@ -168,7 +172,7 @@ export function judgeHead(face, o = {}) {
   const yz = o.animate && !p.hop ? `<g data-tap="${itemId}"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item(0, lift)}</g>` : item(0, lift)}</g></g>` : item(p.hop, lift);
   /* the new head: the face sits higher (NEW.face), and its outline is open at the bottom, where the body goes on */
   const faceArt = NEW_JUDGE ? `<g transform="translate(0 ${NEW.face})">${muzzle}${face2}${brow}${tear}</g>` : muzzle + face2 + brow + tear;
-  const head0 = ear(-1, p.flick) + ear(1, false) + (NEW_JUDGE ? fl(NEW.fill, J.fur) + shade + ln(NEW.line) : fl(HEAD, J.fur) + shade + ln(HEAD)) + faceArt + onHeadOf(o, yz);
+  const head0 = ear(-1, p.flick) + ear(1, false) + (NEW_JUDGE ? fl(NEW.fill, J.fur) + shade + ln(NEW.line) : fl(HEAD, J.fur) + shade + ln(HEAD)) + faceArt + (o.lit ? slot("head") : "") + onHeadOf(o, yz);
   /* idle: the head shakes now and then and tips back with the yawn. Animated: a pat makes it bob (lc-bobble) */
   const head1 = idle ? `<g class="lc-shake"><g class="lc-yawn-head">${head0}</g></g>` : head0;
   const head1b = rich ? `<g class="lc-jbreath">${head1}</g>` : head1;
@@ -232,17 +236,28 @@ export function judgeFigure(face, o = {}) {
   /* ARMS "over": the arms are their own layer, drawn on the garments (print/scene.js), so no garment hides a paw */
   const armsOver = ARMS === "over" ? sideArms : "";
   const body = NEW_JUDGE
-    ? fl(NEW.body, J.fur) + fl(ell(...NEW.belly), J.muzzle, .55) + fl(NEW.bodyShade, J.dk, .35) + ln(NEW.body) + (armsOver ? "" : sideArms) + (holding ? heartArms(up) : "")
+    ? fl(NEW.body, J.fur) + fl(ell(...NEW.belly), J.muzzle, .55) + (o.lit && o.lit.side > 0 ? `<g transform="matrix(-1 0 0 1 400 0)">${fl(NEW.bodyShade, J.dk, .35)}</g>` : fl(NEW.bodyShade, J.dk, .35)) + ln(NEW.body) + (armsOver ? "" : sideArms) + (holding ? heartArms(up) : "") + (o.lit ? slot("body") : "")
     : fl(BODY, J.fur) + fl(ell(200, 386, 88, 64), J.muzzle, .55) + fl("M296 250C332 262 360 302 360 372V420C360 450 338 464 304 464H272C330 440 344 360 296 250Z", J.dk, .35) + ln(BODY) + (holding ? heartArms(up) : "");
   /* the new capybara stands: no lap */
   const lap = NEW_JUDGE ? "" : ln("M64 424Q128 404 194 414M206 414Q272 404 336 424", .6);
-  const feet = (NEW_JUDGE ? NEW.feet : [[146, 462], [254, 462]]).map(([x, y]) => `<g transform="translate(${x} ${y})">${sh(ell(0, 0, NEW_JUDGE ? 27 : 29, NEW_JUDGE ? 10 : 11.5), J.dk)}${ln("M-9 -3.5v7M0 -4.5v8M9 -3.5v7", .6)}</g>`).join("");
+  const feet = (NEW_JUDGE ? NEW.feet : [[146, 462], [254, 462]]).map(([x, y]) => `<g transform="translate(${x} ${y})">${sh(ell(0, 0, NEW_JUDGE ? 27 : 29, NEW_JUDGE ? 10 : 11.5), J.dk)}${ln("M-9 -3.5v7M0 -4.5v8M9 -3.5v7", .6)}</g>`).join("") + (o.lit ? slot("feet") : "");
   const head = `<g transform="translate(200 182) scale(2)">${judgeHead(p, { ...o, onHead: toHead(o.onHead) })}</g>`;
   /* held: in front of the garments and behind the cats' heads; paws: in front of everything */
   const paws = up ? heartUp(!!o.animate) : holding ? "" : pawsScene(p, 200, 270), held = holding && !up ? heartHold(!!o.animate) : "";
   /* animated: head and body can be patted; they answer together through data-group */
   const tap = m => (o.animate ? `<g data-tap="judge" data-group="judge">${m}</g>` : m);
   return { body: tap(body), lap, feet, head: tap(head), paws, held, arms: armsOver ? tap(armsOver) : "" };
+}
+/* The new capybara's outline in the scene, for its light (print/light.js): the feet, the body with the paws at its
+   sides (arms: when they hang there), and the head as it rests. The ears twitch on their own and are left out. */
+export function capyParts({ arms = true } = {}) {
+  if (!NEW_JUDGE) return [];
+  const paws = arms ? [-1, 1].map(s => ({ poly: ellPoly(200 + s * (91 - 200), 327, 14, 10.5, s * -18) })) : [];
+  return [
+    { owner: "feet", shapes: NEW.feet.map(([x, y]) => ({ poly: ellPoly(x, y, 27, 10) })) },
+    { owner: "body", shapes: [...pathPolys(NEW.body).map(poly => ({ poly })), ...paws] },
+    { owner: "head", shapes: pathPolys(NEW.fill).map(poly => ({ poly: poly.map(([x, y]) => [x + 200, y + 182]) })) },
+  ];
 }
 
 /* the head making one face, like ../portrait.js faceIconSvg */
@@ -251,7 +266,9 @@ export function faceIconSvg(face, opts = {}) {
   const paws = p.paws ? `<g transform="scale(.5)">${pawsScene(p, 0, p.paws === "clap" ? 118 : 150, 92)}</g>` : "";
   /* the new head has no chin of its own: its shoulders come with it, and the box sits higher, round its taller head */
   const shoulders = NEW_JUDGE ? `<g transform="scale(.5) translate(-200 -182)">${fl(NEW.body, J.fur)}${fl(NEW.bodyShade, J.dk, .35)}${ln(NEW.body)}</g>` : "";
-  return svgDoc(NEW_JUDGE ? "-74 -86 148 148" : "-74 -76 148 148", shoulders + judgeHead(p, { animate: !!(opts && opts.animate) }) + paws, ` width="${f(size)}" height="${f(size)}"`);
+  /* the lines in their own colours, as everywhere the judge is drawn (print/light.js) */
+  const art = shoulders + judgeHead(p, { animate: !!(opts && opts.animate) }) + paws;
+  return svgDoc(NEW_JUDGE ? "-74 -86 148 148" : "-74 -76 148 148", NEW_JUDGE ? inked(art) : art, ` width="${f(size)}" height="${f(size)}"`);
 }
 /* "z z" as cut lines instead of type, in any space; s scales it */
 export const zzPrint = (x, y, s = 1) => `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s)})"><path d="M0 0h5l-5 6h5M8.5 -9h3.6l-3.6 4.4h3.6" fill="none" stroke="${J.key}" stroke-width="${f(1.9 / s)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;

@@ -5,8 +5,10 @@ import { f, num, int, rng, hash, svgDoc, inset, esc, txt, FONT, textWidth } from
 import { timeId, zoneId, ZONE_IDS, TIME_NAME } from "../palettes.js";
 import { placeLayers as oldPlaceLayers, placeId, PLACE_IDS, PLACE_UI as OLD_UI } from "../places/index.js";
 import { newYear } from "./places/newyear.js";
-import { zzPrint, hatOnHead } from "./judge.js";
-import { judgeFigureOf, itemSeatOf } from "./judges.js";
+import { zzPrint, hatOnHead, capyParts } from "./judge.js";
+import { judgeFigureOf, itemSeatOf, judgeId } from "./judges.js";
+import { lightOf, inked, tinted, shading, groundShadow, fillSlots } from "./light.js";
+import { NEW_JUDGE } from "../style.js";
 import { pile, loaf, PILE } from "./loaf.js";
 import { KEY } from "./cat.js";
 import { garmentLayers, stepPoint, guideMarkup, drawZone } from "./garments.js";
@@ -34,7 +36,7 @@ function basket(cx, y, b, wood, time, animate, arrive = null) {
   const t = timeId(b.time), cats = list(b.cats);
   /* a basket's tag says its time of day, unless the basket brings its own label; an empty label means no tag */
   const label = b.label === undefined || b.label === null ? TIME_NAME[t] : txt(b.label);
-  return `${pile(cx, y - 35, cats, "sleep", t, 1, animate, arrive)}<path d="M${cx - 30} ${y - 28} L${cx - 24} ${y} H${cx + 24} L${cx + 30} ${y - 28}Z" fill="${wood[0]}" stroke="${KEY}" stroke-width="1.6" stroke-linejoin="round"/>
+  return `${inked(pile(cx, y - 35, cats, "sleep", t, 1, animate, arrive))}<path d="M${cx - 30} ${y - 28} L${cx - 24} ${y} H${cx + 24} L${cx + 30} ${y - 28}Z" fill="${wood[0]}" stroke="${KEY}" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M${cx - 27} ${y - 19} H${cx + 27} M${cx - 25.5} ${y - 10} H${cx + 25.5} M${cx - 12} ${y - 26} L${cx - 10} ${y - 1} M${cx + 12} ${y - 26} L${cx + 10} ${y - 1} M${cx} ${y - 26} V${y - 1}" stroke="${KEY}" stroke-width=".9" opacity=".55" fill="none"/>
     <rect x="${cx - 32}" y="${y - 32}" width="64" height="8" rx="3" fill="${wood[0]}" stroke="${KEY}" stroke-width="1.6"/>${label ? tag(cx, y - 20, label) : ""}${animate && arrive ? `<g class="lc-arrive" style="animation-delay:${f(Math.max(...arrive.filter(v => v != null)) + .7)}s">${zzPrint(cx + 18, y - 60, 1.1)}</g>` : zzPrint(cx + 18, y - 60, 1.1)}`;
 }
@@ -73,7 +75,11 @@ export function sceneParts(o = {}) {
   for (const w of list(o.waiting)) { const z = zoneId(w.zone); if (z && !seen.has(z)) { seen.add(z); waiting.push(w); } }
   /* catMotion: the finer cat's pieces (the tail in three, the face that glances and yawns), drawn wherever the cats
      move since the designer's picks of 2026-11-28; a scene may still ask for less (the trial page's "now") */
-  const ctx = { time, animate, seed, ink: L.ink, catMotion: o.catMotion || CAT_MOTION };
+  /* the light (the designer's pick on the style board, 2026-11-28; print/light.js): the new capybara in a place, its lines in
+     their own colours, its far side in shade, its near edge lit, the time of day's colour on all of it, and its shadow
+     on the ground. o.lit === false draws it as before (the board's "now") */
+  const lit = NEW_JUDGE && judgeId(o.judge) === "capybara" && o.lit !== false ? lightOf(place, time) : null;
+  const ctx = { time, animate, seed, ink: L.ink, catMotion: o.catMotion || CAT_MOTION, lit };
   const order = ["bottom", "top", "scarf"];
   worn.sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
   const layers = worn.map(g => garmentLayers(g, ctx));
@@ -145,11 +151,22 @@ export function sceneParts(o = {}) {
      o.hold === false: the paws are down and empty (wrapping by hand: the heart would lie on the turns being laid).
      o.holdUp: the heart is lifted beside the head (the bust, which ends at the chest) */
   const things = L.judge || {};
-  const J = judgeFigureOf(o.judge, o.face || "neutral", { animate, react: o.react, paws: o.paws, onHead, itemLift, item: things.item, hold: o.hold === false ? null : things.hold, holdUp: !!o.holdUp, motion: o.judgeMotion || JUDGE_MOTION });
+  const J = judgeFigureOf(o.judge, o.face || "neutral", { animate, react: o.react, paws: o.paws, onHead, itemLift, item: things.item, hold: o.hold === false ? null : things.hold, holdUp: !!o.holdUp, motion: o.judgeMotion || JUDGE_MOTION, lit });
   const special = o.special === "newyear" ? newYear(time, rng(hash(`ny|${place}|${seed}`)), animate) : "";
   const character0 = `${J.feet}${J.body}${J.lap}${J.head}${guide}${garments}${J.arms || ""}${cushion}${J.held || ""}${heads}${leaveArt}${waitingArt}${J.paws}`;
-  const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${character0}</g>` : character0;
-  return { place, time, L, special, shelves, character: (animate ? `<g class="lc-breathe">${character}</g>` : character) + runners + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0 };
+  /* the light: the shade and the lit edge are worked out from the outline of the judge and its garments, each owner's
+     share put in its own group (the head's in head space); the lines and the colours change on everything else */
+  let lit0 = character0;
+  if (lit) {
+    const parts = [...capyParts({ arms: !(things.hold && o.hold !== false) }), ...layers.map((l, i) => (l && l.hull ? { owner: `g-${drawZone(worn[i].zone)}`, shapes: l.hull } : null)).filter(Boolean)];
+    /* o.lightRes 2: a coarser grid for a small picture (the album's postcards), a quarter of the work */
+    const over = shading(parts, lit, o.lightRes === 2 ? 2 : 1);
+    if (over.head) over.head = `<g transform="translate(-200 -182)">${over.head}</g>`;
+    lit0 = fillSlots(tinted(inked(character0), lit.tint), over);
+  }
+  const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${lit0}</g>` : lit0;
+  const moving = lit ? tinted(inked(runners), lit.tint) : runners;
+  return { place, time, L, special, shelves, character: groundShadow(lit) + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
 }
 export const sceneInner = o => { const p = sceneParts(o); return `${p.L.back}${p.special}${p.L.seat}${p.shelves}${p.character}${p.L.front}${p.L.frame || ""}`; };
 /* the picture is clipped to its own 400 x 500 (a nested svg clips by itself): the page shows the svg in boxes of other
