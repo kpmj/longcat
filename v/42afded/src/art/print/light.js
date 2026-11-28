@@ -331,8 +331,11 @@ export function shading(parts, L, res = 1) {
     /* the grain on this part: its outline, laid with the tile, under the shade */
     let m = "";
     if (L.grain) { const d = loopsPath(contours(windowOf(G, O, O, boxes[n]), .5)); if (d) m += `<path d="${d}" fill="url(#lc-grain)" fill-rule="evenodd"/>`; }
-    for (let s = 0; s < STEPS; s++) { const d = loopsPath(contours(S, (s + .5) / STEPS * .9)); if (d) m += `<path d="${d}" fill="${L.shadow}" fill-opacity="${f(a * 1000) / 1000}" fill-rule="evenodd"/>`; }
-    const dr = loopsPath(contours(R, .45));
+    /* a part marked light: false (the garments: cloth takes no shine, the designer, 2026-11-28) gets the grain only. It still
+       counts in the outline, so the judge's own shade runs on under it as before */
+    const lightless = parts.some(p => p.owner === owner && p.light === false);
+    for (let s = 0; s < STEPS && !lightless; s++) { const d = loopsPath(contours(S, (s + .5) / STEPS * .9)); if (d) m += `<path d="${d}" fill="${L.shadow}" fill-opacity="${f(a * 1000) / 1000}" fill-rule="evenodd"/>`; }
+    const dr = lightless ? "" : loopsPath(contours(R, .45));
     if (dr) m += `<path d="${dr}" fill="${L.rim}" fill-opacity="${L.ra}" fill-rule="evenodd"/>`;
     if (m) out[owner] = `<g class="lc-lit" pointer-events="none">${m}</g>`;
   });

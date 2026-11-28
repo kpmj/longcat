@@ -156,10 +156,12 @@ export function sceneParts(o = {}) {
   const special = o.special === "newyear" ? newYear(time, rng(hash(`ny|${place}|${seed}`)), animate) : "";
   const character0 = `${J.feet}${J.body}${J.lap}${J.head}${guide}${garments}${J.arms || ""}${cushion}${J.held || ""}${heads}${leaveArt}${waitingArt}${J.paws}`;
   /* the light: the shade and the lit edge are worked out from the outline of the judge and its garments, each owner's
-     share put in its own group (the head's in head space); the lines and the colours change on everything else */
+     share put in its own group (the head's in head space); the lines and the colours change on everything else. The
+     garments get the grain and the time of day's colour, but no shade and no lit edge (the designer, 2026-11-28: 「光線折射不需要
+     在衣服上面反應看起來有點亂加上衣服材質本身不會反射光線」) */
   let lit0 = character0;
   if (lit) {
-    const parts = [...capyParts({ arms: !(things.hold && o.hold !== false) }), ...layers.map((l, i) => (l && l.hull ? { owner: `g-${drawZone(worn[i].zone)}`, shapes: l.hull } : null)).filter(Boolean)];
+    const parts = [...capyParts({ arms: !(things.hold && o.hold !== false) }), ...layers.map((l, i) => (l && l.hull ? { owner: `g-${drawZone(worn[i].zone)}`, shapes: l.hull, light: false } : null)).filter(Boolean)];
     /* o.lightRes 2: a coarser grid for a small picture (the album's postcards), a quarter of the work */
     /* shading remembers what it worked out: the head's share is put into head space in a copy, never in what it keeps
        (until 2026-11-28 it was done in place, so each picture drawn again moved the head's light another step away and

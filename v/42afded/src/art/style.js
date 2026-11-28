@@ -22,15 +22,16 @@ export const NEW_JUDGE = JUDGE_STYLE === "new";
 const ARMS_ALL = ["under", "over", "covered"];
 const armsEnv = (typeof process !== "undefined" && process.env && process.env.LONGCAT_ARMS) || "";
 export const ARMS = NEW_JUDGE ? (ARMS_ALL.includes(armsEnv) ? armsEnv : "under") : "covered";
-/* The paper grain on the judge and its cats (print/light.js). the designer left it out on the style board, then asked to see it
-   in the game (2026-11-28: 「我想要看加紙紋的版本在遊戲裡面」): ?grain=1 in the address turns it on, ?grain=0 off, and
-   the choice is kept on this device (localStorage), like ?judge. LONGCAT_GRAIN=1 for tools and tests. */
-function grainFromPage() {
+/* The paper grain on the judge and its cats (print/light.js). the designer left it out on the style board, saw it in the game
+   and chose it (2026-11-28: 「我喜歡加紙紋 把它變成正式版」): it is on. ?grain=0 in the address turns it off on this
+   device to compare (kept in localStorage, like ?judge), ?grain=1 on again. LONGCAT_GRAIN=0 for tools and tests.
+   (The trial's key "lc-grain" is no longer read, so a device that tried ?grain=0 then has it like everyone.) */
+function grainOffHere() {
   try {
     const q = new URLSearchParams((globalThis.location && globalThis.location.search) || "");
-    if (q.has("grain")) { const v = q.get("grain") === "1" ? "1" : "0"; try { globalThis.localStorage.setItem("lc-grain", v); } catch { /* private window */ } return v; }
-    return globalThis.localStorage ? globalThis.localStorage.getItem("lc-grain") : null;
-  } catch { return null; }
+    if (q.has("grain")) { const off = q.get("grain") === "0"; try { if (off) globalThis.localStorage.setItem("lc-grain-off", "1"); else globalThis.localStorage.removeItem("lc-grain-off"); } catch { /* private window */ } return off; }
+    return !!(globalThis.localStorage && globalThis.localStorage.getItem("lc-grain-off") === "1");
+  } catch { return false; }
 }
 const grainEnv = (typeof process !== "undefined" && process.env && process.env.LONGCAT_GRAIN) || null;
-export const GRAIN = (grainEnv || grainFromPage()) === "1";
+export const GRAIN = grainEnv ? grainEnv !== "0" : !grainOffHere();
