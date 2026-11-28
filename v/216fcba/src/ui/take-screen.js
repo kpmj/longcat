@@ -586,7 +586,7 @@ function paintJudge() {
   const el = document.getElementById("judge");
   if (!el) return;
   const box = document.createElement("div");
-  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3 });
+  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3, headItem: St.wearsItem(app.S, R.ctx.place) });
   const svg = box.firstElementChild;
   if (!svg) return;
   /* the judge's box is as wide as the screen: fill it, and if it is shorter than the bust keep the body and its

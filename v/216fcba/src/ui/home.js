@@ -18,6 +18,7 @@ import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
 import { placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName } from "../content.js";
 import { tip } from "./tips.js";
+import { revealItem, cheerItem, prizeTap, itemLine } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
 
 /* Three cats, one line each: the cat (its coat is the garment's own), twelve ticks, a number. The cat stands for
@@ -56,7 +57,7 @@ function paintArt(root = document.getElementById("screen")) {
   if (fxWanted(art)) { el.innerHTML = `${art.layers.back}<canvas class="lc-fx-back" aria-hidden="true"></canvas>${art.layers.front}`; startHomeFx(el, art, W, H, { sound: (kind) => { if (S.settings.sound !== false) tapSound(kind, S.here); }, prepare: () => { if (S.settings.sound !== false) prepareStation(); } }); } // (sounds of its own: the station's train coming and going)
   else { el.innerHTML = art.svg; stopHomeFx(el); }
   wireTaps(el); // pat a cat or the judge, tap the yuzu, the lamp, the sun
-  if (!el._lcCheer) { el._lcCheer = true; el.addEventListener("click", cheerOnSun); }
+  if (!el._lcCheer) { el._lcCheer = true; el.addEventListener("click", cheerOnSun); el.addEventListener("click", prizeTap); }
 }
 /* the designer, 2026-11-28: "when you click the sun or the moon, if you already finished the entire time stage, then it will
    play the celebration vfx and animation. the one you already made". A time of day whose three garments are all on:
@@ -73,6 +74,8 @@ function cheerOnSun(e) {
   }
   ZONES.forEach((z, i) => setTimeout(() => app.screen === "home" && hopCat(el, z.id), 120 + i * 140));
   if (S.settings.sound !== false) chime();
+  /* the thing on the head, once it is worn, jumps and turns over with a burst of its own (the designer, 2026-11-28) */
+  cheerItem(el);
 }
 function onResize() { clearTimeout(resizeT); resizeT = setTimeout(() => paintArt(), 120); }
 function leaveHome() { stopMusic(); window.removeEventListener("resize", onResize); clearTimeout(resizeT); }
@@ -130,6 +133,14 @@ export function renderHome(root) {
       <div class="home-cells">${garmentCells(S, place, shown)}</div>
     </section>`;
   paintArt(root);
+  /* the place done and its thing not yet seen arriving (a save from before 2026-11-28, or the last picture after the
+     night skipped): it falls onto the head here */
+  if (St.itemWon(S, place) && !St.itemSeen(S, place)) {
+    St.seeItem(S, place);
+    app.save();
+    const scene = $("#home-scene", root);
+    if (revealItem(scene, { cats: () => ZONES.forEach((z, i) => setTimeout(() => app.screen === "home" && hopCat(scene, z.id), i * 140)) })) setTimeout(() => app.screen === "home" && toast(itemLine(scene)), 1300);
+  }
   window.removeEventListener("resize", onResize);
   window.addEventListener("resize", onResize);
   /* the home page has its own quiet music, in the colour of the time of day; it stops when the page is left */

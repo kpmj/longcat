@@ -258,7 +258,7 @@ function head(S, face, o = {}) {
   const lift = num(o.itemLift);
   const it = hop => `<g${hop || lift ? ` transform="translate(0 ${f(-hop - lift)})"` : ""}>${ITEM[S.item]}${hop ? ln("M-8 -84q-4 8 -1 16M52 -84q4 8 1 16", .7) : ""}</g>`;
   const item0 = S.itemTwitch && !p.hop ? twitch(it(0), o, -4, 11) : it(p.hop);
-  const item = o.animate && !p.hop ? `<g data-tap="yuzu"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item0}</g>` : item0}</g></g>` : item0;
+  const item = o.noItem ? "" : o.animate && !p.hop ? `<g data-tap="yuzu" class="lc-item"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item0}</g>` : item0}</g></g>` : item0;
   const head0 = S.back(p, o) + S.skull(p, o) + faces + brow + tear + onHeadOf(o, item);
   const head1 = idle ? `<g class="lc-shake"><g class="lc-yawn-head">${head0}</g></g>` : head0;
   const head2 = o.animate ? `<g class="lc-bobble">${head1}</g>` : head1;

@@ -16,6 +16,7 @@ import { headFor, palFor } from "../art/print/guests.js";
 import { lookOf, animalId, kindId } from "../art/palettes.js";
 
 import { NEW_JUDGE } from "../art/style.js";
+import { itemMarkup } from "../art/print/judge.js";
 
 /* the judge with the fruit on a bare head, in the print's own 400 x 500 (the new capybara's head is taller) */
 const JUDGE_TOP = NEW_JUDGE ? 35 : 51, JUDGE_FEET = 475;
@@ -53,6 +54,13 @@ export function homeLayout(W, H, top, bottom, lift = 0) {
    Postcards keep the print's size. */
 export const TITLE_SCALE = 0.8;
 const titleOnHome = (title, L) => `<g transform="translate(4 ${(L.T - 16).toFixed(1)}) translate(382 24) scale(${TITLE_SCALE}) translate(-382 -24)">${title}</g>`;
+/* Under the time's seal, as big as it, a square with the thing the judge will wear on its head here: what finishing
+   the place gives (the designer, 2026-11-28: 「可以在時間icon 朝的下面給一個一樣大小的正方形icon裡面放頭上小物 代表這個關卡可以
+   unlock 這個 當unlock 之後就整個拿走icon」). In the title's own units (art/print/places/kit.js titleG: the seal is
+   30 wide at 318 24), so it scales with the title. Pressed, it says what it is (ui/prize.js); the clear rect makes it
+   easier to hit and stops short of the name's strip at x 352. */
+const PRIZE_DOWN = { acorn: 1.4 }; // the acorn's cap makes it taller above its middle than below
+const prizeIcon = (item) => `<g data-tap="prize" data-item="${item}" role="button" aria-label="What finishing here gives"><rect x="313" y="56" width="38" height="40" fill="#000" fill-opacity="0"/><rect x="318" y="60" width="30" height="30" fill="#f6efe0" stroke="#bf452d" stroke-width="1.6"/><g class="lc-hop"><g transform="translate(333 ${76.6 + (PRIZE_DOWN[item] || 0)}) scale(.5)">${inked(itemMarkup(item))}</g></g></g>`;
 const mix = (hex, to, a) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a) + parseInt(to.slice(i, i + 2), 16) * a).toString(16).padStart(2, "0")).join("");
 const HEX = /fill="(#[0-9a-fA-F]{6})"/;
 const isHex = (c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
@@ -68,7 +76,9 @@ export function homeArt(o, W, H, top, bottom) {
   const ripple = isHex(down.wave) ? down.wave : mix(down.fill, "#ffffff", 0.35);
   /* the print's frame is the paper edge, its border, then the title block: only the title block is kept */
   const frame = String(P.frame || "");
-  const title = typeof P.title === "string" ? P.title : /^<path[^>]*evenodd"\/><rect[^>]*fill="none"[^>]*\/>/.test(frame) ? frame.replace(/^<path[^>]*\/><rect[^>]*\/>/, "") : "";
+  const title0 = typeof P.title === "string" ? P.title : /^<path[^>]*evenodd"\/><rect[^>]*fill="none"[^>]*\/>/.test(frame) ? frame.replace(/^<path[^>]*\/><rect[^>]*\/>/, "") : "";
+  /* o.prize: the place is not done yet, and the square under the seal shows what it gives */
+  const title = title0 && o.prize ? title0 + prizeIcon(p.item) : title0;
   const x0 = 200 - 200 * L.s, y0 = L.D + JUDGE_FEET - JUDGE_FEET * L.s, below = y0 + 496 * L.s;
   /* ripples only where the bottom of the picture is water */
   const waves = !down.water ? "" : [0, 1, 2, 3, 4, 5].map((k) => `<path d="M${-20 + (k % 2) * 30} ${(below + 22 + k * 32).toFixed(1)}q20 -8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" fill="none" stroke="${ripple}" stroke-width="2" stroke-linecap="round" opacity=".5"/>`).join("");

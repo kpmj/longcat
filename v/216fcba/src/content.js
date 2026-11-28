@@ -347,6 +347,12 @@ export const PLACES = [
     letter: ["The snowman at the station invites the judge up the mountain.", "No bar across the cabin. Nothing in the way of the view."] },
 ];
 export const PLACE_IDS = PLACES.map((p) => p.id);
+/* the thing on the judge's head at a place, its reward for all nine garments there (ui/prize.js), by the art's word
+   for it (art/print/judge.js ITEMS); a place that names none has the yuzu */
+export const HEAD_ITEMS = {
+  yuzu: "a yuzu", acorn: "an acorn", egg: "an onsen egg", towel: "a folded towel", oke: "a tiny bath bucket",
+  ticket: "a train ticket", ekiben: "a station lunch box", toyloco: "a toy steam engine",
+};
 /* the judge's living room, out of the calendar since 2026-11-28 (the station took its month). Kept with its drawing
    (art/print/places/all.js), its sounds and its yarns, should it come back */
 export const LIVINGROOM = { id: "livingroom", name: "The judge's living room", at: "in its own living room", seat: "the armchair", hit: "a teacup touching its saucer", miss: "the cuckoo clock",

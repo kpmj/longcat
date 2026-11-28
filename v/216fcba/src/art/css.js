@@ -47,6 +47,10 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
   [data-tap="judge"].lc-tapped .lc-ear:not(.lc-rider .lc-ear) { animation: lc-jear-flat 1s ease-in-out 0s 1 !important; }
   [data-tap="judge"].lc-tapped .lc-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: lc-jitem .9s ease-in-out .12s 1 both; }
   .lc-tapped .lc-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: lc-hop .7s ease-out; }
+  /* the thing on the head, a place's reward (the designer, 2026-11-28; ui/prize.js): it falls onto the head once all nine
+     garments are on, and jumps and turns over when the sun or moon is pressed after that */
+  .lc-item-arrive { transform-box: fill-box; transform-origin: 50% 100%; animation: lc-item-arrive 1.2s cubic-bezier(.3, .6, .4, 1) .45s 1 both; }
+  .lc-item-cheer { transform-box: fill-box; transform-origin: 50% 50%; animation: lc-item-cheer 1.1s ease-in-out 1; }
   .lc-tapped .lc-dunk { animation: lc-dunk .8s ease-out; }
   /* the jungle's birds and its sitting monkey hop when they themselves are pressed (not when the picture behind
      them is), a bird's two notes rise, and the heart beats once */
@@ -169,6 +173,8 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
 @keyframes lc-jlook { 0%, 30%, 48%, 66%, 86%, 100% { transform: translate(0, 0); } 34%, 44% { transform: translate(-4px, .5px); } 70%, 82% { transform: translate(4px, -1px); } }
 @keyframes lc-jear { 0%, 82%, 100% { transform: rotate(0deg); } 84.5% { transform: rotate(calc(var(--lc-d, -1) * 18deg)); } 87% { transform: rotate(calc(var(--lc-d, -1) * -6deg)); } 89% { transform: rotate(calc(var(--lc-d, -1) * 2deg)); } 91% { transform: rotate(0deg); } 93.5% { transform: rotate(calc(var(--lc-d, -1) * 10deg)); } 95.5% { transform: rotate(calc(var(--lc-d, -1) * -2deg)); } 97% { transform: rotate(0deg); } }
 @keyframes lc-jear-flat { 0%, 100% { transform: rotate(0deg); } 12%, 50% { transform: rotate(calc(var(--lc-d, -1) * 28deg)); } 68% { transform: rotate(calc(var(--lc-d, -1) * -9deg)); } 84% { transform: rotate(calc(var(--lc-d, -1) * 3deg)); } }
+@keyframes lc-item-arrive { 0% { transform: translateY(-160px) rotate(-40deg) scale(.5); opacity: 0; } 12% { opacity: 1; } 58% { transform: translateY(0) rotate(8deg) scale(1.18, .82); } 72% { transform: translateY(-22px) rotate(-5deg) scale(.94, 1.06); } 86% { transform: translateY(0) rotate(2deg) scale(1.04, .96); } 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; } }
+@keyframes lc-item-cheer { 0% { transform: translateY(0) rotate(0deg) scale(1); } 15% { transform: translateY(3px) rotate(0deg) scale(1.1, .9); } 45% { transform: translateY(-64px) rotate(-200deg) scale(1.15); } 65% { transform: translateY(-64px) rotate(-360deg) scale(1.15); } 85% { transform: translateY(0) rotate(-360deg) scale(1.12, .88); } 100% { transform: translateY(0) rotate(-360deg) scale(1); } }
 @keyframes lc-jitem { 0%, 100% { transform: translateY(0) rotate(0deg); } 20% { transform: translateY(2px) rotate(4deg); } 45% { transform: translateY(-11px) rotate(-12deg); } 70% { transform: translateY(0) rotate(6deg); } 85% { transform: translateY(-1px) rotate(-3deg); } }
 @keyframes lc-jbreath { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @keyframes lc-sniff { 0%, 60%, 66%, 100% { transform: scale(1, 1); } 61.5% { transform: scale(1.28, .82); } 63% { transform: scale(.95, 1.06); } 64.5% { transform: scale(1.22, .86); } }

@@ -186,6 +186,15 @@ export const garmentDone = (S, place, time, zone) => progress(S, place, time, zo
 export const timeDone = (S, place, time) => ZONE_IDS.every((z) => garmentDone(S, place, time, z));
 export const currentTime = (S, place) => TIME_IDS.find((t) => !timeDone(S, place, t)) || null;
 export const monthDone = (S, place) => currentTime(S, place) === null;
+/* The thing on the judge's head (the hot spring's egg, the jungle's acorn, the station's ticket) is the place's
+   reward: worn only once all nine garments there are on (the designer, 2026-11-28: 「水豚頭上的小物只有在同一個地點全部都做完
+   才會出現 … 所以如果還沒做完就不要放在頭上」). The first time after that, it falls onto the head with a burst
+   (ui/prize.js: the last picture after the night, or Home); `item` in the month says that show has been seen, and
+   from then on every picture of the place has it. */
+export const itemWon = (S, place) => monthDone(S, place);
+export const itemSeen = (S, place) => !!peek(S, place).item;
+export const wearsItem = (S, place) => itemWon(S, place) && itemSeen(S, place);
+export function seeItem(S, place) { monthOf(S, place).item = true; }
 export const garmentsDone = (S, place) => TIME_IDS.reduce((n, t) => n + ZONE_IDS.filter((z) => garmentDone(S, place, t, z)).length, 0);
 export const takesAt = (S, place) => TIME_IDS.reduce((n, t) => n + ZONE_IDS.reduce((m, z) => m + progress(S, place, t, z), 0), 0);
 export const reachedTimes = (S, place) => {
@@ -494,6 +503,9 @@ export function homeScene(S, place = S.here, real, extra = {}) {
        bottom row already says which step is next (the designer, 2026-11-14: "把它完全拿掉"). The art can still draw one. */
     cushion: null, special: visiting(S), animate: true, seed: takesAt(S, place),
     landscape: true, // the place's full landscape, as on the postcards (the designer, 2026-11-14)
+    /* the thing on the head once the place is done (Home shows it arriving, ui/prize.js); until then a square under
+       the time's seal shows what finishing here gives (ui/home-art.js) */
+    headItem: itemWon(S, place), prize: !itemWon(S, place),
     ...extra,
   };
 }
@@ -518,6 +530,9 @@ function newCard(S, place, kind, bg, set, real) {
     /* and the way each garment was wrapped (null = the game's way) */
     wraps: Object.fromEntries(ZONE_IDS.map((z) => [z, wrapOf(S, place, set[z], z)])),
     caption: cardCaption(place, bg, set, Object.fromEntries(ZONE_IDS.map((z) => [z, singerAt(S, place, set[z], z)]))), date: todayKey(S, real),
+    /* whether the judge had the thing on its head when the card was taken; a card from before 2026-11-28 has no
+       word for it and shows it, as it was drawn then */
+    item: wearsItem(S, place),
   };
   m.cards.push(card);
   return card;
@@ -567,7 +582,7 @@ export function cardScene(S, card, extra = {}) {
     /* a card from before garments could be wrapped by hand has no `wraps`: it shows the game's wrap, as it did */
     return { ...g, ...who, yarn: bare ? null : yarnAt(card.place, card.yarns?.[z]) || yarnFor(card.place, card.set[z], z), wrap: card.wraps ? cleanWrap(card.wraps[z]) : null };
   });
-  return { place: card.place, time: card.bg, face: "neutral", garments, baskets: [], cushion: null, special: visitOn(card.date), animate: false, seed: 7, ...extra };
+  return { place: card.place, time: card.bg, face: "neutral", garments, baskets: [], cushion: null, special: visitOn(card.date), animate: false, seed: 7, headItem: card.item !== false, ...extra };
 }
 /* What the album and the wardrobe hold, for the dock's "something new" dots. The album is its postcards: the
    judge's faces are no longer kept there (the designer, 2026-11-15: an Easter egg, not a list). */

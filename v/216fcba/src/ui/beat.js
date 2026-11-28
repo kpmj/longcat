@@ -12,6 +12,7 @@ import { sceneSvg, postcardSvg } from "../art/index.js";
 import { TIME_IDS, ZONE_IDS, PLACE_IDS, OPEN_AFTER, timeById, placeById } from "../content.js";
 import { chime } from "../audio/synth.js";
 import { openCard } from "./album.js";
+import { revealItem, itemLine } from "./prize.js";
 
 function render(root, { place, time }) {
   const S = app.S, real = app.real();
@@ -25,7 +26,9 @@ function render(root, { place, time }) {
   const withThis = [...prevBaskets, { time, cats: done(time).map((g) => ({ zone: g.zone, look: g.look, kind: g.kind, animal: g.animal })) }];
   const special = St.visiting(S);
   /* the place's landscape, as on Home and the postcards (the designer, 2026-11-28: 「全部換成新背景」); it was the H scene */
-  const base = { place, special, animate: true, cushion: null, landscape: true };
+  const base = { place, special, animate: true, cushion: null, landscape: true, headItem: St.wearsItem(S, place) };
+  /* the last picture after the night: the place is done, and the thing on the judge's head falls onto it (ui/prize.js) */
+  const reveal = !next && !St.itemSeen(S, place);
   /* a guest among the three: they are not all cats */
   const guests = done(time).some((g) => g.animal && g.animal !== "cat");
   /* finishing the morning is what opens the next place (the designer, 2026-11-24): its letter has come, and the last frame says so */
@@ -40,7 +43,7 @@ function render(root, { place, time }) {
     { cap: `After a nap the three are back on the shelf. Their yarn is a little thicker than the last.`, scene: { ...base, time: next, garments: ZONE_IDS.map((z) => St.garmentSpec(S, place, next, z)), baskets: prevBaskets, arriving: true } },
   ] : [
     { cap: "The night postcard is taken and put in the album.", html: postcardSvg({ ...St.cardScene(S, card), caption: card.caption, title: placeById(place).name, dateLabel: St.monthLabel(card.date) }), card: true },
-    { cap: "All nine are on.", scene: { ...base, time: "night", garments: done("night"), baskets: prevBaskets, face: St.tutorialDone(S) ? "content-sleep" : "neutral" }, end: true },
+    { cap: "All nine are on.", scene: { ...base, time: "night", garments: done("night"), baskets: prevBaskets, face: St.tutorialDone(S) ? "content-sleep" : "neutral", headItem: true }, end: true, reveal },
   ];
   /* LATER (decision 5, option 乙): after the month's last postcard, the earliest and latest shape of the same drill
      side by side ("the same phrase, the first day and today"). The shapes are already saved per step; nothing reads them yet. */
@@ -59,6 +62,13 @@ function render(root, { place, time }) {
         ${b.end ? `<div class="row"><button class="btn primary" data-a="wardrobe">Mix a postcard</button><button class="btn" data-a="home">Home</button></div>`
           : `<button class="btn primary" data-a="next">${k === beats.length - 1 ? "Which one first?" : "Next"}</button>`}
       </div>`;
+    if (b.reveal) {
+      b.reveal = false;
+      St.seeItem(S, place);
+      app.save();
+      const stage = $(".beat-stage", root);
+      if (revealItem(stage)) setTimeout(() => { const c = $(".beat-cap", root); if (c && stage.isConnected) c.textContent = `All nine are on. ${itemLine(stage)}`; }, 1150);
+    }
     const go = (screen) => { St.markBeatSeen(S, place, time); app.save(); show(screen); };
     const n = $("[data-a=next]", root);
     if (n) n.onclick = () => {

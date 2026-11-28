@@ -29,9 +29,15 @@ export function hideTip() {
 export function tip(id, anchor, { text = TIPS[id], at = "above", x = 0.5, y = null, ms = 0 } = {}) {
   const S = app.S;
   if (!anchor || !text || St.tipSeen(S, id)) return false;
-  hideTip();
   St.seeTip(S, id);
   app.save();
+  return bubble(anchor, text, { at, x, y, ms });
+}
+
+/* The same bubble, shown every time it is asked for (the square under Home's time seal, ui/prize.js) */
+export function bubble(anchor, text, { at = "above", x = 0.5, y = null, ms = 0 } = {}) {
+  if (!anchor || !text) return false;
+  hideTip();
   const el = document.createElement("div");
   el.className = `tip ${at}`;
   el.setAttribute("role", "status");

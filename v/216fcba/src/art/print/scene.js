@@ -5,7 +5,7 @@ import { f, num, int, rng, hash, svgDoc, inset, esc, txt, FONT, textWidth } from
 import { timeId, zoneId, ZONE_IDS, TIME_NAME } from "../palettes.js";
 import { placeLayers as oldPlaceLayers, placeId, PLACE_IDS, PLACE_UI as OLD_UI } from "../places/index.js";
 import { newYear } from "./places/newyear.js";
-import { zzPrint, hatOnHead, capyParts } from "./judge.js";
+import { zzPrint, hatOnHead, capyParts, itemOf } from "./judge.js";
 import { judgeFigureOf, itemSeatOf, judgeId } from "./judges.js";
 import { lightOf, inked, tinted, grained, grainDefs, grainLayer, shading, groundShadow, fillSlots } from "./light.js";
 import { NEW_JUDGE, GRAIN } from "../style.js";
@@ -152,7 +152,9 @@ export function sceneParts(o = {}) {
      o.hold === false: the paws are down and empty (wrapping by hand: the heart would lie on the turns being laid).
      o.holdUp: the heart is lifted beside the head (the bust, which ends at the chest) */
   const things = L.judge || {};
-  const J = judgeFigureOf(o.judge, o.face || "neutral", { animate, react: o.react, paws: o.paws, onHead, itemLift, item: things.item, hold: o.hold === false ? null : things.hold, holdUp: !!o.holdUp, motion: o.judgeMotion || JUDGE_MOTION, lit });
+  /* o.headItem === false: the thing on the head is not worn yet (state.js itemWon: all nine garments of the place).
+     The room for it stays, so nothing moves when it comes */
+  const J = judgeFigureOf(o.judge, o.face || "neutral", { animate, react: o.react, paws: o.paws, onHead, itemLift, item: things.item, noItem: o.headItem === false, hold: o.hold === false ? null : things.hold, holdUp: !!o.holdUp, motion: o.judgeMotion || JUDGE_MOTION, lit });
   const special = o.special === "newyear" ? newYear(time, rng(hash(`ny|${place}|${seed}`)), animate) : "";
   const character0 = `${J.feet}${J.body}${J.lap}${J.head}${guide}${garments}${J.arms || ""}${cushion}${J.held || ""}${heads}${leaveArt}${waitingArt}${J.paws}`;
   /* the light: the shade and the lit edge are worked out from the outline of the judge and its garments, each owner's
@@ -184,7 +186,7 @@ export function sceneParts(o = {}) {
   const ink = m => (m ? inked(m) : m);
   const Li = { ...L, back: ink(L.back), seat: ink(L.seat), front: ink(L.front), things: ink(L.things), ...(L.tall && L.tall.inner ? { tall: { ...L.tall, inner: ink(L.tall.inner) } } : {}) };
   const Lg = grainOn ? { ...Li, back: Li.back + grainLayer(400, 500, 1), seat: gr(Li.seat), front: gr(Li.front) } : Li;
-  return { place, time, L: Lg, special: gr(ink(special)), shelves: gr(ink(shelves)), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
+  return { place, time, L: Lg, special: gr(ink(special)), shelves: gr(ink(shelves)), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, item: itemOf(things.item), cushion: cushion0, lit };
 }
 export const sceneInner = o => { const p = sceneParts(o); return `${p.L.back}${p.special}${p.L.seat}${p.shelves}${p.character}${p.L.front}${p.L.frame || ""}`; };
 /* the picture is clipped to its own 400 x 500 (a nested svg clips by itself): the page shows the svg in boxes of other
@@ -203,7 +205,7 @@ const rainbowMarkup = () => `<g fill="none" stroke-width="9.5">${RAINBOW.map((c,
    `landscape: false` brings that back. The scenery and the judge are two groups, `bust-back` and `bust-fig`, so the
    singing screen can change the judge's face without drawing the scenery (a picture file) again. */
 export function judgeBustSvg(o = {}) {
-  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true, landscape: o.landscape !== false });
+  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true, landscape: o.landscape !== false, headItem: o.headItem });
   /* a tall hat lifts the fruit out of the frame's top: the picture slides down by as much as it needs */
   const down = p.itemLift * .8;
   return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${p.character}</g></g>`);

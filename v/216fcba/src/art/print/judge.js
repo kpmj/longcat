@@ -117,6 +117,10 @@ function acorn(hop, lift = 0) {
 /* more, in their own module: the hot spring's ideas (a towel, an onsen egg, a tiny bucket; print/items.js) */
 /* and the train station's three ideas (2026-11-28; the designer picked the ticket), print/station-items.js */
 const ITEMS = { yuzu, acorn, ...moreItems((hop, lift) => `translate(24 ${f(ITEM_Y - hop - lift)})`), ...stationItems({ sh, fl, ln, f, Y: ITEM_Y }) };
+/* which thing a place's word names (the yuzu if none), and that thing by itself with its middle near 0 0: for the
+   square under Home's time seal that says what finishing a place gives (ui/home-art.js, ui/prize.js) */
+export const itemOf = id => (ITEMS[id] ? id : "yuzu");
+export const itemMarkup = id => `<g transform="translate(-24 ${f(-ITEM_Y)})">${ITEMS[itemOf(id)](0, 0)}</g>`;
 const zz = (x, y, s) => `<g transform="translate(${f(x)} ${f(y)}) scale(${s})">${ln("M0 0h5l-5 6h5M8.5 -9h3.6l-3.6 4.4h3.6", .7 / s)}</g>`;
 
 /* The anchor on the head. Whatever is worn on the head (the hat cat, its guide) is drawn inside the head's own group,
@@ -182,7 +186,9 @@ export function judgeHead(face, o = {}) {
   const lift = num(o.itemLift);
   /* o.item: what is on the head, the yuzu unless a place says otherwise; its data-tap is its own name */
   const itemId = ITEMS[o.item] ? o.item : "yuzu", item0 = ITEMS[itemId], item = (h, l) => (grainy ? grained(item0(h, l)) : item0(h, l));
-  const yz = o.animate && !p.hop ? `<g data-tap="${itemId}"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item(0, lift)}</g>` : item(0, lift)}</g></g>` : item(p.hop, lift);
+  /* o.noItem: nothing on the head. The thing is a place's reward, worn once all nine garments there are on (the designer,
+     2026-11-28; state.js itemWon). lc-item marks it for the show that puts it on (ui/prize.js) */
+  const yz = o.noItem ? "" : o.animate && !p.hop ? `<g data-tap="${itemId}" class="lc-item"><g class="lc-hop">${o.react === "plop" ? `<g class="lc-plop">${item(0, lift)}</g>` : item(0, lift)}</g></g>` : item(p.hop, lift);
   /* the new head: the face sits higher (NEW.face), and its outline is open at the bottom, where the body goes on */
   const faceArt = NEW_JUDGE ? `<g transform="translate(0 ${NEW.face})">${muzzle}${face2}${brow}${tear}</g>` : muzzle + face2 + brow + tear;
   const head0 = ear(-1, p.flick) + ear(1, false) + (NEW_JUDGE ? fl(NEW.fill, J.fur) + fl(NEW.neck, J.fur) + shade + ln(NEW.line) : fl(HEAD, J.fur) + shade + ln(HEAD)) + faceArt + (o.lit ? slot("head") : "") + onHeadOf(o, yz);
