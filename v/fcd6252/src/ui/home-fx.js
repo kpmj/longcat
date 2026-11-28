@@ -42,9 +42,12 @@ export function startHomeFx(el, art, W, H, opts = {}) {
       if (opts.prepare) opts.prepare();
       state.run = fx.add(timetable({ ...M.run,
         move: (dx, v) => { run.style.transform = dx ? `translateX(${dx.toFixed(2)}px)` : ""; state.steam.shift(dx * unit); state.steam.pace(v * unit); },
+        /* the signal drops as the train is about to go, and stands up again once it has gone; from the drop until
+           the train is back at the platform it cannot be pressed (data-locked; app.js wireTaps, and the tap below) */
         on: (what) => {
-          if (signal && what === "clear") signal.classList.add("lc-clear");
+          if (signal && what === "clear") { signal.classList.add("lc-clear"); signal.setAttribute("data-locked", ""); }
           if (signal && what === "gone") signal.classList.remove("lc-clear");
+          if (signal && what === "in") signal.removeAttribute("data-locked");
           /* its sounds: a little departure tune, the whistle and the first chuffs as the signal drops; the last
              chuffs and a ding-dong as it comes to a stop */
           if (what === "clear" && opts.sound) opts.sound("train-out");
@@ -68,6 +71,8 @@ export function startHomeFx(el, art, W, H, opts = {}) {
     tap(t) {
       if (t.dataset.tap === "waterfall" && state.water) state.water.splash();
       if (t.dataset.tap === "train" && state.steam) state.steam.burst();
+      /* the signal pressed sends a standing train off (the designer, 2026-11-28); it still goes by itself at its time too */
+      if (t.dataset.tap === "signal" && state.run && !t.hasAttribute("data-locked")) state.run.go();
       if (t.dataset.tap === "monkey" && state.tail && t.querySelector(".lc-fx-sit")) state.tail.hop();
       /* the shishi-odoshi pressed: as its tube comes down, the water it held splashes off the stone */
       if (t.dataset.tap === "shishi" && M.shishi) { const p = (M.shishi.tall ? L.tallPx : L.toPx)(M.shishi.at[0], M.shishi.at[1]); setTimeout(() => { if (canvas.isConnected) fx.add(puff({ x: p.x, y: p.y, colours: ["#eef6fa", "#cfe3ea", "#a9c6d6"], count: 12, speed: .7, spread: 1.1, life: [.4, .7] })); }, 150); }

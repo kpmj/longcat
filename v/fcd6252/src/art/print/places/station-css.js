@@ -15,9 +15,12 @@ export const STATION_CSS = `
   /* the signal's arm drops and lifts again */
   .lc-arm, .lc-hand-h, .lc-hand-m { transform-box: fill-box; transform-origin: 50% 50%; }
   [data-tap="signal"].lc-tapped .lc-arm { animation: lc-arm 1.6s ease-in-out; }
-  /* and it drops by itself just before the train pulls out, and lifts once it has gone (ui/home-fx.js) */
+  /* and it drops by itself just before the train pulls out, and lifts once it has gone (ui/home-fx.js). With the
+     effects layer running, a press on it is what sends the train (the designer, 2026-11-28): the arm drops and stays down
+     until the train has gone, so the press's own drop-and-lift is not played */
   .lc-arm { transition: transform .8s ease-in-out; }
   .lc-clear .lc-arm { transform: rotate(42deg); }
+  .lc-fx-on [data-tap="signal"].lc-tapped .lc-arm { animation: none; }
   /* the clock's hands spin round once, the long one a moment after the short one */
   [data-tap="clock"].lc-tapped .lc-hand-h { animation: lc-spin 1.25s cubic-bezier(.45, 0, .3, 1); }
   [data-tap="clock"].lc-tapped .lc-hand-m { animation: lc-spin 1.25s cubic-bezier(.45, 0, .3, 1) .08s; }

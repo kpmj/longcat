@@ -286,6 +286,13 @@ export function timetable({ stand = 40, clear = 2.5, depart = 8, away = 6, arriv
       move(...where(p));
     },
     draw() {},
+    /* the signal pressed (the designer, 2026-11-28: "when user press this thing, the train departs. And while the train moves you can't toggle
+       that thing anymore until train comes back. It toggles back by itself when train leaves the station"): a train that
+       stands goes now, the signal dropping at once and the train `clear` seconds later, as at its time; true if it
+       did. One that is going, away or coming in does nothing (false) */
+    go() { const p = t % T; if (p >= at.clear) return false; t += at.clear - p - 1e-6; return true; },
+    /* standing at the platform, the signal not yet dropped */
+    get standing() { return t % T < at.clear; },
     /* where it is in its round, in seconds (for the tests and the board) */
     get time() { return t % T; },
     get length() { return T; },

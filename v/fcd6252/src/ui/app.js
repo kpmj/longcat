@@ -248,7 +248,8 @@ export function wireTaps(el) {
   if (!el) return;
   el.onclick = (e) => {
     const t = e.target.closest ? e.target.closest("[data-tap]") : null;
-    if (!t || !el.contains(t)) return;
+    /* a thing that cannot be pressed for now (data-locked: the station's signal while its train is out) does nothing */
+    if (!t || !el.contains(t) || t.hasAttribute("data-locked")) return;
     if (t.dataset.tap === "leaf") { if (app.S.settings.sound !== false && !t._lcFast) tapSound("leaf", app.S.here); return leafTap(t); }
     const group = t.dataset.group, els = group ? [...el.querySelectorAll(`[data-group="${group}"]`)] : [t];
     if (app.S.settings.sound !== false) tapSound(t.dataset.tap, app.S.here);
