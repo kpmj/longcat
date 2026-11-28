@@ -337,6 +337,7 @@ export function shading(parts, L, res = 1) {
     if (m) out[owner] = `<g class="lc-lit" pointer-events="none">${m}</g>`;
   });
   if (MEMO.size > 24) MEMO.delete(MEMO.keys().next().value);
+  Object.freeze(out);
   MEMO.set(key, out);
   return out;
 }

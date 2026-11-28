@@ -161,8 +161,11 @@ export function sceneParts(o = {}) {
   if (lit) {
     const parts = [...capyParts({ arms: !(things.hold && o.hold !== false) }), ...layers.map((l, i) => (l && l.hull ? { owner: `g-${drawZone(worn[i].zone)}`, shapes: l.hull } : null)).filter(Boolean)];
     /* o.lightRes 2: a coarser grid for a small picture (the album's postcards), a quarter of the work */
-    const over = shading(parts, lit, o.lightRes === 2 ? 2 : 1);
-    if (over.head) over.head = `<g transform="translate(-200 -182)">${over.head}</g>`;
+    /* shading remembers what it worked out: the head's share is put into head space in a copy, never in what it keeps
+       (until 2026-11-28 it was done in place, so each picture drawn again moved the head's light another step away and
+       stretched the head's box, whose bottom middle the head turns about: the head came off the neck as it moved) */
+    const shared = shading(parts, lit, o.lightRes === 2 ? 2 : 1);
+    const over = { ...shared, head: shared.head ? `<g transform="translate(-200 -182)">${shared.head}</g>` : "" };
     lit0 = fillSlots(tinted(inked(character0), lit.tint), over);
   }
   const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${lit0}</g>` : lit0;
