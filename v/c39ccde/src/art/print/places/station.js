@@ -61,6 +61,10 @@ const ARRANGE = {
      signal on our platform, the clock and the sun under the title */
   front: {
     sun: [296, 168, 30], clock: [332, 146, 50, true], post: ["right", 136], chime: [84, 42, 18], beam: ["left", 42],
+    /* the morning's sun higher in the sky (the designer, 2026-11-28: "Morning Sun in the station also feels a bit low you can
+       move it higher"), under the title block's corner now that Home draws the title smaller; the evening's sun stays
+       low by the clock, going down, and so does the night's moon */
+    sunAt: { morning: [296, 108, 30] },
     postbox: [26, 372, 36], signal: [322, 346, 60],
     train: { face: 1, front: 74, height: 139 },
   },
@@ -132,7 +136,7 @@ function parts(V, q, time, on, o) {
   const tap = (id, inner) => (live(on) ? `<g data-tap="${id}">${inner}</g>` : inner);
   const wood = tint("#7d5638", time), woodDk = tint("#5b4030", time);
   /* the sun where Home shows it; by night the moon (a thing of its own to press, as at every place) */
-  const [sx, sy, sw] = A.sun, night = time === "night";
+  const [sx, sy, sw] = (A.sunAt && A.sunAt[time]) || A.sun, night = time === "night";
   const disc = `<g${on("lc-sun")}>${night ? `<circle cx="${sx + sw / 2}" cy="${sy + sw / 2}" r="${sw * .4}" fill="${V.disc[0]}"/>` + q.c(sx + sw * .62, sy + sw * .4, sw * .3, V.sky[0], 0) : q.c(sx + sw / 2, sy + sw / 2, sw * .45, time === "golden" ? "#f6c25e" : "#c9553f", 1.4)}</g>`;
   /* a post at the edge for the clock, a beam from the edge for the chime */
   const post = (side, y) => q.r(side === "left" ? 4 : 384, y, 14, 460 - y, wood, 1.6) + q.r(side === "left" ? 2 : 382, y - 6, 18, 8, woodDk, 1.4);
