@@ -56,7 +56,7 @@ export function freshSave(real = new Date()) {
     cats: [...FREE_CATS],            // the singers that are the player's for good: cat kinds and animal ids
     catNames: {},                    // the names the player gave them
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep" },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false },
   };
 }
 
@@ -192,6 +192,10 @@ export const reachedTimes = (S, place) => {
   const cur = currentTime(S, place);
   return cur ? TIME_IDS.slice(0, TIME_IDS.indexOf(cur) + 1) : [...TIME_IDS];
 };
+/* The times of day Home can go to: those reached (the designer, 2026-11-25: 「只開到過的」). A switch in the dev tools opens
+   all three in every place, for looking only, on the phone it is set on (the designer, 2026-11-28: 「可以開放火車站所有場景嗎」,
+   then 「只有我測試用」). Nothing can be sung or counted in a time not reached. */
+export const visitableTimes = (S, place) => (S.dev && S.dev.allTimes ? [...TIME_IDS] : reachedTimes(S, place));
 
 export function activeZone(S, place) {
   const t = currentTime(S, place);

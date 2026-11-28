@@ -1,6 +1,6 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { loadSave, writeSave, freshSave, newIn, markSeen, currentTime, reachedTimes, nextTake, beatPending, homeScene } from "../state.js";
+import { loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene } from "../state.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
 import { drawZone } from "../art/index.js";
@@ -109,10 +109,11 @@ export function paintDock() {
    tab and starts the next step from wherever it is pressed. With no garment chosen yet it says Pick and goes to the
    picker on Home; with all nine on it says Mix and opens the Wardrobe's "Mix a postcard". */
 /* The time of day Home shows: the one being sung, or one the player has gone back to. Only a time already reached
-   can be gone back to; a visit that no longer fits (another place, a place started again) is dropped. */
+   can be gone back to (the dev tools can open all three: visitableTimes); a visit that no longer fits (another
+   place, a place started again, the dev switch turned off) is dropped. */
 export function shownTime(S = app.S, place = S.here) {
   const cur = currentTime(S, place), v = app.visit;
-  if (v && (v.place !== place || v.time === cur || !reachedTimes(S, place).includes(v.time))) app.visit = null;
+  if (v && (v.place !== place || v.time === cur || !visitableTimes(S, place).includes(v.time))) app.visit = null;
   return app.visit ? app.visit.time : cur || "night";
 }
 export const visiting = (S = app.S, place = S.here) => { shownTime(S, place); return !!app.visit; };

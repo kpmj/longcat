@@ -187,6 +187,9 @@ export function openDev() {
     <h4>Trial sounds</h4>
     <p class="muted small">The first chord rendered from a sampled piano (2026-11-26), as one file. The chords of a take are now put together from single notes: see "Between rounds" above.</p>
     <button class="btn small" data-a="hear-chord">▶ Hear the chord (piano, C)</button>
+    <h4>Times of day</h4>
+    <p class="muted small">Open all three times of day in every place, also the ones not reached yet, for looking only: the picture, the sky, the music. Nothing is sung or counted there. Only on this phone. Then tap the time at the top left of Home.</p>
+    <div class="radio"><label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label></div>
     <h4>Progress (${esc(place)} · ${time ? timeById(time).name : "all nine"}${nt ? ` · ${garmentName(nt.time, nt.zone)}, step ${nt.step}` : ""})</h4>
     <div class="grid2">
       <button class="btn small" data-a="one" ${nt ? "" : "disabled"}>Count this step</button>
@@ -243,6 +246,9 @@ export function openDev() {
   const keepDrillFx = () => { S.dev.drillFx = Object.fromEntries($$("input[name=drillfx]", el).map((i) => [i.value, i.checked])); app.save(); };
   $$("input[name=drillfx]", el).forEach((i) => (i.onchange = () => { keepDrillFx(); toast(`${DRILL_FX.find((v) => v.id === i.value).name}: ${i.checked ? "on" : "off"}`); }));
   el.querySelector("[data-a=drillfx-all]").onclick = () => { $$("input[name=drillfx]", el).forEach((i) => (i.checked = true)); keepDrillFx(); toast("All four on. Sing a take."); };
+  /* every time of day open for looking (state.js visitableTimes); turned off, a visit to a time not reached ends */
+  const allTimes = el.querySelector("input[name=alltimes]");
+  allTimes.onchange = () => { S.dev.allTimes = allTimes.checked; app.save(); toast(allTimes.checked ? "Every time of day is open. Tap the time at the top left of Home." : "Only the times reached are open."); };
   $$("input[name=view]", el).forEach((i) => (i.onchange = () => { S.dev.view = i.value; app.save(); toast(i.value === "scroll" ? "Note area: scroll" : "Note area: sweep"); }));
   $$("input[name=headdelay]", el).forEach((i) => (i.onchange = () => { S.dev.headDelay = i.value === "" ? null : Number(i.value); app.save(); toast(`Head delay: ${i.value === "" ? HEAD_DELAY : i.value} s`); }));
   $$("input[name=between]", el).forEach((i) => (i.onchange = () => { S.dev.between = i.value; app.save(); toast(`Between rounds: ${BETWEEN.find((v) => v.id === i.value).name}`); }));

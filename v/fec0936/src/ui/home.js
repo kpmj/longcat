@@ -100,6 +100,8 @@ export function renderHome(root) {
   if (beat) return show("beat", { place, time: beat });
   const time = St.currentTime(S, place);
   const shown = shownTime(S, place), away = visiting(S, place);
+  /* a time not reached yet, opened by the dev tools' switch: looked at, not sung */
+  const ahead = away && !St.reachedTimes(S, place).includes(shown);
   const nt = St.nextTake(S, place);
   /* who is visiting follows the date; Home is where a day that has turned is first noticed */
   St.keepVisit(S, real);
@@ -118,13 +120,13 @@ export function renderHome(root) {
     <header class="home-top">
       <div class="home-where">
         <button class="home-pill paper" data-act="places" aria-label="${esc(p.name)}. Open the places"><b>${esc(p.name)}</b><i aria-hidden="true">▾</i></button>
-        <button class="home-pill paper time${away ? " away" : ""}" data-act="times" aria-label="${esc(T.name)}${away ? ", looking back" : ""}. Open the times of day"><span>${esc(T.name)}</span><i aria-hidden="true">▾</i></button>
+        <button class="home-pill paper time${away ? " away" : ""}" data-act="times" aria-label="${esc(T.name)}${ahead ? ", looking ahead" : away ? ", looking back" : ""}. Open the times of day"><span>${esc(T.name)}</span><i aria-hidden="true">▾</i></button>
       </div>
       <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
     </header>
     ${special ? '<span class="home-special paper">New Year visit</span>' : ""}
     <section class="home-tray paper" aria-label="The three garments">
-      ${away ? `<p class="home-note away">Looking back at the ${esc(T.name.toLowerCase())}. <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : note ? `<p class="home-note">${esc(note)}</p>` : ""}
+      ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : note ? `<p class="home-note">${esc(note)}</p>` : ""}
       <div class="home-cells">${garmentCells(S, place, shown)}</div>
     </section>`;
   paintArt(root);
@@ -228,7 +230,9 @@ const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "night") {
   const S = app.S, place = S.here;
   const g = St.garmentSpec(S, place, time, zone), steps = St.stepsOf(S, place, time, zone);
-  const n = steps.length, done = n >= STEPS, active = St.activeZone(S, place) === zone;
+  /* a time not reached yet (open only through the dev tools' switch) is looked at: nothing to sing or wear there */
+  const ahead = !St.reachedTimes(S, place).includes(time);
+  const n = steps.length, done = n >= STEPS, active = !ahead && St.activeZone(S, place) === zone;
   const z = ZONES.find((x) => x.id === zone), name = garmentName(time, zone);
   const folds = steps.map((st, i) => (st?.tuft ? i + 1 : 0)).filter(Boolean);
   const others = ZONES.filter((x) => x.id !== zone && !St.garmentDone(S, place, time, x.id));
@@ -247,6 +251,9 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
     const inWardrobe = app.screen === "wardrobe";
     note = inWardrobe ? "" : "It’s in the Wardrobe now.";
     buttons = inWardrobe ? `<button class="btn primary" data-a="close">OK</button>` : `<div class="row"><button class="btn primary" data-a="close">OK</button><button class="btn" data-a="wardrobe">Wardrobe</button></div>`;
+  } else if (ahead) {
+    note = "This time of day isn’t reached yet. It is open for looking only, in the dev tools.";
+    buttons = `<button class="btn primary" data-a="close">OK</button>`;
   } else if (active) {
     buttons = `<div class="row"><button class="btn primary" data-a="sing">Sing step ${n + 1}</button>${others.length && !inTutorial ? `<button class="btn" data-a="other">Wear another one</button>` : ""}</div>`;
   } else if (inTutorial) {
@@ -282,15 +289,16 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
    the designer, 2026-11-25: the player should be able to jump to a time of day and see the judge's picture as it is there,
    which that list never showed. Now it is three cards with the place's picture at each time: tapping a time the
    player has reached makes Home that time of day (`app.visit`): its picture, sky, music and three garments, whose
-   steps can be sung again from their sheets. A time not reached yet is shown and cannot be opened. Nothing here
-   moves progress. */
+   steps can be sung again from their sheets. A time not reached yet is shown and cannot be opened, unless the dev
+   tools' switch is on (the designer, 2026-11-28, for testing only): then it opens for looking. Nothing here moves progress. */
 function openTimes() {
-  const S = app.S, place = S.here, reached = St.reachedTimes(S, place), cur = St.currentTime(S, place), shown = shownTime(S, place);
+  const S = app.S, place = S.here, reached = St.reachedTimes(S, place), open = St.visitableTimes(S, place), cur = St.currentTime(S, place), shown = shownTime(S, place);
   const cards = TIMES.map((t, i) => {
-    const ok = reached.includes(t.id), here = t.id === shown;
+    const ok = open.includes(t.id), early = ok && !reached.includes(t.id), here = t.id === shown;
     const done = ZONES.filter((z) => St.garmentDone(S, place, t.id, z.id)).length;
     const steps = ZONES.reduce((a, z) => a + St.progress(S, place, t.id, z.id), 0);
     const line = !ok ? `Opens when the three ${TIMES[i - 1].name.toLowerCase()} garments are on.`
+      : early ? "Not reached yet. Open for looking (dev tools)."
       : done >= ZONES.length ? "All three garments are on." : `${done} of 3 garments · ${steps} of ${STEPS * ZONES.length} steps`;
     const badge = here ? '<span class="badge">Here</span>' : !ok ? '<span class="badge quiet">Not yet</span>' : `<span class="tod-go" aria-hidden="true">${t.id === cur ? "Back ›" : "Go ›"}</span>`;
     return `<button class="place-row tod${here ? " here" : ""}${ok ? "" : " future"}" data-time="${t.id}" ${ok && !here ? "" : "disabled"} aria-label="${esc(t.name)}. ${esc(here ? "You are here." : ok ? "Go there." : "Not yet.")}">
@@ -300,7 +308,7 @@ function openTimes() {
   }).join("");
   const el = sheet(`
     <h3>Times of day</h3>
-    <p class="muted small">Go to any time of day you have reached ${esc(placeById(place).at)}. The judge is there as you left it; tap a garment to sing a step again. Nothing moves forward or back.</p>
+    <p class="muted small">Go to any time of day you have reached ${esc(placeById(place).at)}. The judge is there as you left it; tap a garment to sing a step again. Nothing moves forward or back.${S.dev.allTimes ? " Dev tools: the times not reached yet are open too, for looking only." : ""}</p>
     <section class="places">${cards}</section>
     <button class="btn" data-a="close">Close</button>`, { tall: true });
   el.querySelector("[data-a=close]").onclick = () => closeSheet();
