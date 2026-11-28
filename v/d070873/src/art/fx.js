@@ -216,32 +216,36 @@ export function fallingLeaves({ strips, from, to, greens, every = [2.6, 4.6], sc
 /* STEAM from a locomotive's chimney (the train station, 2026-11-28, a proposal; the designer: "clicking the train it will
    have the train sound and the steam would move"). Flat cream puffs with the key line, in the print's way: each is
    three or four round lobes, outlined once round all of them (every lobe stroked, then every lobe filled over it),
-   that rise, grow, lean with the drift and fade, one every so often. `burst()` (the train pressed) blows a big puff
-   out of the chimney and two low ones out of the cylinders, one to each side. at: the chimney's mouth, low: the
-   cylinders, both in the canvas's px; dir: the way the steam leans (-1 left); scale: px to one unit of the print;
-   size: how big the puffs are against a small chimney (the big locomotive's are about twice); top: puffs fade out
-   before they reach it (the top row of buttons). When the train moves, `shift(dx)` moves where the steam comes
-   from by dx px and `pace(v)` (px a second) puffs faster and chuffs from the cylinders; a puff stays where it was
-   let out, so a moving train leaves its steam behind it */
-export function steamPuffs({ at, low = null, dir = -1, scale = 1, size = 1, cream = PALETTE.cream, rate = 1.25, top = -1e9 }) {
-  const P = particles(); let due = .2, off = 0, speed = 0, chuff = 0;
+   that rise, grow, lean with the drift and fade. How much (the designer, 2026-11-28: 「火車的蒸氣在按的時候噴出像現在靜止的一樣多
+   靜止的時候噴一點點就好 輪胎附近的蒸氣不需要 在啟動的時候噴出和按一樣多的蒸氣」):
+   - standing, a little: a small puff now and then (`rate` a second, at IDLE of the size);
+   - `burst()`, when the train is pressed and when it starts off: as much as stood in the air before that day, about
+     GUSH puffs of the full size let out over GUSH_S seconds;
+   - going, more as it speeds up, from the chimney only: nothing comes out low by the wheels any more.
+   at: the chimney's mouth in the canvas's px; dir: the way the steam leans (-1 left); scale: px to one unit of the
+   print; size: how big the puffs are against a small chimney (the big locomotive's are about twice); top: puffs fade
+   out before they reach it (the top row of buttons). When the train moves, `shift(dx)` moves where the steam comes
+   from by dx px and `pace(v)` (px a second) puffs faster; a puff stays where it was let out, so a moving train leaves
+   its steam behind it */
+const IDLE = .7, GUSH = 4, GUSH_S = .9;
+export function steamPuffs({ at, dir = -1, scale = 1, size = 1, cream = PALETTE.cream, rate = .45, top = -1e9 }) {
+  const P = particles(); let due = .6, off = 0, speed = 0, gush = 0, gushDue = 0;
   const SHAPES = [[[0, 0, 1], [.72, -.28, .74], [-.66, -.18, .7], [.08, -.72, .66]], [[0, 0, 1], [-.75, -.2, .72], [.6, -.45, .68]], [[0, 0, 1], [.7, .05, .7], [-.55, -.5, .66], [-.8, .15, .6]]];
   const puff = (x, y, r, vx, vy, life, grow) => P.list.push({ x, y, vx, vy, r: r * size, grow, age: 0, life, fadeIn: .1, fadeOut: .45, drag: .45, wob: 7 * scale * size, wobW: rnd(1.4, 2.4), ph: rnd(0, 6.3), lobes: pick(SHAPES), rot: rnd(-.5, .5), spin: rnd(-.25, .25) });
   const up = v => v * (1 + (size - 1) * .5); // a bigger chimney blows a little faster
-  const lowPuffs = (n, big = 1) => { if (!low) return; for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; puff(low.x + off + side * rnd(0, 6) * scale, low.y - rnd(0, 6) * scale, rnd(4, 6.5) * scale * big, side * rnd(30, 75) * scale, -rnd(4, 18) * scale, rnd(1.1, 1.7), rnd(2, 2.6)); } };
+  /* one puff from the chimney; k: its size against a full one */
+  const chimney = (k = 1, lift = 1) => puff(at.x + off + rnd(-1, 1) * scale, at.y - 2 * scale, rnd(4.5, 6) * scale * k, dir * rnd(5, 12) * scale, -up(rnd(26, 36) * lift) * scale, rnd(2.4, 3.1), rnd(2.3, 3));
   return {
     step(dt) {
+      const going = speed > 6 * scale;
       due += dt * (rate + Math.min(6, speed / (40 * scale)));
-      while (due >= 1) { due -= 1; puff(at.x + off + rnd(-1, 1) * scale, at.y - 2 * scale, rnd(4.5, 6) * scale, dir * rnd(5, 12) * scale, -up(rnd(26, 36)) * scale, rnd(2.4, 3.1), rnd(2.3, 3)); }
-      /* moving, it chuffs: a little steam out of the cylinders with every few turns of the wheels */
-      if (speed > 6 * scale) { chuff += dt * Math.min(4, speed / (30 * scale)); if (chuff >= 1) { chuff -= 1; lowPuffs(2, .8); } }
+      while (due >= 1) { due -= 1; chimney(going ? 1 : IDLE); }
+      if (gush > 0) { gushDue += dt * (GUSH - 1) / GUSH_S; gush -= dt; while (gushDue >= 1) { gushDue -= 1; chimney(1, 1.25); } }
       P.step(dt);
       for (const p of P.list) if (p.y < top + 14 && p.age < p.life * .8) p.life = Math.min(p.life, p.age / .8 + .01);
     },
-    burst() {
-      for (let i = 0; i < 7; i++) puff(at.x + off + rnd(-3, 3) * scale, at.y - i * 3 * scale, rnd(6, 9) * scale, dir * rnd(4, 30) * scale, -up(rnd(55, 95)) * scale, rnd(2, 2.7), rnd(2.2, 2.9));
-      lowPuffs(8);
-    },
+    /* the train pressed, or starting off: a gush of full puffs (the first at once) */
+    burst() { if (gush <= 0) { chimney(1, 1.25); gushDue = 0; gush = GUSH_S; } },
     shift(dx) { off = dx; },
     pace(v) { speed = Math.abs(v); },
     /* how many puffs are in the air (for the tests) */

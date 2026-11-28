@@ -29,14 +29,14 @@ export function startHomeFx(el, art, W, H, opts = {}) {
     const { strips, from, to, greens } = M.leaves;
     state.leaves = fx.add(fallingLeaves({ strips: strips.map(([a, b]) => [L.tallPx(a, 0).x, L.tallPx(b, 0).x]), from: L.tallPx(0, from).y, to: L.tallPx(0, to).y, greens }));
   }
-  /* the train station's locomotive (a proposal, 2026-11-28): steam from its chimney all the time, a big puff when
-     it is pressed; and its timetable (the designer's 丁): every so often the signal drops, it whistles and pulls out past the
+  /* the train station's locomotive (a proposal, 2026-11-28): a little steam from its chimney while it stands, a gush
+     when it is pressed and when it starts off (the designer, 2026-11-28; art/fx.js steamPuffs); and its timetable (the designer's 丁): every so often the signal drops, it whistles and pulls out past the
      judge, and comes in again from the left. Its points are in the print's units; lc-train-run is its group in the
      picture, moved here along the rails */
   if (M.train) {
     /* the points are in the print's units, or in the tall picture's when the train is part of the scenery */
     const S = M.train, P = S.space === "tall" && L.tallPx ? L.tallPx : L.toPx, unit = (P(0, 100).y - P(0, 0).y) / 100;
-    state.steam = fx.add(steamPuffs({ at: P(...S.chimney), low: P(...S.cylinder), dir: S.dir, scale: unit, size: S.size || 1, cream: S.night ? "#d4dce6" : "#f6efe0", top: L.T / (400 / W) }));
+    state.steam = fx.add(steamPuffs({ at: P(...S.chimney), dir: S.dir, scale: unit, size: S.size || 1, cream: S.night ? "#d4dce6" : "#f6efe0", top: L.T / (400 / W) }));
     const run = el.querySelector(".lc-train-run"), signal = el.querySelector('[data-tap="signal"]');
     if (M.run && run) {
       if (opts.prepare) opts.prepare();
@@ -48,6 +48,8 @@ export function startHomeFx(el, art, W, H, opts = {}) {
           if (signal && what === "clear") { signal.classList.add("lc-clear"); signal.setAttribute("data-locked", ""); }
           if (signal && what === "gone") signal.classList.remove("lc-clear");
           if (signal && what === "in") signal.removeAttribute("data-locked");
+          /* starting off, it blows as much steam as when it is pressed */
+          if (what === "depart") state.steam.burst();
           /* its sounds: a little departure tune, the whistle and the first chuffs as the signal drops; the last
              chuffs and a ding-dong as it comes to a stop */
           if (what === "clear" && opts.sound) opts.sound("train-out");
