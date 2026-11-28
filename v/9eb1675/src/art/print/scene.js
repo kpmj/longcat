@@ -178,8 +178,13 @@ export function sceneParts(o = {}) {
      page that lays the scene out from these parts (the print, postcards, Dress up, wrapping, the singing screen) has
      it; Home lays its tall picture itself (ui/home-art.js) */
   const grainOn = o.grain == null ? GRAIN : !!o.grain, gr = m => (grainOn && m ? grained(m) : m);
-  const Lg = grainOn ? { ...L, back: L.back + grainLayer(400, 500, 1), seat: gr(L.seat), front: gr(L.front) } : L;
-  return { place, time, L: Lg, special: gr(special), shelves: gr(shelves), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
+  /* and the place's own lines drawn in code (the seat, the band in front, its things, what is laid on its picture) in
+     their shapes' colours and thinner, as the judge's are (the designer, 2026-11-28: "some areas in the background, the edges
+     are too hard"; the generated pictures were softened the same way, tools/art/soften.py) */
+  const ink = m => (m ? inked(m) : m);
+  const Li = { ...L, back: ink(L.back), seat: ink(L.seat), front: ink(L.front), things: ink(L.things), ...(L.tall && L.tall.inner ? { tall: { ...L.tall, inner: ink(L.tall.inner) } } : {}) };
+  const Lg = grainOn ? { ...Li, back: Li.back + grainLayer(400, 500, 1), seat: gr(Li.seat), front: gr(Li.front) } : Li;
+  return { place, time, L: Lg, special: gr(ink(special)), shelves: gr(ink(shelves)), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
 }
 export const sceneInner = o => { const p = sceneParts(o); return `${p.L.back}${p.special}${p.L.seat}${p.shelves}${p.character}${p.L.front}${p.L.frame || ""}`; };
 /* the picture is clipped to its own 400 x 500 (a nested svg clips by itself): the page shows the svg in boxes of other
