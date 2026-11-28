@@ -14,7 +14,7 @@ function welcome(root) {
   const S = app.S;
   const waiting = ZONES.map((z) => St.garmentSpec(S, "onsen", "morning", z.id));
   root.innerHTML = `
-    <div class="scene-wrap">${sceneSvg({ place: "onsen", time: "morning", garments: waiting, baskets: [], cushion: null, animate: true, seed: 1 })}</div>
+    <div class="scene-wrap">${sceneSvg({ place: "onsen", time: "morning", garments: waiting, baskets: [], cushion: null, animate: true, seed: 1, landscape: true })}</div>
     <section class="intro">
       <h1>Longcat &amp; the Judge</h1>
       <p>Sing a little. A cat grows around the capybara. No scores, and wrong notes count too.</p>

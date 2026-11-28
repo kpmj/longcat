@@ -24,7 +24,8 @@ function render(root, { place, time }) {
   const prevBaskets = St.basketsFor(S, place).filter((b) => b.time !== time);
   const withThis = [...prevBaskets, { time, cats: done(time).map((g) => ({ zone: g.zone, look: g.look, kind: g.kind, animal: g.animal })) }];
   const special = St.visiting(S);
-  const base = { place, special, animate: true, cushion: null };
+  /* the place's landscape, as on Home and the postcards (the designer, 2026-11-28: 「全部換成新背景」); it was the H scene */
+  const base = { place, special, animate: true, cushion: null, landscape: true };
   /* a guest among the three: they are not all cats */
   const guests = done(time).some((g) => g.animal && g.animal !== "cat");
   /* finishing the morning is what opens the next place (the designer, 2026-11-24): its letter has come, and the last frame says so */

@@ -585,15 +585,23 @@ function hint(big, small = "", level = "") {
 function paintJudge() {
   const el = document.getElementById("judge");
   if (!el) return;
-  el.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3 });
+  const box = document.createElement("div");
+  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3 });
+  const svg = box.firstElementChild;
+  if (!svg) return;
   /* the judge's box is as wide as the screen: fill it, and if it is shorter than the bust keep the body and its
      garments and lose the sky above the head */
-  const svg = el.firstElementChild;
-  if (!svg) return;
   svg.setAttribute("preserveAspectRatio", "xMidYMax slice");
   /* the bust is framed from the sky down to the chest (0 0 300 220): look a little lower, so more of the scarf and
      the shoulders is in view and less empty sky. The fruit on a full hat still clears the top. */
   svg.setAttribute("viewBox", "0 6 300 220");
+  /* The scenery behind the judge is the place's landscape, a picture file since 2026-11-28 (judgeBustSvg). A new face
+     comes many times a take; then only the judge is drawn again and the scenery stays, so the picture is never
+     taken down and put back while the player sings (on a phone that can show as a flash). */
+  const old = el.firstElementChild, was = old && old.querySelector(".bust-fig"), now = svg.querySelector(".bust-fig");
+  const frame = (s) => s.firstElementChild && s.firstElementChild.getAttribute("transform");
+  if (was && now && R.judgeBack === `${R.ctx.place}|${R.ctx.time}` && frame(old) === frame(svg)) was.replaceWith(now);
+  else { el.replaceChildren(svg); R.judgeBack = `${R.ctx.place}|${R.ctx.time}`; }
 }
 
 function setFace(face, hold = 0.9) {

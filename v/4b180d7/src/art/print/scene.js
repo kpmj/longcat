@@ -162,12 +162,16 @@ export { stepPoint };
 const RAINBOW = ["#bf452d", "#d98a3a", "#ebb229", "#7f9a63", "#5d8ba3", "#33517a", "#7b5a8a"];
 const rainbowMarkup = () => `<g fill="none" stroke-width="9.5">${RAINBOW.map((c, i) => { const r = 228 - i * 9; return `<path d="M${f(200 - r)} 330 A${r} ${r} 0 0 1 ${f(200 + r)} 330" stroke="${c}"/>`; }).join("")}</g>`
   + `<g fill="none" stroke="${KEY}" stroke-width="1.6"><path d="M-33 330A233 233 0 0 1 433 330"/><path d="M30.500 330A169.500 169.500 0 0 1 369.500 330"/></g>`;
-/* the judge from the chest up (300 x 220), for the singing screen: the same framing as ../portrait.js, no paper edge */
+/* the judge from the chest up (300 x 220), for the singing screen and the microphone page: the same framing as
+   ../portrait.js, no paper edge. Behind it the place's landscape, the scenery Home and the postcards have (the designer,
+   2026-11-28: 「全部換成新背景」); until then it was the H scene, a flat ground with the view in a round window.
+   `landscape: false` brings that back. The scenery and the judge are two groups, `bust-back` and `bust-fig`, so the
+   singing screen can change the judge's face without drawing the scenery (a picture file) again. */
 export function judgeBustSvg(o = {}) {
-  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true });
+  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true, landscape: o.landscape !== false });
   /* a tall hat lifts the fruit out of the frame's top: the picture slides down by as much as it needs */
   const down = p.itemLift * .8;
-  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)">${p.L.back}${o.rainbow ? rainbowMarkup() : ""}${p.special}${p.L.seat}${p.character}</g>`);
+  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? rainbowMarkup() : ""}${p.special}${p.L.seat}${p.character}</g></g>`);
 }
 /* UI colours beside each backdrop: bg = the scene's ground, ink = text on it, accent = the place's button colour */
 export const PLACE_UI = Object.fromEntries(PLACE_IDS.map(p => [p, Object.fromEntries(["morning", "golden", "night"].map(t => {
