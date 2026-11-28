@@ -47,6 +47,12 @@ export function homeLayout(W, H, top, bottom, lift = 0) {
   };
 }
 
+/* The title block (the time's red seal and the place's name) under the top row, smaller than in the print (the designer,
+   2026-11-28: 「夕 的那個icon 跟地點eg雨之森可以縮小一點嗎」): TITLE_SCALE of it, round its top right corner (the
+   name's strip ends at x 382, y 24 in the print), so it keeps its place and its margins and only grows smaller.
+   Postcards keep the print's size. */
+export const TITLE_SCALE = 0.8;
+const titleOnHome = (title, L) => `<g transform="translate(4 ${(L.T - 16).toFixed(1)}) translate(382 24) scale(${TITLE_SCALE}) translate(-382 -24)">${title}</g>`;
 const mix = (hex, to, a) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a) + parseInt(to.slice(i, i + 2), 16) * a).toString(16).padStart(2, "0")).join("");
 const HEX = /fill="(#[0-9a-fA-F]{6})"/;
 const isHex = (c) => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c);
@@ -80,7 +86,7 @@ ${scenery}`;
        judge, and its colour carried on under the print to the bottom of the screen */
     const band = P.frontOnTall ? `${print(P.front || "")}<rect y="${below.toFixed(1)}" width="400" height="${Math.max(0, L.VH - below).toFixed(1)}" fill="${down.fill}"/>${waves}` : "";
     const front = `${print(`${p.special}${P.seat}${p.shelves}${smaller(p.character)}`)}${band}
-${title ? `<g transform="translate(4 ${(L.T - 16).toFixed(1)})">${title}</g>` : ""}`;
+${title ? titleOnHome(title, L) : ""}`;
     /* a point of the tall picture in screen px: it fills the width and is cut at the bottom, or on a long phone grown
        to the height and cut at the sides (xMidYMin slice) */
     const [, , bw, bh] = String(P.tall.box).split(/\s+/).map(Number), u = 400 / Math.max(1, W), ts = Math.max(400 / bw, L.VH / bh);
@@ -102,7 +108,7 @@ ${front}
 ${y0 > 70 ? `<rect width="400" height="${(y0 - 62 * L.s).toFixed(1)}" fill="${mix(sky, "#2a1420", 0.13)}"/>` : ""}
 <rect y="${(below - 20).toFixed(1)}" width="400" height="${Math.max(0, L.VH - below + 20).toFixed(1)}" fill="${down.fill}"/>${waves}
 <svg x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(400 * L.s).toFixed(1)}" height="${(500 * L.s).toFixed(1)}" viewBox="0 0 400 500">${P.back}${p.special}${P.seat}${p.shelves}${smaller(p.character)}${P.front}</svg>
-${title ? `<g transform="translate(4 ${(L.T - 16).toFixed(1)})">${title}</g>` : ""}
+${title ? titleOnHome(title, L) : ""}
 </svg>`;
   return { svg, layout: L };
 }
