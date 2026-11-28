@@ -53,6 +53,11 @@ export function bodyLeftAt(y) {
 }
 const MUZZLE = "M-50 22C-50 0 -34 -6 0 -6C34 -6 50 0 50 22V44C50 66 34 74 0 74C-34 74 -50 66 -50 44Z";
 
+/* The new capybara's ears stand at the head's top corners and lean outward, their tips away from each other (the designer,
+   2026-11-28, drawing over a phone picture: "Ears like this feels like it's broken. Maybe rotate them in another
+   direction?"; until then they leaned in, toward the middle). x, y: where each ear's base is, in head space; turn:
+   degrees outward, on top of the drawing's own lean */
+const EAR = { x: 64, y: -97, turn: 26 };
 /* one table for all twenty faces: eyes (left, right), look direction, brows, mouth, extras */
 const BASE = { l: "lid", r: "lid", look: [0, 0], brow: "", mouth: "split", tilt: 0, dy: 0, hop: 0, nostril: 1 };
 const T = {
@@ -142,7 +147,7 @@ export function judgeHead(face, o = {}) {
   const p = typeof face === "object" && face ? face : printPose(face);
   /* the new capybara's ears are pointed and stand at the head's top corners; the first one's are small and round */
   const earArt0 = NEW_JUDGE
-    ? (sx, flick) => `<g transform="translate(${sx * 63} -99) scale(${sx * 1.05} 1.05) rotate(${-12 + (flick ? -30 : 0)})">${sh("M-17 14L-10 -16Q-6 -26 2 -19L18 7Z", J.fur)}${fl("M-9 10L-5 -9Q-2 -15 3 -10L10 5Z", "#e9c9a0", .95)}</g>`
+    ? (sx, flick) => `<g transform="translate(${sx * EAR.x} ${EAR.y}) scale(${-sx * 1.05} 1.05) rotate(${-EAR.turn + (flick ? -30 : 0)})">${sh("M-17 14L-10 -16Q-6 -26 2 -19L18 7Z", J.fur)}${fl("M-9 10L-5 -9Q-2 -15 3 -10L10 5Z", "#e9c9a0", .95)}</g>`
     : (sx, flick) => `<g transform="translate(${sx * 67} -71) rotate(${sx * 40 + (flick ? -34 : 0)})">${sh(ell(0, 0, 9, 11.5), J.dk)}${fl(ell(0, 1.5, 4, 6), J.ear, .9)}</g>`;
   /* the paper grain (print/light.js): the ears and the thing on the head move on their own, so they get it shape by shape */
   const grainy = !!(o.lit && o.lit.grain), earArt = (sx, flick) => (grainy ? grained(earArt0(sx, flick)) : earArt0(sx, flick));
