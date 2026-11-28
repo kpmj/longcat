@@ -11,7 +11,7 @@
    falls back to working the same things out from the layers, so it runs on either. */
 import { sceneParts } from "../art/print/scene.js";
 import { catHead } from "../art/print/cat.js";
-import { inked } from "../art/print/light.js";
+import { inked, grained, grainLayer, grainDefs } from "../art/print/light.js";
 import { headFor, palFor } from "../art/print/guests.js";
 import { lookOf, animalId, kindId } from "../art/palettes.js";
 
@@ -80,12 +80,15 @@ export function homeArt(o, W, H, top, bottom) {
   if (P.tall && P.tall.inner) {
     const scenery = `<svg x="0" y="0" width="400" height="${L.VH.toFixed(1)}" viewBox="${P.tall.box}" preserveAspectRatio="xMidYMin slice">${P.tall.inner}</svg>${print(P.things || "")}`;
     const open = (cls) => `<svg xmlns="http://www.w3.org/2000/svg"${cls ? ` class="${cls}"` : ""} viewBox="0 0 400 ${L.VH.toFixed(1)}" preserveAspectRatio="xMidYMin slice">`;
+    /* the paper grain over the scenery and the place's things (art/print/light.js grainLayer), behind the judge, the
+       specks as big as the judge's (it is drawn at s x HOME_JUDGE of the picture's units) */
     const back = `<rect width="400" height="${L.VH.toFixed(1)}" fill="${sky}"/>
-${scenery}`;
+${scenery}${p.grain ? grainLayer(400, L.VH, L.s * HOME_JUDGE, "lc-grain-home") : ""}`;
     /* a place that keeps its band on a tall picture (P.frontOnTall: the hot spring's pool) has it in front of the
        judge, and its colour carried on under the print to the bottom of the screen */
-    const band = P.frontOnTall ? `${print(P.front || "")}<rect y="${below.toFixed(1)}" width="400" height="${Math.max(0, L.VH - below).toFixed(1)}" fill="${down.fill}"/>${waves}` : "";
-    const front = `${print(`${p.special}${P.seat}${p.shelves}${smaller(p.character)}`)}${band}
+    const under = `<rect y="${below.toFixed(1)}" width="400" height="${Math.max(0, L.VH - below).toFixed(1)}" fill="${down.fill}"/>`;
+    const band = P.frontOnTall ? `${print(P.front || "")}${p.grain ? grained(under) : under}${waves}` : "";
+    const front = `${p.grain ? `<defs>${grainDefs()}</defs>` : ""}${print(`${p.special}${P.seat}${p.shelves}${smaller(p.character)}`)}${band}
 ${title ? titleOnHome(title, L) : ""}`;
     /* a point of the tall picture in screen px: it fills the width and is cut at the bottom, or on a long phone grown
        to the height and cut at the sides (xMidYMin slice) */
@@ -106,7 +109,7 @@ ${front}
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 ${L.VH.toFixed(1)}" preserveAspectRatio="xMidYMin slice">
 <rect width="400" height="${L.VH.toFixed(1)}" fill="${sky}"/>
 ${y0 > 70 ? `<rect width="400" height="${(y0 - 62 * L.s).toFixed(1)}" fill="${mix(sky, "#2a1420", 0.13)}"/>` : ""}
-<rect y="${(below - 20).toFixed(1)}" width="400" height="${Math.max(0, L.VH - below + 20).toFixed(1)}" fill="${down.fill}"/>${waves}
+<rect y="${(below - 20).toFixed(1)}" width="400" height="${Math.max(0, L.VH - below + 20).toFixed(1)}" fill="${down.fill}"/>${waves}${p.grain ? grainLayer(400, L.VH, L.s * HOME_JUDGE, "lc-grain-home") : ""}
 <svg x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(400 * L.s).toFixed(1)}" height="${(500 * L.s).toFixed(1)}" viewBox="0 0 400 500">${P.back}${p.special}${P.seat}${p.shelves}${smaller(p.character)}${P.front}</svg>
 ${title ? titleOnHome(title, L) : ""}
 </svg>`;

@@ -7,7 +7,7 @@ import { placeLayers as oldPlaceLayers, placeId, PLACE_IDS, PLACE_UI as OLD_UI }
 import { newYear } from "./places/newyear.js";
 import { zzPrint, hatOnHead, capyParts } from "./judge.js";
 import { judgeFigureOf, itemSeatOf, judgeId } from "./judges.js";
-import { lightOf, inked, tinted, grained, grainDefs, shading, groundShadow, fillSlots } from "./light.js";
+import { lightOf, inked, tinted, grained, grainDefs, grainLayer, shading, groundShadow, fillSlots } from "./light.js";
 import { NEW_JUDGE, GRAIN } from "../style.js";
 import { pile, loaf, PILE } from "./loaf.js";
 import { KEY } from "./cat.js";
@@ -172,7 +172,14 @@ export function sceneParts(o = {}) {
   }
   const character = animate && o.react === "shiver" ? `<g class="lc-shiver">${lit0}</g>` : lit0;
   const moving = lit ? tinted(inked(runners), lit.tint) : runners;
-  return { place, time, L, special, shelves, character: groundShadow(lit) + (lit && lit.grain ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
+  /* the paper grain on the place too (the designer, 2026-11-28, 「照你建議的做」): over the scenery and the place's things, one
+     layer at the end of the back; on the seat, the shelves, a visit's things and the band in front, which are drawn in
+     code, shape by shape, as on the cats. No shade and no lit edge: the scenery is painted with its own light. Every
+     page that lays the scene out from these parts (the print, postcards, Dress up, wrapping, the singing screen) has
+     it; Home lays its tall picture itself (ui/home-art.js) */
+  const grainOn = o.grain == null ? GRAIN : !!o.grain, gr = m => (grainOn && m ? grained(m) : m);
+  const Lg = grainOn ? { ...L, back: L.back + grainLayer(400, 500, 1), seat: gr(L.seat), front: gr(L.front) } : L;
+  return { place, time, L: Lg, special: gr(special), shelves: gr(shelves), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, cushion: cushion0, lit };
 }
 export const sceneInner = o => { const p = sceneParts(o); return `${p.L.back}${p.special}${p.L.seat}${p.shelves}${p.character}${p.L.front}${p.L.frame || ""}`; };
 /* the picture is clipped to its own 400 x 500 (a nested svg clips by itself): the page shows the svg in boxes of other
@@ -194,7 +201,7 @@ export function judgeBustSvg(o = {}) {
   const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true, landscape: o.landscape !== false });
   /* a tall hat lifts the fruit out of the frame's top: the picture slides down by as much as it needs */
   const down = p.itemLift * .8;
-  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? rainbowMarkup() : ""}${p.special}${p.L.seat}${p.character}</g></g>`);
+  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${p.character}</g></g>`);
 }
 /* UI colours beside each backdrop: bg = the scene's ground, ink = text on it, accent = the place's button colour */
 export const PLACE_UI = Object.fromEntries(PLACE_IDS.map(p => [p, Object.fromEntries(["morning", "golden", "night"].map(t => {

@@ -75,7 +75,12 @@ export function tinted(svg, tint) {
    own, and every wide band of fur, is drawn again with the tile (grained); a shape that is already see-through is
    left, so no place gets the specks twice, and so is a key line's band. Off unless asked for (style.js GRAIN, or
    sceneParts o.grain). grainDefs goes once into each picture that has grain */
-export const grainDefs = () => `<pattern id="lc-grain" patternUnits="userSpaceOnUse" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"><image href="${GRAIN_TILE}" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"/></pattern>`;
+export const grainDefs = (id = "lc-grain", scale = 1) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"${scale !== 1 ? ` patternTransform="scale(${Math.round(scale * 1000) / 1000})"` : ""}><image href="${GRAIN_TILE}" width="${GRAIN_UNITS}" height="${GRAIN_UNITS}"/></pattern>`;
+/* The same grain over a whole picture: the scenery and the place's things, which are pictures and do not move about the
+   picture (the designer, 2026-11-28, of the judge with the grain and the scenery without: 「Does it make sense to change all of them
+   and add 紙紋to them?」, then 「照你建議的做」). One shape over everything behind the judge, w x h from 0 0 in the picture's
+   units; scale: the size of the picture's units against the judge's, so the specks are as big as on the judge */
+export const grainLayer = (w, h, scale = 1, id = "lc-grain-layer") => `${grainDefs(id, scale)}<rect width="${w}" height="${Math.round(h * 10) / 10}" fill="url(#${id})" pointer-events="none"/>`;
 export function grained(svg) {
   return String(svg).replace(/<(path|rect|circle|ellipse|polygon)\b([^>]*?)\/>/g, (m, tag, attrs) => {
     if (/\s(opacity|fill-opacity|stroke-dasharray|id)=/.test(attrs)) return m;
