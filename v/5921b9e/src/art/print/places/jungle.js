@@ -32,7 +32,10 @@ export const PICKED = { background: true, sun: true, "bird-1": true, "bird-2": t
 export const FRAMED = { "bird-1": true };
 /* the sitting monkey's tail, measured off monkey-sit.png (166 x 288): below row 216 there is only the tail; its
    middle line from the body to the tip, and half its width with the key line. The effects layer bends it there */
-const SIT_TAIL = { cut: 216, half: 12, line: [[82, 214], [82, 230], [82, 244], [80, 256], [75, 265], [67, 270], [59, 269], [54, 264]] };
+/* measured off the sitting monkey's picture (166 x 288): the row below which only the tail is, half its width, and its middle
+   line from the body down round its hook. Measured again for the monkey redrawn in the soft style (the designer's pick, 2026-11-28):
+   the same tail, its hook a little lower */
+const SIT_TAIL = { cut: 216, half: 12, line: [[82, 214], [82, 232], [82, 248], [81, 260], [77, 269], [70, 276], [61, 279], [54, 276]] };
 
 const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join("");
 const YUZU = "#ebb229", INK = "#262122";
