@@ -46,12 +46,17 @@ const DEEP = "#2c2133", LOOSE = "#4a3428";
 const lineOf = fill => (fill ? mix(fill, DEEP, .58) : LOOSE);
 const thinner = w => (w > 6 ? w - 2 * 2.7 * .28 : w * .72);
 const TAG = /<(path|rect|circle|ellipse|polygon|polyline|line|g)\b([^>]*?)(\/?)>/g;
-export function inked(svg) {
+/* keys: the line colours to treat as key lines (a place draws its own in its ink: indigo, dusk plum, night navy;
+   the designer, 2026-11-28, of the jungle's log: "This piece of wood is still with thicker edge"). A loose line in a place's
+   own ink keeps its colour and is only thinner */
+export function inked(svg, keys = [KEY]) {
+  const K = keys.map(k => k.toLowerCase());
   return String(svg).replace(TAG, (m, tag, attrs, close) => {
     let a = attrs;
-    if (a.includes(`stroke="${KEY}"`)) {
-      const fill = (a.match(/\sfill="(#[0-9a-fA-F]{3,6})"/) || [])[1];
-      a = a.replace(`stroke="${KEY}"`, `stroke="${lineOf(fill && fill.toLowerCase() !== KEY ? fill : null)}"`);
+    const key = K.find(k => a.toLowerCase().includes(`stroke="${k}"`));
+    if (key) {
+      const fill = (a.match(/\sfill="(#[0-9a-fA-F]{3,6})"/) || [])[1], own = fill && !K.includes(fill.toLowerCase()) ? fill : null;
+      a = a.replace(new RegExp(`stroke="${key}"`, "i"), `stroke="${own ? lineOf(own) : key === KEY.toLowerCase() ? LOOSE : key}"`);
       a = a.replace(/stroke-width="([0-9.]+)"/, (s, w) => `stroke-width="${Math.round(thinner(+w) * 100) / 100}"`);
     }
     if (tag === "g" && a.includes(`fill="${KEY}"`)) a = a.replace(`fill="${KEY}"`, `fill="${LOOSE}"`);

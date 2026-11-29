@@ -22,6 +22,7 @@ import { onsen } from "./places/onsen.js";
 import { hotspring } from "./places/hotspring.js";
 import { PLACES as YEAR } from "./places/all.js";
 import { jungle } from "./places/jungle.js";
+import { VIEW } from "./places/kit.js";
 import { station } from "./places/station.js";
 
 const PLACES = { jungle, station, ...YEAR };
@@ -183,7 +184,7 @@ export function sceneParts(o = {}) {
   /* and the place's own lines drawn in code (the seat, the band in front, its things, what is laid on its picture) in
      their shapes' colours and thinner, as the judge's are (the designer, 2026-11-28: "some areas in the background, the edges
      are too hard"; the generated pictures were softened the same way, tools/art/soften.py) */
-  const ink = m => (m ? inked(m) : m);
+  const inks = [KEY, ...(VIEW[time] ? [VIEW[time].line] : [])], ink = m => (m ? inked(m, inks) : m);
   const Li = { ...L, back: ink(L.back), seat: ink(L.seat), front: ink(L.front), things: ink(L.things), ...(L.tall && L.tall.inner ? { tall: { ...L.tall, inner: ink(L.tall.inner) } } : {}) };
   const Lg = grainOn ? { ...Li, back: Li.back + grainLayer(400, 500, 1), seat: gr(Li.seat), front: gr(Li.front) } : Li;
   return { place, time, L: Lg, special: gr(ink(special)), shelves: gr(ink(shelves)), grain: grainOn, character: groundShadow(lit) + (grainOn ? grainDefs() : "") + (animate ? `<g class="lc-breathe">${character}</g>` : character) + moving + breeze, judge: J, garments, heads, onHead, itemLift, item: itemOf(things.item), cushion: cushion0, lit };
