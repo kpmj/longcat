@@ -26,7 +26,7 @@ import { COATS, KEY, LWC, coatMarkup, pawPair, foldMarkup, foldSpots, catHead, c
 import { zzPrint, bodyLeftAt } from "./judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { yarnOf, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
-import { slot, grained } from "./light.js";
+import { slot, grained, edgeOf, deeper } from "./light.js";
 
 /* rows lowest first: [y, sag, x0, x1]. The hat is a small cap of three rows between the judge's ears; it runs right
    to left so the cat's head ends on the left, clear of the yuzu, which sits in the top row like an egg in a nest */
@@ -231,10 +231,13 @@ export function garmentLayers(g, ctx = {}) {
     }
     rows.push({ r, n, pts });
   });
-  /* one key line round the whole garment: every row's line first, then every row's fur with a soft rim under the higher rows */
-  let art = rows.map(({ pts }) => `<g fill="${KEY}">${tufts(pts, w, F, LW)}</g>` + st(pts, KEY, w + 2 * LW)).join("");
+  /* one key line round the whole garment: every row's line first, then every row's fur with a soft rim under the higher
+     rows. ctx.edge (print/light.js GARMENT_EDGES): the edge in the fur's own deeper colour and as wide as its rim, or
+     none; unset, the game's */
+  const E = edgeOf(ctx.edge), ek = E ? deeper(pal.fur, E.deep) : KEY, ew = E ? E.rim : LW;
+  let art = ew > 0 ? rows.map(({ pts }) => `<g fill="${ek}">${tufts(pts, w, F, ew)}</g>` + st(pts, ek, w + 2 * ew)).join("") : "";
   let pills = "";
-  const S = yarn ? sleeveMarkup(rows, yarn, KNIT[time]) : null;
+  const S = yarn ? sleeveMarkup(rows, yarn, KNIT[time], E) : null;
   /* a pill sits on the knitting when there is some under it, on the fur otherwise */
   const pillAt = (i, j, n) => {
     const R0 = S && S.rows[i];

@@ -44,6 +44,23 @@ const times = (a, b) => { const A = rgb(a), B = rgb(b); return hex(A.map((v, i) 
    loses as much as a line would */
 const DEEP = "#2c2133", LOOSE = "#4a3428";
 const lineOf = fill => (fill ? mix(fill, DEEP, .58) : LOOSE);
+/* a colour taken toward the deep plum by t (the lines' own way of going darker) */
+export const deeper = (c, t = .58) => mix(c, DEEP, t);
+
+/* The edge round a garment (the designer, 2026-11-28: "I'm wondering if the clothes edge could use less obvious edge too to
+   make it more smooth. Can you generate a few options for me to pick"): the band under the knitting that shows past
+   it. `rim`: how far it shows past the knitting on each side, in scene units (null: the key line as before, which
+   `inked` makes warm brown and 72 %); `deep`: how far the garment's own colour is taken toward the deep plum for it.
+   The cuffs follow with their own colour. GARMENT_EDGE is the game's */
+export const GARMENT_EDGES = {
+  now: null,
+  own: { rim: 1.76, deep: .58 },
+  thin: { rim: .95, deep: .42 },
+  none: { rim: 0, deep: .3 },
+};
+/* the designer's pick on the board (docs/design/longcat-garment-edge.md, 2026-11-28): the garment's own deeper colour */
+export const GARMENT_EDGE = "own";
+export const edgeOf = (id) => GARMENT_EDGES[id] !== undefined ? GARMENT_EDGES[id] : GARMENT_EDGES[GARMENT_EDGE];
 const thinner = w => (w > 6 ? w - 2 * 2.7 * .28 : w * .72);
 const TAG = /<(path|rect|circle|ellipse|polygon|polyline|line|g)\b([^>]*?)(\/?)>/g;
 /* keys: the line colours to treat as key lines (a place draws its own in its ink: indigo, dusk plum, night navy;

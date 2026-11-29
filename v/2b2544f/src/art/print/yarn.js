@@ -6,6 +6,7 @@
 import { pillOther } from "./pill.js";
 import { f, num, clamp, svgDoc } from "../util.js";
 import { KEY, LWC } from "./cat.js";
+import { deeper } from "./light.js";
 
 export const YARN_COLORS = {
   vermilion: "#bf452d", indigo: "#33517a", moss: "#6f8f5a", yuzu: "#ebb229", milk: "#f3ead6", sky: "#7fa3b5",
@@ -182,11 +183,13 @@ const PAINT = {
   },
 };
 /* a ribbed cuff across the sleeve at distance s: where the cat's own fur comes out */
-export function cuff(Ln, s, w, y) {
-  const h = w / 2 + 1.4, L = 3.2;
+export function cuff(Ln, s, w, y, E = null) {
+  const h = w / 2 + 1.4, L = 3.2, fill = dark(y.a, .24);
+  /* E: the garment's edge (print/light.js GARMENT_EDGES); null: the key line */
+  const line = E ? deeper(fill, E.deep) : KEY, lw = E ? Math.max(.7, Math.min(1.37, E.rim * .8)) : 1.9;
   let ribs = "";
   for (let k = -2; k <= 2; k++) ribs += dp([Ln.at(s - L + .6, k * h * .38), Ln.at(s + L - .6, k * h * .38)]);
-  return `<path d="${dp([Ln.at(s - L, -h), Ln.at(s + L, -h), Ln.at(s + L, h), Ln.at(s - L, h)])}Z" fill="${dark(y.a, .24)}" stroke="${KEY}" stroke-width="1.9" stroke-linejoin="round"/><path d="${ribs}" fill="none" stroke="${KEY}" stroke-width=".95" opacity=".55"/>`;
+  return `<path d="${dp([Ln.at(s - L, -h), Ln.at(s + L, -h), Ln.at(s + L, h), Ln.at(s - L, h)])}Z" fill="${fill}" stroke="${line}" stroke-width="${f(lw)}" stroke-linejoin="round"/><path d="${ribs}" fill="none" stroke="${line}" stroke-width="${f(E ? lw * .5 : .95)}" opacity=".55"/>`;
 }
 /* what an off note leaves on knitting: a small ball of the yarn with a loose loop. Never a hole. sc scales it */
 export function yarnPill(q, w, y, sc = 1) {
@@ -200,7 +203,7 @@ export function yarnPill(q, w, y, sc = 1) {
 /* The sleeve over the rows of one garment. rows = [{ pts }] lowest first, as garments.js lays them out; y = yarnOf();
    K = KNIT[time]. Returns { art, rows } where rows gain { Ln, g, s0, s1 } (the part of each row under the sleeve),
    or null when nothing can be drawn. The cat's own body is drawn by the caller, under this. */
-export function sleeveMarkup(rowsIn, y, K) {
+export function sleeveMarkup(rowsIn, y, K, E = null) {
   const ws = K.w, rows = rowsIn.filter(r => r.pts && r.pts.length > 1).map(r => ({ ...r, Ln: line(r.pts) }));
   if (!rows.length) return null;
   /* how much fur shows: a short piece by the tail, and a collar that clears the head. Short garments keep less */
@@ -219,14 +222,16 @@ export function sleeveMarkup(rowsIn, y, K) {
     return o;
   };
   /* one key line round the whole sleeve, then each row's yarn with a soft darker rim under the higher rows */
-  let art = piece.map(r => bumps(r, KEY, LW) + band(r.Ln.run(r.s0, r.s1), KEY, ws + 2 * LW) + ends(r, KEY, ws + 2 * LW)).join("");
+  /* E (print/light.js GARMENT_EDGES): the edge in the yarn's own deeper colour, as wide as E.rim; none at all at 0 */
+  const ek = E ? deeper(y.a, E.deep) : KEY, ew = E ? E.rim : LW;
+  let art = ew > 0 ? piece.map(r => bumps(r, ek, ew) + band(r.Ln.run(r.s0, r.s1), ek, ws + 2 * ew) + ends(r, ek, ws + 2 * ew)).join("") : "";
   const rim = dark(y.a, .3);
   piece.forEach((r, i) => {
     const P = r.Ln.run(r.s0, r.s1);
     art += (i ? band(P, rim, ws + 2.2) + ends(r, rim, ws + 2.2) : "") + bumps(r, y.a, 0) + band(P, y.a, ws) + ends(r, y.a, ws) + PAINT[y.type](r.Ln, r.s0, r.s1, ws, y, r.g, K, i, piece.length);
   });
   const A = piece[0], B = piece[piece.length - 1];
-  return { art, cuffs: cuff(A.Ln, A.s0, ws, y) + cuff(B.Ln, B.s1, ws, y), rows, piece, ws, rim: dark(y.a, .34), top: ws / 2 + (K.bump ? Math.max(0, ws * K.bump - ws / 2) : 0) };
+  return { art, cuffs: cuff(A.Ln, A.s0, ws, y, E) + cuff(B.Ln, B.s1, ws, y, E), rows, piece, ws, rim: dark(y.a, .34), top: ws / 2 + (K.bump ? Math.max(0, ws * K.bump - ws / 2) : 0) };
 }
 
 /* one yarn as a short straight piece of sleeve with its two cuffs (96 x 40): for pickers */

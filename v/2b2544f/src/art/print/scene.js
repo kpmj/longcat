@@ -81,7 +81,7 @@ export function sceneParts(o = {}) {
      on the ground. o.lit === false draws it as before (the board's "now") */
   /* o.grain: the paper grain, true or false; unset, as this device chose (style.js GRAIN, ?grain=1) */
   const lit = NEW_JUDGE && judgeId(o.judge) === "capybara" && o.lit !== false ? lightOf(place, time, o.grain == null ? GRAIN : !!o.grain) : null;
-  const ctx = { time, animate, seed, ink: L.ink, catMotion: o.catMotion || CAT_MOTION, lit };
+  const ctx = { time, animate, seed, ink: L.ink, catMotion: o.catMotion || CAT_MOTION, lit, edge: o.garmentEdge };
   const order = ["bottom", "top", "scarf"];
   worn.sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
   const layers = worn.map(g => garmentLayers(g, ctx));
