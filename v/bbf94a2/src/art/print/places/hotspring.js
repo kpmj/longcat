@@ -14,7 +14,8 @@
    - On Home the effects layer adds steam rising beside the judge and leaves coming down (`motion`, ui/home-fx.js).
    - The judge's head: the yuzu, or one of the new ideas (print/items.js: a towel, an onsen egg, a tiny bucket). */
 import { makePlace, mist, tint, mix, VIEW, pen } from "./kit.js";
-import { picture, PICTURES } from "../../pictures.js";
+import { picture, PICTURES, inLight } from "../../pictures.js";
+import { thingLight, ellPoly, contactShadow, lightOf } from "../light.js";
 
 const INK = "#262122", YUZU = "#ebb229";
 const live = on => on("x") !== "";
@@ -97,8 +98,9 @@ const shishiFlip = (x, S) => (x > 200) !== (S.from === "right");
 export const shishiSplash = ([x, y], pic, time = "morning") => { const S = shishiOf(pic && pic.stand ? pic : null, time); return [x + (shishiFlip(x, S) ? -1 : 1) * S.water[0], y + S.water[2]]; };
 
 /* one thing, a picture or a drawing, in its moving and pressable groups */
-function thing(id, at, time, on, pic) {
-  const [bx, by, bw, bh] = boxOf(id, at), [x, y] = at;
+function thing(id, at, time, on, pic0) {
+  /* a picture in the light of the time of day (art/pictures.js inLight) */
+  const pic = inLight(pic0, time), [bx, by, bw, bh] = boxOf(id, at), [x, y] = at;
   const tapOf = (kind, m) => (live(on) ? `<g data-tap="${kind}">${m}</g>` : m);
   if (id === "lantern") {
     /* lit from dusk, its light flickering and flaring when pressed; in the morning unlit, and pressed it lights up a
@@ -106,7 +108,8 @@ function thing(id, at, time, on, pic) {
     const glow = time !== "morning" ? `<g${on("lc-flicker")}><circle cx="${x}" cy="${by + bh * .36}" r="${time === "night" ? 34 : 24}" fill="#f4d566" opacity="${time === "night" ? .32 : .2}"/></g>`
       : live(on) ? `<g${on("lc-lampflash")} opacity="0"><circle cx="${x}" cy="${by + bh * .36}" r="22" fill="#f4d566" opacity=".3"/></g>` : "";
     const art = pic ? picture(pic, bx, by, bw, bh, "xMidYMax meet") : `<g transform="translate(${x} ${y})">${lanternArt(null, time)}</g>`;
-    return tapOf("lamp", `<circle cx="${x}" cy="${by + bh / 2}" r="${Math.max(bw, bh) / 2 + 4}" fill="${INK}" fill-opacity="0"/>${glow}${art}`);
+    /* its shadow on the rock at its foot (print/light.js contactShadow) */
+    return tapOf("lamp", `<circle cx="${x}" cy="${by + bh / 2}" r="${Math.max(bw, bh) / 2 + 4}" fill="${INK}" fill-opacity="0"/>${contactShadow(lightOf("onsen", time), x, y - 1.5, bw * .3, 3.6)}${glow}${art}`);
   }
   if (id === "bucket") {
     const art = pic ? picture(pic, bx, by, bw, bh, "xMidYMax meet") : `<g transform="translate(${x} ${y})">${bucketArt()}</g>`;
@@ -160,6 +163,8 @@ function parts(V, q, time, on, o) {
 }
 
 const TALL = [400, 711];
+/* the stones of the rim the judge sits on: x y rx ry */
+const RIM = [[14, 452, 30, 20], [384, 456, 30, 18], [62, 462, 34, 16], [338, 464, 34, 15]];
 /* the pool in front of the judge: its water and the deeper colour under it */
 const poolOf = time => { const water = time === "night" ? "#2c4f6e" : time === "golden" ? "#55809a" : "#5d8ba3"; return { water, dk: mix(water, "#000000", .2) }; };
 /* without a picture: a plain drawing of the place (the board's Claude version is its own tall drawing) */
@@ -191,7 +196,9 @@ export function hotspringPlace(o = {}) {
     frontThings: opts.frontThings === false ? null : (V, q, time, on) => parts(V, q, time, on, opts).filter(p => p.front).map(p => p.svg).join(""),
     tall: opts.back ? (V, q, time, on) => ({ box: `0 0 ${TALL[0]} ${TALL[1]}`, inner: opts.back[time] ? `<rect width="${TALL[0]}" height="${TALL[1]}" fill="${poolOf(time).dk}"/>` + picture(opts.back[time], 0, -lift, TALL[0], TALL[1], "xMidYMid slice") + onPicture(V, q, time, on) : "" }) : null,
     /* the stones of the rim the judge sits on, its feet in the water */
-    seat: (c, q) => `<g fill="${c.a}" stroke="${INK}" stroke-width="1.6">${[[14, 452, 30, 20], [384, 456, 30, 18], [62, 462, 34, 16], [338, 464, 34, 15]].map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join("")}</g>`,
+    seat: (c, q, time) => `<g fill="${c.a}" stroke="${INK}" stroke-width="1.6">${RIM.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`).join("")}</g>`
+      /* in the light of the time of day (print/light.js thingLight) */
+      + thingLight("onsen", time, RIM.map(([x, y, rx, ry]) => ({ poly: ellPoly(x, y, rx, ry) })), .6),
     /* the pool in front: water, ripples, two yuzu that dunk when pressed, wisps of steam */
     band: (c, y0, q, time, on) => {
       const { water, dk } = poolOf(time), wave = time === "night" ? "#9db7cf" : "#eef1e6";

@@ -9,7 +9,15 @@
    - a still made outside the browser (a board, a test) carries only the address, and shows the picture only where
      that address can be read. */
 const at = name => new URL(`./img/${name}`, import.meta.url).href;
-const of = (name, w, h) => ({ href: at(name), w, h });
+/* LIGHT (the designer, 2026-11-28: "I found out the objects and the animals in the world aren't impacted by the light and the
+   shadow can you add to them?"). A thing that stands in the light (an animal, a lantern, the engine) has a picture of
+   itself for each time of day, lit as the judge is: the time's colour, a soft shade away from the sun and a lit edge
+   toward it (print/light.js). tools/art/light.mjs makes them, into img/<place>/lit/<name>-<time>.png, from `lit`:
+   u, the picture's px per print unit as Home draws it (it sizes the shade); flip, when the game draws it turned over;
+   tint: "train" for the station's colour matrix in place of the judge's tint. The sun, the scenery and what is
+   painted in its own light have none. `inLight` gives the picture of the time */
+export const LIT_TIMES = ["morning", "golden", "night"];
+const of = (name, w, h, lit) => ({ href: at(name), w, h, ...(lit ? { lit: { ...lit, href: Object.fromEntries(LIT_TIMES.map(t => [t, at(name.replace(/([^/]+)\.png$/, `lit/$1-${t}.png`))])) } } : {}) });
 
 export const PICTURES = {
   jungle: {
@@ -20,15 +28,15 @@ export const PICTURES = {
     "back-golden": of("jungle/back-golden.jpg", 800, 1422),
     "back-night": of("jungle/back-night.jpg", 800, 1422),
     sun: of("jungle/sun.png", 176, 175),
-    "bird-1": of("jungle/bird-1.png", 240, 222),
+    "bird-1": of("jungle/bird-1.png", 240, 222, { u: 5.44 }),
     /* the red bird's frames (2026-11-28, the designer's pick on the finer-animation page): eight poses GPT drew from bird-1
        in one sheet, lined up on its feet and side by side, each `cell` wide; `pad` is how far a cell reaches past
        bird-1's own box on each side (left top right bottom, in its px), so frame 1 sits exactly where bird-1 does */
-    "bird-1-frames": { ...of("jungle/bird-1-frames.png", 1952, 238), frames: 8, cell: [244, 238], pad: [2, 14, 2, 2] },
-    "bird-2": of("jungle/bird-2.png", 215, 240),
-    "bird-3": of("jungle/bird-3.png", 240, 207),
-    "monkey-sit": of("jungle/monkey-sit.png", 166, 288),
-    "monkey-hang": of("jungle/monkey-hang.png", 155, 304),
+    "bird-1-frames": { ...of("jungle/bird-1-frames.png", 1952, 238, { u: 5.44 }), frames: 8, cell: [244, 238], pad: [2, 14, 2, 2] },
+    "bird-2": of("jungle/bird-2.png", 215, 240, { u: 5.77 }),
+    "bird-3": of("jungle/bird-3.png", 240, 207, { u: 5.44 }),
+    "monkey-sit": of("jungle/monkey-sit.png", 166, 288, { u: 4.8 }),
+    "monkey-hang": of("jungle/monkey-hang.png", 155, 304, { u: 3.97 }),
   },
   /* the hot spring made again (the designer's picks on the board, 2026-11-28): GPT's snowy mountain spring (丙 雪山溫泉) for
      each time of day, its stone lantern, its snow monkey, and the shishi-odoshi as two pictures, the stand (its painted
@@ -37,8 +45,8 @@ export const PICTURES = {
     back: of("onsen/back.jpg", 800, 1422),
     "back-golden": of("onsen/back-golden.jpg", 800, 1422),
     "back-night": of("onsen/back-night.jpg", 800, 1422),
-    lantern: of("onsen/lantern.png", 214, 320),
-    monkey: of("onsen/monkey.png", 320, 256),
+    lantern: of("onsen/lantern.png", 214, 320, { u: 3.57 }),
+    monkey: of("onsen/monkey.png", 320, 256, { u: 4.7 }),
     "shishi-stand": of("onsen/shishi-stand.png", 320, 306),
     "shishi-tube": of("onsen/shishi-tube.png", 320, 86),
   },
@@ -50,12 +58,14 @@ export const PICTURES = {
     back: of("station/back.jpg", 800, 1422),
     "back-golden": of("station/back-golden.jpg", 800, 1422),
     "back-night": of("station/back-night.jpg", 800, 1422),
-    engine: of("station/engine.png", 1000, 488),
-    signal: of("station/signal.png", 289, 512),
-    clock: of("station/clock.png", 390, 512),
-    chime: of("station/chime.png", 172, 512),
+    engine: of("station/engine.png", 1000, 488, { u: 1.78, tint: "train" }),
+    signal: of("station/signal.png", 289, 512, { u: 2.99 }),
+    clock: of("station/clock.png", 390, 512, { u: 4.86, flip: true }),
+    chime: of("station/chime.png", 172, 512, { u: 5.97 }),
   },
 };
 
+/* the picture lit for the time of day, when it has one (above); any other picture as it is */
+export const inLight = (pic, time) => (pic && pic.lit && pic.lit.href[time] ? { ...pic, href: pic.lit.href[time] } : pic);
 /* the picture in a box of the drawing: x y w h, and how it sits in the box (SVG's preserveAspectRatio) */
 export const picture = (pic, x, y, w, h, fit = "xMidYMid meet") => `<image href="${pic.href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}"/>`;

@@ -36,7 +36,8 @@
    phones and with the tallest hat, are: beside the head on the left x 18..112, y 22..235; on the right under the
    title x 288..382, y 137..235; low beside the body x 18..74 and 326..382, y 247..478. */
 import { makePlace, floorBand, tint, VIEW, pen, KEY } from "./kit.js";
-import { PICTURES, picture } from "../../pictures.js";
+import { PICTURES, picture, inLight } from "../../pictures.js";
+import { thingLight, rectPoly, tinted, LIGHT as DAYLIGHT, contactShadow, lightOf } from "../light.js";
 import * as D from "./station-draw.js";
 
 /* the pieces that are pictures and the objects left out (the designer's picks), the pictures */
@@ -90,6 +91,9 @@ const hit = (id, pad = 0) => `<rect x="${-pad}" y="${-pad}" width="${F[id][0] + 
 /* a picture's colours moved to the light of golden hour and night, as the backgrounds are painted (GPT's engine and
    carriage are one picture for all three times); a drawing is already in its time's colours */
 const LIGHT = { golden: ".92 .1 0 0 .05  .03 .82 .02 0 .03  0 .04 .7 0 .02  0 0 0 1 0", night: ".5 .04 .04 0 .02  .03 .56 .06 0 .04  .05 .1 .78 0 .1  0 0 0 1 0" };
+/* the same colours are put into the engine's lit pictures (tools/art/light.mjs, art/pictures.js `inLight`), which
+   then need no filter */
+export const TRAIN_LIGHT = LIGHT;
 const lightDefs = time => (LIGHT[time] ? `<filter id="lc-station-${time}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${LIGHT[time]}"/></filter>` : "");
 const lit = (time, inner) => (LIGHT[time] ? `<g filter="url(#lc-station-${time})">${inner}</g>` : inner);
 
@@ -117,7 +121,8 @@ function trainMarkup(o, A, time, on) {
   const tap = (id, inner) => (live(on) ? `<g data-tap="${id}">${inner}</g>` : inner);
   const glow = boxes => (night ? boxes.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${warm}" opacity=".9"/>`).join("") : "");
   const [fw, fh] = e.T.frame;
-  const eArt = e.pic ? lit(time, picture(e.pic, 0, 0, fw, fh)) : D.drawTrain(time);
+  /* a picture lit for the time already has the time's colours in it (art/pictures.js inLight) and needs no filter */
+  const eArt = e.pic ? (e.pic.lit ? picture(inLight(e.pic, time), 0, 0, fw, fh) : lit(time, picture(e.pic, 0, 0, fw, fh))) : D.drawTrain(time);
   const flip = A.train.face > 0 ? `translate(${n(e.X(0))} ${e.y}) scale(${n(e.k)})` : `translate(${n(e.X(0))} ${e.y}) scale(${n(-e.k)} ${n(e.k)})`;
   const engine = `<g transform="${flip}">${tap("train", `<rect width="${fw}" height="${fh}" fill="${INK}" fill-opacity="0"/><g${on("lc-chug")}>${eArt}${glow(e.T.lit)}</g>`)}</g>`;
   let carriage = "";
@@ -132,15 +137,18 @@ function trainMarkup(o, A, time, on) {
 }
 
 function parts(V, q, time, on, o) {
-  const A = arrangementOf(o.layout, time), pic = id => (o.picked[id] && o.pics[id] ? o.pics[id] : null), shown = id => !o.hidden[id];
+  const A = arrangementOf(o.layout, time), pic = id => (o.picked[id] && o.pics[id] ? inLight(o.pics[id], time) : null), shown = id => !o.hidden[id];
   const tap = (id, inner) => (live(on) ? `<g data-tap="${id}">${inner}</g>` : inner);
   const wood = tint("#7d5638", time), woodDk = tint("#5b4030", time);
   /* the sun where Home shows it; by night the moon (a thing of its own to press, as at every place) */
   const [sx, sy, sw] = (A.sunAt && A.sunAt[time]) || A.sun, night = time === "night";
   const disc = `<g${on("lc-sun")}>${night ? `<circle cx="${sx + sw / 2}" cy="${sy + sw / 2}" r="${sw * .4}" fill="${V.disc[0]}"/>` + q.c(sx + sw * .62, sy + sw * .4, sw * .3, V.sky[0], 0) : q.c(sx + sw / 2, sy + sw / 2, sw * .45, time === "golden" ? "#f6c25e" : "#c9553f", 1.4)}</g>`;
   /* a post at the edge for the clock, a beam from the edge for the chime */
-  const post = (side, y) => q.r(side === "left" ? 4 : 384, y, 14, 460 - y, wood, 1.6) + q.r(side === "left" ? 2 : 382, y - 6, 18, 8, woodDk, 1.4);
-  const beam = (side, y) => q.p(side === "left" ? `M-10 ${y - 8}H${A.chime[0] + 20}V${y}H-10Z` : `M410 ${y - 8}H${A.chime[0] - 4}V${y}H410Z`, wood, 1.5);
+  /* each in the light of the time of day (print/light.js thingLight) */
+  const post = (side, y) => q.r(side === "left" ? 4 : 384, y, 14, 460 - y, wood, 1.6) + q.r(side === "left" ? 2 : 382, y - 6, 18, 8, woodDk, 1.4)
+    + thingLight("station", time, [{ poly: rectPoly(side === "left" ? 4 : 384, y, 14, 460 - y) }, { poly: rectPoly(side === "left" ? 2 : 382, y - 6, 18, 8) }], .35);
+  const beam = (side, y) => q.p(side === "left" ? `M-10 ${y - 8}H${A.chime[0] + 20}V${y}H-10Z` : `M410 ${y - 8}H${A.chime[0] - 4}V${y}H410Z`, wood, 1.5)
+    + thingLight("station", time, [{ poly: side === "left" ? rectPoly(-10, y - 8, A.chime[0] + 30, 8) : rectPoly(A.chime[0] - 4, y - 8, 414 - A.chime[0], 8) }], .25);
   /* what each thing hangs from comes with it, behind it */
   const SUPPORT = { clock: () => post(...A.post), chime: () => beam(...A.beam) };
   /* THE SIGNAL: the arm turns down and back up round its pivot (lc-arm) */
@@ -150,12 +158,15 @@ function parts(V, q, time, on, o) {
     const arm = P ? cut(P, [c, 90, P.w - c, 50]) : D.drawSignalArm(time);
     /* by night its lamp is lit, in both versions */
     const lamp = night ? `<circle cx="48" cy="109" r="17" fill="${V.warm}" opacity=".95"/>` : "";
-    return `<g transform="${place("signal", box)}">${tap("signal", `${hit("signal", 12)}${still}${lamp}<g transform="translate(${ax} ${ay})"><g${on("lc-arm")}>${PIN}<g transform="translate(${-ax} ${-ay})">${arm}</g></g></g>${D.signalBolt(time)}`)}</g>`;
+    /* its shadow on the platform at its foot (print/light.js contactShadow; in the frame's px) */
+    const foot = box === A.signal ? contactShadow(lightOf("station", time), 103, D.POINTS.signal.foot - 4, 46, 10) : "";
+    return `<g transform="${place("signal", box)}">${foot}${tap("signal", `${hit("signal", 12)}${still}${lamp}<g transform="translate(${ax} ${ay})"><g${on("lc-arm")}>${PIN}<g transform="translate(${-ax} ${-ay})">${arm}</g></g></g>${D.signalBolt(time)}`)}</g>`;
   };
   /* THE CLOCK: the hands spin round once (lc-hand-h, lc-hand-m); GPT's own hands are under a disc of its face */
   const clock = () => {
     const P = pic("clock"), [cx, cy] = D.POINTS.clock.middle, flip = !!A.clock[3];
-    const art = P ? picture(P, 0, 0, P.w, P.h) + D.clockCover() : D.drawClock(time);
+    /* the disc over GPT's own hands takes the light of the time with the lit picture under it */
+    const art = P ? picture(P, 0, 0, P.w, P.h) + (P.lit ? tinted(D.clockCover(), (DAYLIGHT[time] || {}).tint) : D.clockCover()) : D.drawClock(time);
     /* a clock turned to face the other way keeps its hands going clockwise */
     const hands = `<g transform="translate(${cx} ${cy})${flip ? " scale(-1 1)" : ""}">${D.clockHands([on("lc-hand-h"), on("lc-hand-m")])}</g>`;
     return `<g transform="${place("clock", A.clock)}">${tap("clock", `${hit("clock", 10)}${art}${hands}`)}</g>`;
@@ -241,8 +252,10 @@ export function buildStation(opts = {}) {
     motion: time => motionOf(time, o),
     /* a wooden platform bench behind the judge's feet, with no back (a back's rails would cross the train behind it):
        the seat plank on two pairs of legs, a rail between them low down */
-    seat: (c, q) => q.r(30, 452, 12, 22, c.b, 1.6) + q.r(358, 452, 12, 22, c.b, 1.6) + q.r(30, 462, 340, 6, c.b, 1.4, 2)
-      + q.r(14, 438, 372, 16, c.l, 2, 4) + q.l("M18 446H382", 1, .35) + q.s("M40 444h50M150 445h60M260 444h56", c.b, 1.2, .6),
+    seat: (c, q, time) => q.r(30, 452, 12, 22, c.b, 1.6) + q.r(358, 452, 12, 22, c.b, 1.6) + q.r(30, 462, 340, 6, c.b, 1.4, 2)
+      + q.r(14, 438, 372, 16, c.l, 2, 4) + q.l("M18 446H382", 1, .35) + q.s("M40 444h50M150 445h60M260 444h56", c.b, 1.2, .6)
+      /* in the light of the time of day (print/light.js thingLight) */
+      + thingLight("station", time, [[30, 452, 12, 22], [358, 452, 12, 22], [30, 462, 340, 6], [14, 438, 372, 16, 4]].map(([x, y, w, h, r]) => ({ poly: rectPoly(x, y, w, h, r) })), .5),
     band: (c, y0, q) => floorBand(y0, c.fill, c.k, q.l(Array.from({ length: 9 }, (_, i) => `M${i * 48 + 12} ${y0}V500`).join(""), 1, .45)),
   });
 }

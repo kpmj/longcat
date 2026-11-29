@@ -15,7 +15,11 @@
      small move away. Each owner gets the part on itself, drawn inside its own group, so it moves with it (a pat, a
      hop, the head's shake) and never lies over the scenery. The cats' heads and tails, the ears and the thing on the
      head move on their own and are left out; the time of day's colour still reaches them.
-   - groundShadow(light): a soft dark oval under the feet, away from the sun. */
+   - groundShadow(light): a soft dark oval under the feet, away from the sun.
+   Since 2026-11-28 the things and animals of a place are lit too (the designer: "the objects and the animals in the world
+   aren't impacted by the light and the shadow"): a generated one from pictures lit for each time of day
+   (art/pictures.js inLight, tools/art/light.py, which does what `shading` does from its alpha), one drawn in code
+   with thingLight below, and contactShadow at the foot of what stands. */
 import { f } from "../util.js";
 import { GRAIN_TILE, GRAIN_UNITS } from "./grain.js";
 
@@ -121,6 +125,14 @@ export function groundShadow(L, cx = 200, cy = 452) {
   if (!L) return "";
   return `<radialGradient id="lc-ground"><stop offset="0" stop-color="#1b1622"/><stop offset=".55" stop-color="#1b1622" stop-opacity=".75"/><stop offset="1" stop-color="#1b1622" stop-opacity="0"/></radialGradient>`
     + `<ellipse cx="${f(cx - L.side * 14)}" cy="${cy}" rx="140" ry="19" fill="url(#lc-ground)" opacity="${L.ground}" pointer-events="none"/>`;
+}
+
+/* the same under a thing that stands on something (the lantern on its rock, a bird or the monkey on the log, the
+   signal on the platform): a small soft oval at its foot, a little away from the sun, as dark as the judge's */
+export function contactShadow(L, cx, cy, rx, ry) {
+  if (!L) return "";
+  return `<radialGradient id="lc-contact"><stop offset="0" stop-color="#1b1622"/><stop offset=".5" stop-color="#1b1622" stop-opacity=".7"/><stop offset="1" stop-color="#1b1622" stop-opacity="0"/></radialGradient>`
+    + `<ellipse cx="${f(cx - L.side * rx * .18)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#lc-contact)" opacity="${f(Math.min(.5, L.ground + .12) * 100) / 100}" pointer-events="none"/>`;
 }
 
 /* ---- outlines ---- */
@@ -333,9 +345,9 @@ const loopsPath = loops => loops.map(l => { const s = simplifyLoop(l, .2); retur
 /* the shade in STEPS layers, each a little stronger toward the edge, so that together they reach the board's strength */
 const STEPS = 7;
 const MEMO = new Map();
-export function shading(parts, L, res = 1) {
+export function shading(parts, L, res = 1, scale = 1) {
   if (!L || !parts || !parts.length) return {};
-  const key = JSON.stringify([L.place, L.time, L.grain, res, parts]);
+  const key = JSON.stringify([L.place, L.time, L.grain, res, scale, parts]);
   if (MEMO.has(key)) return MEMO.get(key);
   const G = gridFor(parts, res), RES = G.r, owners = [...new Set(parts.map(p => p.owner))];
   const own = owners.map(owner => raster(G, parts.filter(p => p.owner === owner).flatMap(p => p.shapes)));
@@ -349,8 +361,8 @@ export function shading(parts, L, res = 1) {
   for (const O of own) for (let k = 0; k < O.length; k++) U[k] |= O[k];
   /* toward the light: up and to the sun's side, as on the board (11 and 9 units); the lit edge a third as far, away */
   const cell = v => Math.round(v / RES);
-  const shade = soften(G, leftOver(G, U, cell(L.side * 11), cell(-9)), 3.5 / RES);
-  const rim = soften(G, leftOver(G, U, cell(-L.side * 3.85), cell(3.15)), 1.6 / RES);
+  const shade = soften(G, leftOver(G, U, cell(L.side * 11 * scale), cell(-9 * scale)), 3.5 * scale / RES);
+  const rim = soften(G, leftOver(G, U, cell(-L.side * 3.85 * scale), cell(3.15 * scale)), 1.6 * scale / RES);
   const a = 1 - (1 - L.sa) ** (1 / STEPS);
   const out = {};
   owners.forEach((owner, n) => {
@@ -369,6 +381,25 @@ export function shading(parts, L, res = 1) {
   if (MEMO.size > 24) MEMO.delete(MEMO.keys().next().value);
   Object.freeze(out);
   MEMO.set(key, out);
+  return out;
+}
+/* LIGHT ON THE PLACE'S OWN DRAWN THINGS (the designer, 2026-11-28: "I found out the objects and the animals in the world aren't
+   impacted by the light and the shadow can you add to them?"): the seat (the jungle's log, the hot spring's stones,
+   the station's bench), the branches, the clock's post. The generated ones (the animals, the lantern, the engine) have
+   pictures lit for each time of day (art/pictures.js inLight, tools/art/light.mjs); these are drawn here, so they take
+   the judge's shade and lit edge from their outlines (shapes: { poly } or { line, w }, in the print's units), drawn over
+   them. `scale` makes the moves shorter: a branch ten units thick would be all shade with the judge's. Their colours
+   are already the time's (places/kit.js tint), so no tint here */
+export function thingLight(place, time, shapes, scale = .5) {
+  const L = lightOf(place, time);
+  return L && shapes.length ? shading([{ owner: "thing", shapes }], L, 1, scale).thing || "" : "";
+}
+/* a rectangle with round corners as a polygon */
+export function rectPoly(x, y, w, h, r = 0) {
+  r = Math.min(r, w / 2, h / 2);
+  if (!r) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const out = [], arc = (cx, cy, a0) => { for (let k = 0; k <= 6; k++) { const a = (a0 + k * 15) * Math.PI / 180; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  arc(x + w - r, y + r, -90); arc(x + w - r, y + h - r, 0); arc(x + r, y + h - r, 90); arc(x + r, y + r, 180);
   return out;
 }
 /* where a part's shading goes in the markup, until it is worked out (print/scene.js puts it there or takes it out) */

@@ -19,8 +19,9 @@
    the fireflies and everything that moves them are drawn here. The first drawings are still in this file, and
    `jungleDrawn` is the place with none of the pictures: the art tools show it as "what was in the game before". */
 import { makePlace, mist, floorBand, tint, mix, RED, VIEW, pen } from "./kit.js"; // mist: the first drawing's
-import { PICTURES, picture } from "../../pictures.js";
+import { PICTURES, picture, inLight } from "../../pictures.js";
 import { framesImage } from "../../frames.js";
+import { thingLight, pathPolys, ellPoly, rectPoly, contactShadow, lightOf } from "../light.js";
 
 const PIC = PICTURES.jungle;
 /* the capybara holds the heart in both paws (her idea, 2026-11-23); away for now, see `judge` below */
@@ -52,7 +53,7 @@ const vine = (q, on, x, y, len, G, dur) => `<g transform="translate(${x} ${y})">
 
 /* A bird at its feet (x y), facing dir. Pressed, it hops and two notes rise (lc-peep, lc-note in ART_CSS; the tune is
    the page's, audio/ambient.js). n = which bird: each has its own tune. */
-function bird(q, on, { x, y, s = 1, dir = 1, body, wing, beak = YUZU, n, pic, frames }) {
+function bird(q, on, { x, y, s = 1, dir = 1, body, wing, beak = YUZU, n, pic, frames, ground }) {
   /* a picture already faces its way, so it is not turned over like the drawing: only its notes go the way it looks.
      It stands in a box on its feet (the box's bottom is where the drawing's legs end). A bird with frames
      (art/frames.js; the red one since 2026-11-28) blinks, looks up and sings in them, and pressed it crouches and
@@ -66,7 +67,9 @@ function bird(q, on, { x, y, s = 1, dir = 1, body, wing, beak = YUZU, n, pic, fr
   const turn = pic ? 1 : dir, fwd = pic ? dir : 1, top = pic ? -12 : 0;
   const note = (nx, ny, d) => `<g transform="translate(${nx * fwd} ${ny + top}) scale(${pic ? 1 : dir} 1)"><g class="lc-note" style="--lc-x:${7 * fwd}px;animation-delay:${d}s"><ellipse cx="-2.600" cy="0" rx="3.200" ry="2.500" fill="${INK}"/><path d="M.400 0V-11Q4.500 -10 6 -5.500" fill="none" stroke="${INK}" stroke-width="1.500" stroke-linecap="round"/></g></g>`;
   const body2 = framed ? `<g${on("lc-hop-fr")}>${art}</g>` : `<g${on("lc-peep")}><g${on("lc-bob", `animation-delay:${-n * 1.3}s;animation-duration:${3.6 + n * .5}s`)}>${art}</g></g>`;
-  const inner = `<circle cy="${pic ? -18 : -11}" r="${pic ? 21 : 17}" fill="${INK}" fill-opacity="0"/>${body2}${live(on) ? note(10, -32, 0) + note(20, -26, .14) : ""}`;
+  /* standing on the log, its shadow at its feet (`ground`: the light; print/light.js contactShadow), left there when it hops */
+  const shadow = ground ? contactShadow({ ...ground, side: ground.side * turn }, 0, 2, 12, 2.6) : "";
+  const inner = `<circle cy="${pic ? -18 : -11}" r="${pic ? 21 : 17}" fill="${INK}" fill-opacity="0"/>${shadow}${body2}${live(on) ? note(10, -32, 0) + note(20, -26, .14) : ""}`;
   return `<g transform="translate(${x} ${y}) scale(${turn * s} ${s})">${live(on) ? `<g data-tap="bird-${n}">${inner}</g>` : inner}</g>`;
 }
 
@@ -88,7 +91,7 @@ function hanging(q, on, x, y, len, G, pic) {
   return `<g transform="translate(${x} ${y})">${live(on) ? `<g data-tap="monkey">${inner}</g>` : inner}</g>`;
 }
 /* a monkey sitting on a branch, feet at x y, its tail hanging down behind the branch. Pressed, it jumps */
-function sitting(q, on, x, y, pic) {
+function sitting(q, on, x, y, pic, ground) {
   /* in the picture the feet are about three quarters of the way down, the tail hangs below them. On Home the
      effects layer draws this picture itself, its tail swinging (SIT_TAIL below, ui/home-fx.js); lc-fx-sit puts the
      still one away while it does */
@@ -96,7 +99,8 @@ function sitting(q, on, x, y, pic) {
     + q.e(0, -13, 11.500, 13, MONKEY.fur, 1.5) + q.e(1, -10, 6.500, 8.500, MONKEY.face, 0)
     + q.s("M-8 -14Q-14 -6 -8 -1M9 -14Q15 -7 9 -2", MONKEY.fur, 5) + q.s("M-5 -1H-11M6 -1H12", MONKEY.dk, 4.600)
     + `<g transform="translate(1 -32)">${monkeyHead(q)}</g>`;
-  const inner = `<circle cy="-18" r="25" fill="${INK}" fill-opacity="0"/><g${on("lc-peep")}>${m}</g>`;
+  /* on the log, its shadow at its feet (as a bird's) */
+  const inner = `<circle cy="-18" r="25" fill="${INK}" fill-opacity="0"/>${ground ? contactShadow(ground, 0, 1, 15, 3.2) : ""}<g${on("lc-peep")}>${m}</g>`;
   return `<g transform="translate(${x} ${y})">${live(on) ? `<g data-tap="monkey">${inner}</g>` : inner}</g>`;
 }
 
@@ -195,7 +199,8 @@ const arrangementOf = (layout, time) => ARRANGE[(LAYOUTS[layout] || {})[time] ||
 const birdBox = ([x, y, , s]) => [Math.round(x - 22 * s), Math.round(y - 37.5 * s), Math.round(44 * s), Math.round(40 * s)];
 
 function parts(V, q, time, on, picked = PICKED, layout = LAYOUT) {
-  const G = greens(time), bark = tint("#8a6a48", time), pic = id => (picked[id] ? PIC[id] : null), A = arrangementOf(layout, time);
+  /* the animals in the light of the time of day (art/pictures.js inLight; the sun has no lit picture: it is the light) */
+  const G = greens(time), bark = tint("#8a6a48", time), pic = id => (picked[id] ? inLight(PIC[id], time) : null), A = arrangementOf(layout, time);
   /* the sun where Home shows it, in the left strip: a picture by day; the moon stays a plain disc. Without the
      picture the kit's own disc is in the sky and this part is empty */
   const [sx, sy, sw, sh] = A.sun, moon = `<circle cx="${sx + sw / 2}" cy="${sy + sh / 2}" r="${sw * .38}" fill="${V.disc[0]}"/>`;
@@ -204,14 +209,17 @@ function parts(V, q, time, on, picked = PICKED, layout = LAYOUT) {
   const sun = !picked.background ? "" : live(on) ? `<g data-tap="window">${disc}</g>` : disc;
   const branch = (d, w = 9.500) => q.s(d, INK, w) + q.s(d, bark, w - (w > 7 ? 3 : 2.400));
   const BIRD = { "bird-1": { body: RED, wing: "#33517a", n: 1 }, "bird-2": { body: YUZU, wing: "#5d8a63", beak: RED, n: 2 }, "bird-3": { body: "#3f8fa6", wing: YUZU, n: 3 } };
-  const birdPart = id => { const b = A.birds[id], [x, y, dir, s] = b; return { id, box: birdBox(b), hold: "bottom", svg: bird(q, on, { x, y, s, dir, ...BIRD[id], pic: pic(id), frames: pic(id) && FRAMED[id] ? PIC[`${id}-frames`] : null }) }; };
-  const [mx, my] = A.sit, here = id => !AWAY[id];
+  const birdPart = id => { const b = A.birds[id], [x, y, dir, s] = b; return { id, box: birdBox(b), hold: "bottom", svg: bird(q, on, { x, y, s, dir, ...BIRD[id], pic: pic(id), frames: pic(id) && FRAMED[id] ? inLight(PIC[`${id}-frames`], time) : null, ground: onLog(y) }) }; };
+  /* standing on the log (its top is y 447), a thing has a shadow at its feet: the light, or null */
+  const [mx, my] = A.sit, here = id => !AWAY[id], onLog = y => (y >= 440 ? lightOf("jungle", time) : null);
   return [
     { id: "sun", box: A.sun, hold: "middle", svg: sun },
     /* the branches the animals stand on and hang from, each from the edge of the picture */
-    { id: "branches", svg: A.branches.map(([d, w, [lx, ly, rot, ls, g]]) => branch(d, w) + leaf(q, lx, ly, rot, ls, G[g])).join("") },
+    { id: "branches", svg: A.branches.map(([d, w, [lx, ly, rot, ls, g]]) => branch(d, w) + leaf(q, lx, ly, rot, ls, G[g])).join("")
+      /* in the light of the time of day, as the judge (print/light.js thingLight): shade under, a lit edge on top */
+      + thingLight("jungle", time, A.branches.map(([d, w]) => ({ line: pathPolys(d)[0], w })), .35) },
     ...["bird-1", "bird-2", "bird-3"].filter(id => here(id) && A.birds[id]).map(birdPart),
-    { id: "monkey-sit", box: [mx - 22, my - 45, 40, 73], hold: "bottom", svg: sitting(q, on, mx, my, pic("monkey-sit")) },
+    { id: "monkey-sit", box: [mx - 22, my - 45, 40, 73], hold: "bottom", svg: sitting(q, on, mx, my, pic("monkey-sit"), onLog(my)) },
     ...(here("monkey-hang") && A.hang ? [{ id: "monkey-hang", box: [A.hang[0] - 15, A.hang[1] - 2, 41, 78], hold: "top", svg: hanging(q, on, A.hang[0], A.hang[1], 16, G, pic("monkey-hang")) }] : []),
     { id: "fireflies", svg: V.glow ? A.flies.map(([fx, fy]) => `<circle${on("lc-twinkle")} cx="${fx}" cy="${fy}" r="2.200" fill="${V.warm}" opacity="${time === "night" ? .95 : .5}"/>`).join("") : "" },
   ];
@@ -275,7 +283,7 @@ function motionOf(time, picked, layout) {
     tall: TALL,
     falls: { left: 340, right: 390, top: FALLS.top, foot: 552, pale: paleOf(time) },
     leaves: { strips: [[18, 100], [300, 384]], from: 70, to: 560, greens: greens(time) },
-    tail: picked["monkey-sit"] ? { href: PIC["monkey-sit"].href, box: [mx - 17.5, my - 45.6, 35, 60], ...SIT_TAIL } : null,
+    tail: picked["monkey-sit"] ? { href: inLight(PIC["monkey-sit"], time).href, box: [mx - 17.5, my - 45.6, 35, 60], ...SIT_TAIL } : null,
   };
 }
 
@@ -310,8 +318,10 @@ const build = (picked = PICKED, layout = LAYOUT) => makePlace({
   /* what the effects layer moves on Home (motionOf above) */
   motion: picked.background ? time => motionOf(time, picked, layout) : null,
   /* a mossy log behind the judge's feet: bark, a ring at one end, moss along the top */
-  seat: (c, q) => q.r(16, 446, 368, 28, c.a, 2.2, 13) + q.e(372, 460, 9, 12.500, mix(c.a, "#ffffff", .25), 1.6) + q.e(372, 460, 4, 6, "none", 1.1)
-    + q.p("M40 447Q70 438 104 446Q150 438 188 447Q240 440 292 447Q320 441 348 447V452H40Z", c.l, 1.5) + q.s("M60 462h36M150 466h50M250 461h40", c.b, 1.4, .7),
+  seat: (c, q, time) => q.r(16, 446, 368, 28, c.a, 2.2, 13) + q.e(372, 460, 9, 12.500, mix(c.a, "#ffffff", .25), 1.6) + q.e(372, 460, 4, 6, "none", 1.1)
+    + q.p("M40 447Q70 438 104 446Q150 438 188 447Q240 440 292 447Q320 441 348 447V452H40Z", c.l, 1.5) + q.s("M60 462h36M150 466h50M250 461h40", c.b, 1.4, .7)
+    /* in the light of the time of day (print/light.js thingLight) */
+    + thingLight("jungle", time, [{ poly: rectPoly(16, 446, 368, 28, 13) }, { poly: ellPoly(372, 460, 9, 12.5) }], .6),
   /* in the plain scene (the singing screen) the place is only in the round window, so a few vines hang into the picture */
   fx: (c, q, time, on) => { const G = greens(time); return { back: vine(q, on, 150, -4, 52, G, 5.2) + vine(q, on, 232, -4, 34, G, 4.4) + vine(q, on, 290, -4, 66, G, 6) }; },
   band: (c, y0, q) => floorBand(y0, c.fill, c.k, q.s(rep(14, i => `M${i * 30 + 8} ${y0 + 15}q-7 -9 -11 -3M${i * 30 + 8} ${y0 + 15}q0 -11 3 -12M${i * 30 + 8} ${y0 + 15}q7 -9 12 -4`), c.mark, 1.5)),
