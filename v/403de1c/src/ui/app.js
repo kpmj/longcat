@@ -1,6 +1,6 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene } from "../state.js";
+import { loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene, pat } from "../state.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
 import { drawZone } from "../art/index.js";
@@ -243,6 +243,17 @@ function leafTap(t) {
   t.addEventListener("animationiteration", () => { a.playbackRate = 1; t._lcFast = false; }, { once: true });
 }
 
+/* A pat on a cat or on the judge is counted (state.js pat). The save is written a moment after the last pat, not at
+   every one of a quick run of them, and at once when the page is put away. */
+let patTimer = 0;
+const keepPats = () => { clearTimeout(patTimer); patTimer = 0; app.save(); };
+function countPat(who) {
+  if (!pat(app.S, who)) return;
+  clearTimeout(patTimer);
+  patTimer = setTimeout(keepPats, 1200);
+}
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden && patTimer) keepPats(); });
+
 /* A drawing answers a touch: pat a cat or the judge, tap the yuzu, the lamp, the sun. The art marks what can be tapped
    with data-tap and does the rest in CSS (ART_CSS); data-group makes several pieces answer as one. */
 export function wireTaps(el) {
@@ -254,6 +265,7 @@ export function wireTaps(el) {
     if (t.dataset.tap === "leaf") { if (app.S.settings.sound !== false && !t._lcFast) tapSound("leaf", app.S.here); return leafTap(t); }
     const group = t.dataset.group, els = group ? [...el.querySelectorAll(`[data-group="${group}"]`)] : [t];
     if (app.S.settings.sound !== false) tapSound(t.dataset.tap, app.S.here);
+    countPat(t.dataset.tap);
     /* a thing that stays changed when pressed (the jungle's heart, red or pink): the art names a class with
        data-toggle, and it goes on the page's root, so it holds while the picture is drawn again; it is not saved */
     if (t.dataset.toggle) document.documentElement.classList.toggle(t.dataset.toggle);

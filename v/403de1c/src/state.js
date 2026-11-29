@@ -55,6 +55,7 @@ export function freshSave(real = new Date()) {
     marks: { album: 0, wardrobe: 0 }, // how much the album and wardrobe held when last opened (the dock's dots)
     cats: [...FREE_CATS],            // the singers that are the player's for good: cat kinds and animal ids
     catNames: {},                    // the names the player gave them
+    pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
     dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false },
   };
@@ -118,6 +119,8 @@ export function migrate(o, real = new Date()) {
   /* 2026-11-15: treats and cats of one's own. A save from before starts with the four free cats and no treats */
   S.cats = [...new Set([...FREE_CATS, ...(Array.isArray(o.cats) ? o.cats.filter((id) => typeof id === "string") : [])])];
   S.catNames = o.catNames && typeof o.catNames === "object" ? { ...o.catNames } : {};
+  /* 2026-11-28: pats are counted. A save from before starts at none: what was patted earlier was never kept */
+  S.pats = { cat: patCount(o.pats && o.pats.cat), judge: patCount(o.pats && o.pats.judge) };
   S.treats = { ...base.treats, ...(o.treats && typeof o.treats === "object" ? o.treats : {}) };
   for (const k of ["earned", "spent", "n"]) S.treats[k] = Math.max(0, Math.floor(Number(S.treats[k]) || 0));
   /* 2026-11-15: the album's dot counts postcards only; a mark that also counted the faces would hide new cards */
@@ -264,6 +267,18 @@ export const heardDrill = (S, id) => Array.isArray(S.heard) && S.heard.includes(
 export function hearDrill(S, id) {
   if (!Array.isArray(S.heard)) S.heard = [];
   if (id && !S.heard.includes(id)) S.heard.push(id);
+}
+
+/* ---------- pats ---------- */
+/* How often the player has patted a cat and the judge (the designer, 2026-11-28, on the board docs/design/longcat-story-play.md:
+   count them from now on). A number only: nothing is earned by it and nothing reads it yet. It is for the label at
+   the end of the story, which says what the player did ("Cats patted: 214."). */
+const patCount = (n) => Math.max(0, Math.floor(Number(n) || 0));
+export function pat(S, who) {
+  if (who !== "cat" && who !== "judge") return 0;
+  if (!S.pats || typeof S.pats !== "object") S.pats = { cat: 0, judge: 0 };
+  S.pats[who] = patCount(S.pats[who]) + 1;
+  return S.pats[who];
 }
 
 /* ---------- recording ---------- */
