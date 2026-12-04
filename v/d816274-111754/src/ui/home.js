@@ -4,12 +4,13 @@
    holds the bottom row. Sing itself is the middle button of that bottom row, on every tab (app.js renderDock).
    A cat's cell opens its Garment sheet. Nothing here counts streaks or shows a score.
    Wrapping a finished garment by hand is in the Wardrobe now (ui/wrap.js; the designer, 2026-11-22). */
-import { app, show, sheet, closeSheet, esc, toast, $, $$, wireTaps, hopCat, shownTime, visiting } from "./app.js";
+import { app, show, sheet, closeSheet, esc, toast, $, $$, wireTaps, hopCat, shownTime, visiting, paintDock } from "./app.js";
+import { buzz } from "./haptic.js";
 import { startMusic, stopMusic, setTune, setTapSource, prepareTaps, tapSound, prepareStation } from "../audio/ambient.js";
 import { setFxFiles } from "../audio/synth.js";
 import { rebuildAudio } from "../audio/synth.js";
 import * as St from "../state.js";
-import { openDress, singerLabel, yarnLabel } from "./cats.js";
+import { openDress, singerLabel, yarnLabel, yarnSwatch } from "./cats.js";
 import { openLetter, openPlaces } from "./places.js";
 import { wardrobeThumbSvg, placeThumbSvg, stepPoint } from "../art/index.js";
 import { homeArt, catIconSvg } from "./home-art.js";
@@ -20,14 +21,23 @@ import { placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName
 import { tip } from "./tips.js";
 import { revealItem, cheerItem, prizeTap, itemLine } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
+import { openVoiceCard } from "./voice-card.js";
+
+/* Main page cat order from left to right: Hat (bottom), Scarf (scarf), Body/Top (top) */
+const HOME_ZONES = ["bottom", "scarf", "top"].map((id) => ZONES.find((z) => z.id === id)).filter(Boolean);
 
 /* Three cats, one line each: the cat (its coat is the garment's own), twelve ticks, a number. The cat stands for
    the garment's name; the name is read out to a screen reader. */
 function garmentCells(S, place, time) {
-  return ZONES.map((z) => {
-    const n = St.progress(S, place, time, z.id), active = !visiting(S, place) && St.activeZone(S, place) === z.id, done = n >= STEPS;
+  const away = visiting(S, place);
+  const ftue = !away && S.ftue && S.ftue !== "done" ? S.ftue : null;
+  const az = St.activeZone(S, place);
+  return HOME_ZONES.map((z) => {
+    const n = St.progress(S, place, time, z.id), active = !away && az === z.id, done = n >= STEPS;
+    const spot = (ftue === "pick" && z.id === "bottom") || (ftue === "dress" && active);
+    const locked = ftue && z.id !== "bottom";
     const ticks = Array.from({ length: STEPS }, (_, i) => `<i${i < n ? ' class="on"' : ""}></i>`).join("");
-    return `<button class="home-cell${active ? " on" : ""}${done ? " done" : ""}" data-zone="${z.id}" aria-label="${esc(garmentName(time, z.id))}, ${done ? "done" : `${n} of ${STEPS}`}${active ? ", the one being sung" : ""}">${catIconSvg(St.garmentSpec(S, place, time, z.id), z.id, time)}<span class="home-ticks" aria-hidden="true">${ticks}</span><small aria-hidden="true">${done ? "✓" : n}</small></button>`;
+    return `<button class="home-cell${active ? " on" : ""}${done ? " done" : ""}${spot ? " ftue-spot" : ""}${locked ? " ftue-locked" : ""}" data-zone="${z.id}"${locked ? ' aria-disabled="true"' : ""} aria-label="${esc(garmentName(time, z.id))}, ${done ? "done" : `${n} of ${STEPS}`}${active ? ", the one being sung" : ""}">${catIconSvg(St.garmentSpec(S, place, time, z.id), z.id, time)}<span class="home-ticks" aria-hidden="true">${ticks}</span><small aria-hidden="true">${done ? "✓" : n}</small></button>`;
   }).join("");
 }
 
@@ -80,9 +90,33 @@ function cheerOnSun(e) {
 function onResize() { clearTimeout(resizeT); resizeT = setTimeout(() => paintArt(), 120); }
 function leaveHome() { stopMusic(); window.removeEventListener("resize", onResize); clearTimeout(resizeT); }
 
-/* a card says which cat it is about: that cat hops once as its sheet opens */
+/* a card says which cat it is about: that cat hops once as its sheet opens.
+   During FTUE "pick", only the Hat cat ("bottom") is highlighted and selectable; during "sing" and "dress"
+   the player finishes that first Hat tutorial loop before unlocking the other two cats. */
 function wireCells(root) {
-  $$(".home-cell", root).forEach((b) => (b.onclick = () => { hopCat($("#home-scene", root), b.dataset.zone); openGarment(b.dataset.zone, shownTime()); }));
+  $$(".home-cell", root).forEach((b) => (b.onclick = () => {
+    const S = app.S, z = b.dataset.zone;
+    const ftue = !visiting(S, S.here) && S.ftue && S.ftue !== "done" ? S.ftue : null;
+    if (ftue && z !== "bottom") {
+      hopCat($("#home-scene", root), "bottom");
+      toast(ftue === "pick" ? "Start with the Hat cat on the left!" : ftue === "sing" ? "Tap Sing below to try the Hat cat first!" : "Tap the glowing Hat cat to dress it first!");
+      return;
+    }
+    hopCat($("#home-scene", root), z);
+    if (ftue === "pick") {
+      St.chooseZone(S, S.here, "bottom");
+      St.setFtue(S, "sing");
+      app.save();
+      buzz("light");
+      paintDock();
+      return show("home", { noAutoPick: true, picked: "bottom" });
+    }
+    if (ftue === "sing") {
+      toast("Tap Sing below to hum your first stitch!");
+      return;
+    }
+    openGarment(z, shownTime());
+  }));
 }
 /* the picture and the three cells again, under an open sheet: the garment sheet changes a cat or a yarn */
 function repaintHome() {
@@ -118,6 +152,13 @@ export function renderHome(root) {
     note = more ? `All nine are on. ${placeById(more).name} is waiting.` : "All nine are on, in every place.";
   }
   const T = timeById(shown), nowName = timeById(time || "night").name.toLowerCase();
+  const ftue = !away && S.ftue && S.ftue !== "done" ? S.ftue : null;
+  const az = St.activeZone(S, place);
+  const activeCat = az ? singerLabel(S, St.singerAt(S, place, shown, az)) : "";
+  const ftueBanner =
+    ftue === "pick" ? `<div class="ftue-ribbon"><span>📖</span><p>The mountain mist is chilly on the judge’s ears. <b>Tap the Hat cat on the left</b> to choose it first.</p></div>` :
+    ftue === "sing" ? `<div class="ftue-ribbon"><span>🎵</span><p><b>${esc(activeCat || "Your Hat cat")}</b> is ready on the judge’s head. Tap <b>Sing</b> below to hum your first stitch.</p></div>` :
+    ftue === "dress" ? `<div class="ftue-ribbon"><span>🧶</span><p>Look — <b>${esc(activeCat || "your Hat cat")} grew longer</b> on the judge’s head, still in bare fur! Tap its glowing box to add cozy yarn.</p></div>` : "";
   root.innerHTML = `
     <div class="home-art" id="home-scene"></div>
     <header class="home-top">
@@ -125,13 +166,16 @@ export function renderHome(root) {
         <button class="home-pill paper" data-act="places" aria-label="${esc(p.name)}. Open the places"><b>${esc(p.name)}</b><i aria-hidden="true">▾</i></button>
         <button class="home-pill paper time${away ? " away" : ""}" data-act="times" aria-label="${esc(T.name)}${ahead ? ", looking ahead" : away ? ", looking back" : ""}. Open the times of day"><span>${esc(T.name)}</span><i aria-hidden="true">▾</i></button>
       </div>
-      <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
+      <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper voice" data-act="voice" aria-label="My voice growth">∿</button><button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
     </header>
     ${special ? '<span class="home-special paper">New Year visit</span>' : ""}
     <section class="home-tray paper" aria-label="The three garments">
+      ${ftueBanner}
       ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : note ? `<p class="home-note">${esc(note)}</p>` : ""}
       <div class="home-cells">${garmentCells(S, place, shown)}</div>
     </section>`;
+  const singBtn = document.querySelector("#dock .dock-sing");
+  if (singBtn) singBtn.classList.toggle("ftue-spot", ftue === "sing");
   paintArt(root);
   /* the place done and its thing not yet seen arriving (a save from before 2026-11-28, or the last picture after the
      night skipped): it falls onto the head here */
@@ -183,10 +227,12 @@ export function renderHome(root) {
   if (nb) nb.onclick = () => { app.visit = null; show("home", { noAutoPick: true }); };
   const lb = $("[data-act=letter]", root);
   if (lb) lb.onclick = () => openLetter(unread[0]);
+  const vb = $("[data-act=voice]", root);
+  if (vb) vb.onclick = () => openVoiceCard();
   /* with no garment chosen the picker opens by itself. For a few hours on 2026-11-28 it opened only in the tutorial
      and a tap on a waiting cat sang its garment, with a tip; the designer tried it and took it back the same day: 「如果點最一開始的三隻貓咪 還是地方原本的動畫就好 不要馬上開始唱 也不用提示詞」
      (a waiting cat is patted like any other, wireTaps) */
-  if (!nt && time && !away && !app.props.noAutoPick) setTimeout(() => app.screen === "home" && document.getElementById("home-scene") && openPicker(), 350);
+  if (!nt && time && !away && !app.props.noAutoPick && (!S.ftue || S.ftue === "done")) setTimeout(() => app.screen === "home" && document.getElementById("home-scene") && openPicker(), 350);
   if (!app.canSave && !warnedSave) { warnedSave = true; setTimeout(() => toast("This browser won’t remember your progress."), 600); }
   if (!away) setTimeout(() => homeTips(root, nt, unread), 450);
 }
@@ -195,7 +241,7 @@ export function renderHome(root) {
 function homeTips(root, nt, unread) {
   if (app.screen !== "home" || document.querySelector("#sheet-root:not([hidden])")) return;
   const S = app.S, scene = $("#home-scene", root);
-  if (!scene) return;
+  if (!scene || (S.ftue && S.ftue !== "done")) return;
   /* a step of a garment, as a place on the screen: across (0 to 1) and down (px) the picture */
   const at = (zone, step) => { const pt = stepPoint(zone, step), px = layout ? (layout.judgePx || layout.toPx)(pt.x, pt.y) : { x: pt.x, y: pt.y }; return { x: px.x / Math.max(1, scene.getBoundingClientRect().width), y: px.y }; };
   const glow = app.props.glow;
@@ -210,10 +256,10 @@ function homeTips(root, nt, unread) {
 
 /* Which garment next: the player chooses (decided 2026-11-11). Colours come with the garment.
    `except` leaves out the garment being worn (Wear another one). */
-export function openPicker({ after = null, except = null, tipText = null } = {}) {
+export function openPicker({ after = null, except = null, tipText = null, singNow = true } = {}) {
   const S = app.S, place = S.here, time = St.currentTime(S, place);
   if (!time) return;
-  const left = ZONES.filter((z) => !St.garmentDone(S, place, time, z.id) && z.id !== except);
+  const left = HOME_ZONES.filter((z) => !St.garmentDone(S, place, time, z.id) && z.id !== except);
   if (!left.length) return;
   const first = !St.tutorialDone(S) && S.faces === 0;
   const fresh = ZONES.every((z) => St.progress(S, place, time, z.id) === 0);
@@ -227,7 +273,9 @@ export function openPicker({ after = null, except = null, tipText = null } = {})
     St.chooseZone(S, place, b.dataset.zone);
     app.save();
     closeSheet(true);
-    show("home", { noAutoPick: true, picked: b.dataset.zone });
+    const nt = singNow ? St.nextTake(S, place) : null;
+    if (nt) show("take", { ctx: nt });
+    else show("home", { noAutoPick: true, picked: b.dataset.zone });
   }));
   if (tipText) setTimeout(() => tip("garment", el.querySelector("h3"), { text: tipText, at: "above" }), 380);
 }
@@ -249,11 +297,11 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
   const others = ZONES.filter((x) => x.id !== zone && !St.garmentDone(S, place, time, x.id));
   const inTutorial = !St.tutorialDone(S);
   const grid = ladderFor(zone, time).map((d, i) => {
-    const k = i + 1, st = k <= n ? (folds.includes(k) ? "fold" : "done") : k === n + 1 && !done ? "next" : "todo";
+    const k = i + 1, isGold = !!(steps[i]?.gold), st = k <= n ? (folds.includes(k) ? "fold" : isGold ? "done gold" : "done") : k === n + 1 && !done ? "next" : "todo";
     /* a step already sung can be sung again (the designer, 2026-11-14: "allow user to go back to the previous drills
        to redo them"); it never moves anything forward */
     return k <= n
-      ? `<button class="gstep ${st}" data-step="${k}" aria-label="Sing step ${k}, ${esc(d.name)}, again"><b>${k} <i aria-hidden="true">↻</i></b><span>${esc(d.name)}</span></button>`
+      ? `<button class="gstep ${st}" data-step="${k}" aria-label="Sing step ${k}, ${esc(d.name)}, again"><b>${k}${isGold ? ' <i class="gstar" aria-hidden="true">★</i>' : ""} <i aria-hidden="true">↻</i></b><span>${esc(d.name)}</span></button>`
       : `<div class="gstep ${st}"><b>${k}</b><span>${esc(d.name)}</span></div>`;
   }).join("");
   let buttons = "", note = "";
@@ -261,7 +309,9 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
     /* opened from the Wardrobe's page it needs no way there */
     const inWardrobe = app.screen === "wardrobe";
     note = inWardrobe ? "" : "It’s in the Wardrobe now.";
-    buttons = inWardrobe ? `<button class="btn primary" data-a="close">OK</button>` : `<div class="row"><button class="btn primary" data-a="close">OK</button><button class="btn" data-a="wardrobe">Wardrobe</button></div>`;
+    buttons = inWardrobe
+      ? `<div class="row"><button class="btn" data-a="finale">🎵 Sing melody</button><button class="btn primary" data-a="close">OK</button></div>`
+      : `<div class="row"><button class="btn" data-a="finale">🎵 Melody</button><button class="btn" data-a="wardrobe">Wardrobe</button><button class="btn primary" data-a="close">OK</button></div>`;
   } else if (ahead) {
     note = "This time of day isn’t reached yet. It is open for looking only, in the dev tools.";
     buttons = `<button class="btn primary" data-a="close">OK</button>`;
@@ -274,20 +324,48 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
     note = St.activeZone(S, place) ? `The ${garmentName(time, St.activeZone(S, place)).toLowerCase()} keeps its steps and waits for you.` : "";
     buttons = `<div class="row"><button class="btn primary" data-a="wear">Wear this one</button><button class="btn" data-a="close">Not now</button></div>`;
   }
+  const ownKey = St.yarnKey(time, zone), wornKey = St.yarnKeyOf(S, place, time, zone);
+  const quickYarns = [
+    { key: St.NO_YARN, label: "Bare fur", yarn: null },
+    { key: ownKey, label: yarnLabel(St.yarnAt(place, ownKey)), yarn: St.yarnAt(place, ownKey) },
+    ...St.collectedYarns(S, place).filter((c) => c.key !== ownKey).map((c) => ({ key: c.key, label: yarnLabel(c.yarn), yarn: c.yarn })),
+  ];
+  const isFtueDress = S.ftue === "dress" && active;
   const el = sheet(`
-    <div class="ghead">${wardrobeThumbSvg({ ...g, steps: done ? STEPS : g.steps })}<div><p class="eyebrow">${esc(timeById(time).name)} · ${esc(z.aim.toLowerCase())} · ${esc(SOUNDS[zone].cat)}, “${sylFor(zone, time)}”</p><h3>${esc(name)} · ${n} / ${STEPS}</h3><p class="muted small">${g.yarn ? `${esc(upper(yarnName(g.yarn)))}, ${KNIT[g.look.fur] || ""}` : `No yarn: ${esc((PATTERN_NAME[g.look.pattern] || "").toLowerCase())} on ${esc(g.look.palette)}`}.</p><button class="who-btn" data-a="cat">${esc(singerLabel(S, g.singer))} · ${esc(yarnLabel(g.yarn).toLowerCase())} · change</button></div></div>
+    <div class="ghead">${wardrobeThumbSvg({ ...g, steps: done ? STEPS : g.steps })}<div><p class="eyebrow">${esc(timeById(time).name)} · ${esc(z.aim.toLowerCase())} · ${esc(SOUNDS[zone].cat)}, “${sylFor(zone, time)}”</p><h3>${esc(name)} · ${n} / ${STEPS}</h3><p class="muted small">${g.yarn ? `${esc(upper(yarnName(g.yarn)))}, ${KNIT[g.look.fur] || ""}` : `Bare fur: ${esc((PATTERN_NAME[g.look.pattern] || "").toLowerCase())} on ${esc(g.look.palette)}`}.</p><button class="who-btn" data-a="cat">${esc(singerLabel(S, g.singer))} · change cat ›</button></div></div>
+    ${!ahead ? `<div class="g-yarn-box${isFtueDress ? " is-ftue" : ""}">
+      <div class="g-yarn-head"><b>Material</b><span>${isFtueDress ? "She left wool on the needles — tap to dress your cat!" : "Bare fur or knitted yarn"}</span></div>
+      <div class="dress-yarns">${quickYarns.map((c) => `<button class="coat${wornKey === c.key ? " on" : ""}${isFtueDress && c.key === ownKey && wornKey === St.NO_YARN ? " ftue-spot" : ""}" data-qyarn="${c.key}" aria-pressed="${wornKey === c.key}">${yarnSwatch(c.yarn, time)}<span>${esc(c.label)}</span></button>`).join("")}</div>
+    </div>` : ""}
     <p class="muted small"><b>${esc(z.aim)}:</b> ${esc(z.how)}. <b>${esc(timeById(time).name)}:</b> ${esc(LADDER_HOW[ladderKey(zone, time)] || "")}. Steps 1 to 4 are sung once, 5 to 8 in three sets, 9 to 12 in up to five.</p>
     <div class="gsteps">${grid}</div>
     ${n ? `<p class="muted small">Tap a step you’ve sung to sing it again.</p>` : ""}
     ${folds.length ? `<p class="muted small">${folds.length === 1 ? `Step ${folds[0]} has a fold: one note got away there.` : `Steps ${folds.join(", ")} have folds: a note got away there.`} It’s part of the ${esc(name.toLowerCase())} now.</p>` : ""}
     ${note ? `<p class="muted small">${esc(note)}</p>` : ""}
-    ${buttons}`);
+    ${buttons}`, { onClose: () => { if (S.ftue === "dress" && active) { St.setFtue(S, "done"); app.save(); show("home", { noAutoPick: true }); } } });
   const on = (a, fn) => { const b = el.querySelector(`[data-a=${a}]`); if (b) b.onclick = fn; };
   on("close", () => closeSheet());
+  el.querySelectorAll("[data-qyarn]").forEach((b) => (b.onclick = () => {
+    if (!St.setYarn(S, place, time, zone, b.dataset.qyarn)) return;
+    const wasDress = S.ftue === "dress";
+    if (wasDress) St.setFtue(S, "done");
+    app.save();
+    buzz("success");
+    repaintHome();
+    if (wasDress) {
+      closeSheet(true);
+      show("home", { noAutoPick: true, picked: zone });
+      toast(b.dataset.qyarn === St.NO_YARN ? "Bare fur kept! Tap Sing anytime." : "Cozy yarn on! Tap Sing anytime for step 2.");
+    } else {
+      closeSheet(true);
+      openGarment(zone, time);
+    }
+  }));
   on("wardrobe", () => { closeSheet(true); if (app.screen !== "wardrobe") show("wardrobe", { tab: "dress" }); });
   /* in the Wardrobe the choices are in the page itself: it puts this one in the picture and shows them */
   on("cat", () => { closeSheet(true); if (app.screen === "wardrobe") app.screens.wardrobe.openPiece(zone, time); else openDress(zone, time); });
   on("sing", () => { closeSheet(true); show("take", { ctx: St.nextTake(S, place) }); });
+  on("finale", () => { closeSheet(true); show("take", { ctx: { place, time, zone, step: STEPS, finale: true, seed: `${place}.${time}.${zone}` }, carded: true }); });
   on("other", () => { closeSheet(true); openPicker({ except: zone }); });
   on("wear", () => { St.chooseZone(S, place, zone); app.save(); closeSheet(true); show("home", { noAutoPick: true, picked: zone }); });
   el.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { closeSheet(true); askRedo(place, time, zone, Number(b.dataset.step)); }));

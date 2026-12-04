@@ -43,7 +43,7 @@ export const ARRANGE = {
      crowded but I like it a lot. So please use it in the future location". It
      is taken out of the hot spring and kept, drawing, pictures (PICKED.pics.shishi), tap and sound, for a place to
      come (docs/later.md, "For later") */
-  snow: { sun: [62, 46, 36, 36], piles: [], onPicture: ["lantern"], lantern: [46, 567], shishi: null, bucket: null, monkey: [364, 476] },
+  snow: { sun: [62, 8, 36, 36], piles: [], onPicture: ["lantern"], lantern: [46, 567], shishi: null, bucket: null, monkey: [364, 476] },
 };
 /* 甲 and 乙 the same all day; 丙 turns with the day; `snow`: the snowy spring's own rocks, the same all day */
 export const LAYOUTS = { edges: { all: "edges" }, flip: { all: "flip" }, day: { morning: "edges", golden: "flip", night: "night" }, snow: { all: "snow" } };

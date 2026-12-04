@@ -206,7 +206,15 @@ const rainbowMarkup = () => `<g fill="none" stroke-width="9.5">${RAINBOW.map((c,
    `landscape: false` brings that back. The scenery and the judge are two groups, `bust-back` and `bust-fig`, so the
    singing screen can change the judge's face without drawing the scenery (a picture file) again. */
 export function judgeBustSvg(o = {}) {
-  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: true, landscape: o.landscape !== false, headItem: o.headItem });
+  const torso = o.framing === "torso";
+  const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: !torso, landscape: o.landscape !== false, headItem: o.headItem });
+  if (torso) {
+    /* Torso framing for Top (Breath) drills: keep scenery & seat full-width (scale .75 of 400 -> 300) and scale the
+       judge + garments (.7) round its seat so the face AND all 12 rows of the belly sweater stay in frame together */
+    const down = p.itemLift * .525;
+    const fig = `<g transform="translate(200 452) scale(.7) translate(-200 -452)">${p.character}</g>`;
+    return svgDoc("0 0 300 220", `<g transform="translate(0 ${f(-108 + down)}) scale(.75)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${fig}${p.L.front}</g></g>`);
+  }
   /* a tall hat lifts the fruit out of the frame's top: the picture slides down by as much as it needs */
   const down = p.itemLift * .8;
   return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${p.character}</g></g>`);

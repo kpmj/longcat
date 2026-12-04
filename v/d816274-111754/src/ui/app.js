@@ -1,6 +1,7 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene, pat } from "../state.js";
+import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
+import { nativeSave, nativeRestoreSave } from "../native.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
 import { drawZone } from "../art/index.js";
@@ -29,13 +30,21 @@ export const app = {
   screens: {},
   props: {},
   real: () => new Date(),
-  save() { writeSave(storage, app.S); },
+  save() {
+    writeSave(storage, app.S);
+    try { nativeSave(JSON.stringify(app.S)); } catch { /* ignore */ }
+  },
   /* Start over clears the player's month, not the designer's drill edits (dev tools → Drill editor has its own undo) */
   reset() { const keep = app.S?.dev?.drillEdits || null; app.S = freshSave(app.real()); app.S.dev.drillEdits = keep; app.save(); },
   canSave,
 };
 
 export function boot() {
+  /* If running inside the iPhone app and localStorage was cleared or port changed, restore from native backup */
+  try {
+    const backed = nativeRestoreSave();
+    if (backed && storage && !storage.getItem(SAVE_KEY)) storage.setItem(SAVE_KEY, backed);
+  } catch { /* ignore */ }
   app.S = loadSave(storage, app.real());
   if (new URLSearchParams(location.search).has("dev")) app.S.dev.panel = true;
   app.S.dev.drillEdits = drillEditCount(app.S.dev.drillEdits) ? applyDrillEdits(app.S.dev.drillEdits) : null;
@@ -121,6 +130,8 @@ export const visiting = (S = app.S, place = S.here) => { shownTime(S, place); re
 function singButton() {
   const S = app.S, place = S.here;
   if (!currentTime(S, place)) return { big: "Mix", small: "a postcard", label: "Mix a postcard", go: () => show("wardrobe", { tab: "dress" }) };
+  if (S.ftue === "pick") return { big: "Pick", small: "the Hat cat", label: "Tap the Hat cat on the left first", go: () => { if (app.screen !== "home") show("home", { noAutoPick: true }); else { hopCat($("#home-scene"), "bottom"); toast("Tap the glowing Hat cat box on the left!"); } } };
+  if (S.ftue === "dress") return { big: "Dress", small: "your cat", label: "Dress your Hat cat first", go: () => { if (app.screen !== "home") show("home", { noAutoPick: true }); else app.screens.home.openGarment(activeZone(S, place) || "bottom", shownTime(S, place)); } };
   const nt = nextTake(S, place);
   if (!nt) return { big: "Pick", small: "a garment", label: "Pick a garment", go: () => (app.screen === "home" ? app.screens.home.openPicker() : show("home")) };
   return { big: "Sing", small: `step ${nt.step}`, label: `Sing step ${nt.step}, ${nt.drill.name}`, go: () => (beatPending(S, place) ? show("home") : show("take", { ctx: nextTake(S, place) })) };

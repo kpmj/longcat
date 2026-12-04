@@ -3,6 +3,7 @@
    here and the stream is never recorded. */
 import { yin } from "./pitch.js";
 import { audioContext } from "./synth.js";
+import { isNativeIos, nativeAudioMode } from "../native.js";
 
 let stream = null, analyser = null, buf = null, granted = false;
 
@@ -42,14 +43,18 @@ export const micGranted = () => granted;
    the phone is told that the rest is plain playback. */
 function audioSession(type) {
   try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* not supported: fine */ }
+  nativeAudioMode(type === "play-and-record" ? "sing" : "playback");
 }
 
 export async function openMic() {
   if (analyser) return true;
   if (!navigator.mediaDevices?.getUserMedia) return false;
   audioSession("play-and-record");
+  /* Inside the native iPhone app, AVAudioSession routes audio to the bottom loudspeaker directly,
+     so we can keep echoCancellation off for clean, uncompressed singing pitch detection. */
+  const useEc = !isNativeIos() && mode === "speaker";
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: mode === "speaker", noiseSuppression: false, autoGainControl: false } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: useEc, noiseSuppression: false, autoGainControl: false } });
   } catch {
     audioSession("playback");
     return false;

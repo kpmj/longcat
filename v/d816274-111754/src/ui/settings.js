@@ -14,6 +14,7 @@ import { DEMO_VOICES } from "../audio/demo-voices.js";
 import { MUSIC, setTune, startMusic, stopMusic, setTapSource, prepareTaps, tapSound, musicState } from "../audio/ambient.js";
 import { openMic, closeMic, readMic, micReady, MIC_MODES, setMicMode, micMode } from "../audio/mic.js";
 import { resetTips } from "./tips.js";
+import { openVoiceCard } from "./voice-card.js";
 
 /* the first note of the next step, in the current key */
 function firstNote(S) {
@@ -41,6 +42,7 @@ function render(root) {
     <header class="topbar"><div class="where"><span class="place">Settings</span></div></header>
     <section class="settings">
       <div class="card"><h4>Your voice</h4>
+        <div class="set"><span><b>My voice growth</b><small>Range, longest breath, gold stitches &amp; Day 1 vs today</small></span><button class="btn small primary" data-a="voice">Open</button></div>
         <div class="set"><span><b>Range</b><small>${r ? `${noteName(r.low)} – ${noteName(r.high)}` : `Not measured. Using ${noteName(DEFAULT_RANGE.low)} – ${noteName(DEFAULT_RANGE.high)}`}</small></span><button class="btn small" data-a="range">${r ? "Measure again" : "Measure"}</button></div>
         <div class="set"><span><b>Key</b><small>Moves every drill up or down</small></span><div class="nudge"><button class="btn small" data-a="down" aria-label="A semitone lower" ${nud <= -5 ? "disabled" : ""}>Lower</button><b>${nud > 0 ? "+" : ""}${nud}</b><button class="btn small" data-a="up" aria-label="A semitone higher" ${nud >= 5 ? "disabled" : ""}>Higher</button></div></div>
         <div class="set"><span><b>First note of step ${fn.step}</b><small>${noteName(fn.midi)}</small></span><button class="btn small" data-a="hear">▶ Hear it</button></div>
@@ -49,6 +51,7 @@ function render(root) {
         <div class="set"><span><b id="mic-state">…</b><small id="mic-note">&nbsp;</small></span><button class="btn small" data-a="test">Test it</button></div>
       </div>
       <div class="card"><h4>Sound and letters</h4>
+        <label class="toggle"><input type="checkbox" data-a="flow" ${S.settings.flowMode !== false ? "checked" : ""}><span>Flow mode (auto-advance short steps 1–4 without full popups)</span></label>
         <label class="toggle"><input type="checkbox" data-a="sound" ${S.settings.sound ? "checked" : ""}><span>Game sound (the hum, the bells, taps on the home page)</span></label>
         <label class="toggle"><input type="checkbox" data-a="music" ${S.settings.music !== false ? "checked" : ""}><span>Music on the home page</span></label>
         <label class="toggle"><input type="checkbox" data-a="letters" ${S.settings.letterNotify ? "checked" : ""}><span>Tell me when a letter arrives</span></label>
@@ -65,12 +68,14 @@ function render(root) {
     if (a) a.innerHTML = `<i class="mic-dot ${cls}"></i>${esc(name)}`;
     if (b) b.textContent = note;
   });
+  $("[data-a=voice]", root).onclick = () => openVoiceCard();
   $("[data-a=range]", root).onclick = () => show("range", { from: "settings" });
   const nudge = (d) => { S.settings.nudge = Math.max(-5, Math.min(5, S.settings.nudge + d)); app.save(); render(root); };
   $("[data-a=down]", root).onclick = () => nudge(-1);
   $("[data-a=up]", root).onclick = () => nudge(1);
   $("[data-a=hear]", root).onclick = () => { audioContext(); hum(now() + 0.05, firstNote(S).midi, 1.4); };
   $("[data-a=test]", root).onclick = () => openMicTest();
+  $("[data-a=flow]", root).onchange = (e) => { S.settings.flowMode = e.target.checked; app.save(); toast(e.target.checked ? "Flow mode on." : "Flow mode off: full result after every step."); };
   $("[data-a=sound]", root).onchange = (e) => { S.settings.sound = e.target.checked; setMuted(!S.settings.sound); app.save(); };
   $("[data-a=music]", root).onchange = (e) => { S.settings.music = e.target.checked; app.save(); };
   $("[data-a=letters]", root).onchange = (e) => { S.settings.letterNotify = e.target.checked; app.save(); if (e.target.checked) toast("Noted. Notifications aren’t built yet; letters show up in the game."); };

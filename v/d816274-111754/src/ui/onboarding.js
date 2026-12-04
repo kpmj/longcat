@@ -17,27 +17,80 @@ function welcome(root) {
     <div class="scene-wrap">${sceneSvg({ place: "onsen", time: "morning", garments: waiting, baskets: [], cushion: null, animate: true, seed: 1, landscape: true, headItem: false })}</div>
     <section class="intro">
       <h1>Longcat &amp; the Judge</h1>
-      <p>Sing a little. A cat grows around the capybara. No scores, and wrong notes count too.</p>
+      <p>Sing a little. The cats grow around the capybara. No scores, and wrong notes count too.</p>
       <button class="btn primary big" data-a="start">Start</button>
     </section>`;
-  $("[data-a=start]", root).onclick = () => { audioContext(); show("onboard", { step: "mic" }); };
+  $("[data-a=start]", root).onclick = () => { audioContext(); show("onboard", { step: "story", beat: 0 }); };
 }
 
-/* Before the phone's own question: what the judge listens for and what it never keeps. */
+/* Three short poetic prologue beats (armchair -> bare-furred cats beside wool -> the onsen letter)
+   so the player connects with the judge and its cats before being asked for microphone permission. */
+function storyStep(root, beat = 0) {
+  const S = app.S;
+  const p = placeById("onsen");
+  const waiting = ZONES.map((z) => St.garmentSpec(S, "onsen", "morning", z.id));
+  const dots = [0, 1, 2].map((i) => `<i${i === beat ? ' class="on"' : ""}></i>`).join("");
+  if (beat === 0) {
+    root.innerHTML = `
+      <section class="intro story-intro">
+        <div class="story-art">${judgeBustSvg({ face: "content-sleep", place: "onsen", time: "morning", garments: [], animate: true, headItem: false })}</div>
+        <p class="eyebrow">Prologue · 1 of 3</p>
+        <p class="story-line">It woke up in the armchair.<br>It did not get up.</p>
+        <div class="dots">${dots}</div>
+        <button class="btn primary big" data-a="next">Next</button>
+      </section>`;
+    $("[data-a=next]", root).onclick = () => show("onboard", { step: "story", beat: 1 });
+    return;
+  }
+  if (beat === 1) {
+    root.innerHTML = `
+      <section class="intro story-intro">
+        <div class="story-art wide">${sceneSvg({ place: "onsen", time: "morning", garments: waiting, baskets: [], cushion: null, animate: true, seed: 1, landscape: true, headItem: false })}</div>
+        <p class="eyebrow">Prologue · 2 of 3</p>
+        <p class="story-line">Three bare-furred cats were asleep beside the wool.</p>
+        <div class="dots">${dots}</div>
+        <button class="btn primary big" data-a="next">Next</button>
+      </section>`;
+    $("[data-a=next]", root).onclick = () => show("onboard", { step: "story", beat: 2 });
+    return;
+  }
+  root.innerHTML = `
+    <section class="intro letter-intro story-intro">
+      <div class="letter">${letterSvg({ place: "onsen", special: false })}</div>
+      <p class="eyebrow">Then a letter came · 3 of 3</p>
+      ${p.letter.map((l) => `<p class="letter-line">${esc(l)}</p>`).join("")}
+      <p class="story-ps">P.S. Bring the cats. Bring whatever is on the needles.</p>
+      <div class="dots">${dots}</div>
+      <button class="btn primary big" data-a="go">Go to the hot spring</button>
+    </section>`;
+  $("[data-a=go]", root).onclick = () => show("onboard", { step: "mic" });
+}
+
+/* Before the phone's own question: what the judge listens for and what it never keeps.
+   After allowing the mic, ALWAYS measure the singer's vocal range first! */
 function micStep(root) {
   root.innerHTML = `
     <section class="range mic-intro">
       <div class="bust">${judgeBustSvg({ face: "head-tilt", place: "onsen", time: "morning", garments: [], animate: true, headItem: false })}</div>
       <h2>The judge needs to hear you</h2>
+      <p class="muted">We’ll quickly measure your comfortable voice range so every cat sings right where it feels easy.</p>
       <ul class="dots-list"><li>It listens for pitch: how high or low you sing.</li><li>Nothing is recorded.</li><li>Nothing leaves this phone.</li></ul>
-      <button class="btn primary big" data-a="allow">Allow the microphone</button>
+      <button class="btn primary big" data-a="allow">Allow microphone &amp; measure range</button>
       <p class="muted small">Your phone will ask next. Tap “Allow”.</p>
     </section>`;
+  const enterHome = () => {
+    const S = app.S;
+    St.readLetter(S, "onsen");
+    S.onboarded = true;
+    St.setFtue(S, "pick");
+    app.save();
+    show("home");
+  };
   $("[data-a=allow]", root).onclick = async () => {
     audioContext();
     const ok = await prepareVoice();
     if (ok) return show("range", { from: "onboard" });
-    micBlocked(() => show("onboard", { step: "mic" }), () => show("onboard", { step: "letter" }), "Skip for now");
+    micBlocked(() => show("onboard", { step: "mic" }), enterHome, "Skip for now");
   };
 }
 
@@ -71,7 +124,8 @@ function letterStep(root) {
   };
 }
 
-function render(root, { step = "welcome" } = {}) {
+function render(root, { step = "welcome", beat = 0 } = {}) {
+  if (step === "story") return storyStep(root, beat);
   if (step === "letter") return letterStep(root);
   if (step === "mic") return micStep(root);
   welcome(root);
@@ -96,7 +150,15 @@ function rangeRender(root, { from = "onboard" } = {}) {
       <p class="muted small">Your voice becomes pitch numbers on this device. Nothing is recorded and nothing leaves it.</p>
       <div class="row"><button class="btn ghost" data-a="skip">${from === "onboard" ? "Skip for now, use the default" : "Cancel"}</button></div>
     </section>`;
-  $("[data-a=skip]", root).onclick = () => { stopRange(); from === "onboard" ? show("onboard", { step: "letter" }) : show("settings"); };
+  const finishToHome = () => {
+    const S = app.S;
+    St.readLetter(S, "onsen");
+    S.onboarded = true;
+    St.setFtue(S, "pick");
+    app.save();
+    show("home");
+  };
+  $("[data-a=skip]", root).onclick = () => { stopRange(); from === "onboard" ? finishToHome() : show("settings"); };
   const pad = $("#rf-pad", root);
   pad.addEventListener("pointerdown", (e) => { if (app.S.dev.voice !== "touch") return; touchVoice.down = true; touchVoice.midi = RF.phase === "low" ? 47 : 66; pad.setPointerCapture(e.pointerId); });
   pad.addEventListener("pointerup", () => { touchVoice.down = false; });
@@ -169,6 +231,7 @@ function nextPhase() {
   const root = document.getElementById("screen");
   /* the range on a bar from C2 to C6 */
   const pos = (m) => Math.max(0, Math.min(100, ((m - 36) / 48) * 100)).toFixed(1);
+  const okLabel = from === "onboard" ? "Step into the hot spring" : from === "warmup" ? "Keep singing · Step 2" : "OK";
   root.innerHTML = `
     <section class="range">
       <p class="eyebrow">Your range · lowest ✓ → highest ✓</p>
@@ -176,10 +239,24 @@ function nextPhase() {
       <div class="rangebar" role="img" aria-label="${noteName(range.low)} to ${noteName(range.high)}"><i style="left:${pos(range.low)}%;right:${(100 - pos(range.high)).toFixed(1)}%"></i><b style="left:${pos(range.low)}%">${noteName(range.low)}</b><b class="hi" style="left:${pos(range.high)}%">${noteName(range.high)}</b></div>
       <p>Every drill will sit inside this, a little away from the edges.</p>
       <p class="muted small">Change it any time in Settings.</p>
-      <button class="btn primary big" data-a="ok">OK</button>
+      <button class="btn primary big" data-a="ok">${okLabel}</button>
       <button class="btn ghost" data-a="again">Measure again</button>
     </section>`;
-  root.querySelector("[data-a=ok]").onclick = () => (from === "onboard" ? show("onboard", { step: "letter" }) : show("settings"));
+  root.querySelector("[data-a=ok]").onclick = () => {
+    if (from === "onboard") {
+      const S = app.S;
+      St.readLetter(S, "onsen");
+      S.onboarded = true;
+      St.setFtue(S, "pick");
+      app.save();
+      return show("home");
+    }
+    if (from === "warmup") {
+      const nt = St.nextTake(app.S);
+      return nt ? show("take", { ctx: nt }) : show("home");
+    }
+    show("settings");
+  };
   root.querySelector("[data-a=again]").onclick = () => show("range", { from });
 }
 

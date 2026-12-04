@@ -9,7 +9,7 @@ import { app, show, sheet, closeSheet, esc, $, readVoice, prepareVoice, touchVoi
 import { openMic, closeMic, micReady, micMode, micInfo } from "../audio/mic.js";
 import * as St from "../state.js";
 import { treatLine } from "./cats.js";
-import { planTake, HEAD_DELAY } from "../drill/drills.js";
+import { planTake, planFinale, HEAD_DELAY } from "../drill/drills.js";
 import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex } from "../drill/take.js";
 import { takeMood } from "../drill/grade.js";
 import { steadiness, steadyLine } from "../drill/steady.js";
@@ -22,11 +22,12 @@ import { keepTake } from "../drill/pitchlog.js";
 import { musicQuiet } from "../audio/ambient.js";
 import { demoVoice } from "../audio/demo-voices.js";
 import { comboTier, nextCombo, COMBO_TIERS } from "./combo.js";
-import { TUTORIAL_FACES, NOTE_FACE, NOTE_WORD, NOTE_GLYPH, garmentName, STEPS, ZONES, drillCard, drillKey, timeById } from "../content.js";
+import { TUTORIAL_FACES, NOTE_FACE, NOTE_WORD, NOTE_GLYPH, garmentName, placeById, STEPS, ZONES, drillCard, drillKey, timeById } from "../content.js";
 import { noteName } from "../audio/pitch.js";
 import { tip, hideTip } from "./tips.js";
 import { micBlocked } from "./onboarding.js";
 import { openMicTest } from "./settings.js";
+import { buzz } from "./haptic.js";
 
 const W = 390, PLAY_X = 118, PXS = 92, GUTTER = 40;
 /* THE SWEEP (the designer, 2026-11-27, after reading how the old Vocal Gym drill drew a take: "短練習整張圖不動，一條直線從左
@@ -54,6 +55,10 @@ const LAND = 0.08; // seconds: moving to another note. 0.045, then 0.065 ("still
 // probably move a bit slower ... it's very slight though", 2026-11-14). The head now takes about a quarter slower to
 // cross to the next note; within a semitone of it, it follows the voice at FOLLOW again.
 let R = null;
+let keepMicNext = false; // keep mic & audio context warm across chained Next-step / Flow-run takes
+let flowTimer = 0;
+let quickCueTimer = 0;
+const recentShapes = new Set(); // shapes already sung in this session: Flow mode gives a 1-note pitch cue instead of replaying full demo
 /* One level for the whole take. the designer, 2026-11-24: first "When player starts singing the sound becomes too quiet so
    players can't hear the notes and the tempo", then, with the beat and the cues booked louder under the
    microphone, "The total volume of the singing part is still too low. Please make it the same as the demo", and
@@ -86,10 +91,10 @@ const yOf = (m) => Math.max(26, Math.min(H - 26, yRaw(m)));
 
 /* The old drill's note chart: a line for every pitch the phrase uses, padded three semitones either side with
    faint semitone lines, so the singer sees which note is which and how far apart they are. */
-function laneGrid(plan) {
+function laneGrid(plan, zone = "", voiceRec = null) {
   const targets = new Set(plan.notes.map((n) => n.midi));
   const lo = Math.min(...targets) - CHART_PAD, hi = Math.max(...targets) + CHART_PAD;
-  let lines = "", labels = "";
+  let lines = "", labels = "", extra = "";
   for (let m = lo; m <= hi; m++) {
     const y = yRaw(m);
     if (y < 12 || y > H - 12) continue;
@@ -100,7 +105,18 @@ function laneGrid(plan) {
       lines += `<line class="gl-faint" x1="${GUTTER}" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
     }
   }
-  return { lines, gutter: `<rect class="gl-gutter" width="${GUTTER}" height="${H}"/>${labels}` };
+  /* Hat (Range mode): draw personal high/low record flags right on the pitch chart when in view */
+  if (zone === "bottom" && voiceRec) {
+    const markRec = (midi, label, cls) => {
+      if (midi == null || midi < lo || midi > hi) return;
+      const y = yRaw(midi);
+      if (y < 18 || y > H - 18) return;
+      extra += `<g class="rec-line ${cls}"><line x1="${GUTTER}" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text x="${W - 8}" y="${(y - 4).toFixed(1)}" text-anchor="end">🚩 ${label} ${noteName(midi)}</text></g>`;
+    };
+    markRec(voiceRec.bestHigh, "Your high", "hi");
+    markRec(voiceRec.bestLow, "Your low", "lo");
+  }
+  return { lines: lines + extra, gutter: `<rect class="gl-gutter" width="${GUTTER}" height="${H}"/>${labels}` };
 }
 
 /* Where the head is while the phrase is demonstrated (and while the singer is silent): sitting on the current
@@ -117,10 +133,11 @@ function guideY(t) {
   return y0 + (y1 - y0) * u - Math.sin(Math.PI * a) * (y0 === y1 ? 6 : 10);
 }
 
-function laneNotes(plan) {
+function laneNotes(plan, zone = "") {
+  const rx = zone === "scarf" ? 10 : BLOCK_H / 2;
   const bars = plan.notes.map((n, i) => {
     const x = n.s * R.pxs, w = Math.max(14, (n.e - n.s) * R.pxs - 3), y = yOf(n.midi);
-    return `<g class="nb" id="nb-${i}"><rect x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${BLOCK_H}" rx="${BLOCK_H / 2}"/></g>`;
+    return `<g class="nb" id="nb-${i}" data-w="${w.toFixed(1)}"><rect class="nb-base" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${BLOCK_H}" rx="${rx}"/><rect class="nb-fill" id="nbf-${i}" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="0" height="${BLOCK_H}" rx="${rx}"/></g>`;
   }).join("");
   /* (until 2026-11-28 each later round was marked where it began, "↑ 2 / 5"; the rest's own label says it now) */
   return bars;
@@ -137,6 +154,16 @@ export const headDelay = (S) => (Number.isFinite(S.dev.headDelay) ? Math.min(1, 
 const roundAt = (P, t) => { const k = P.reps.findIndex((r) => t < r.e); return k === -1 ? P.reps.length - 1 : k; };
 /* The chart has a line for every pitch of every round, which is a crowd: only the round at hand keeps its
    note names, the others' lines go faint. */
+/* Mini staircase bars for multi-round climbing drills: each bar's height mirrors its round's pitch shift */
+function stairBars(reps) {
+  const shifts = reps.map((r) => r.shift);
+  const lo = Math.min(...shifts), hi = Math.max(...shifts), span = Math.max(1, hi - lo);
+  return reps.map((r, i) => {
+    const h = hi === lo ? 9 : Math.round(5 + ((r.shift - lo) / span) * 10);
+    return `<i style="--h:${h}px" data-r="${i}"></i>`;
+  }).join("");
+}
+
 function focusRound(k) {
   const P = R.plan;
   if (P.reps.length < 2 || k === R.round) return;
@@ -145,6 +172,15 @@ function focusRound(k) {
   for (const m of new Set(P.notes.map((n) => n.midi))) {
     document.getElementById(`gl-${m}`)?.classList.toggle("away", !mine.has(m));
     document.getElementById(`gll-${m}`)?.classList.toggle("away", !mine.has(m));
+  }
+  document.querySelectorAll("#sets i").forEach((d, i) => d.classList.toggle("now", i === k));
+  /* Hat (Range mode): lift the lane's sky altitude as rounds climb higher */
+  if (R.ctx.zone === "bottom") {
+    const shifts = P.reps.map((r) => r.shift);
+    const lo = Math.min(...shifts), hi = Math.max(...shifts);
+    const alt = hi > lo ? (rep.shift - lo) / (hi - lo) : 0;
+    const lw = document.getElementById("lane-wrap");
+    if (lw) lw.style.setProperty("--alt", alt.toFixed(2));
   }
 }
 /* The rest before a round (the designer, 2026-11-27: "play the current chord then the updated chord ... within one beat so
@@ -196,15 +232,28 @@ const dirWords = (P, rep) => (DIR_WORDS[rep.dir] || DIR_WORDS.same)[P.by === 2 ?
    doesn't know what notes to sing next. It will need to play out one sequence at least." "Skip demo" is still in
    the header for whoever wants the count at once. */
 
-function render(root, { ctx, retake = false, outcome = null, card = false, carded = false }) {
+function render(root, { ctx, retake = false, outcome = null, card = false, carded = false, skipDemoOnce = false, keepMic = false, onboardWarmup = false }) {
   const S = app.S;
   if (!ctx) return show("home");
+  clearTimeout(flowTimer); flowTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
   audioContext(); // inside the tap that opened this screen, so the browser lets sound start
-  const plan = planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
-  /* a drill met for the first time shows its card before anything sounds; the title opens it again (`card`) */
-  const withCard = card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake);
+  const isFinale = !!ctx.finale;
+  const plan = isFinale
+    ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
+    : planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+  /* a drill met for the first time shows its card before anything sounds; skip during the very first FTUE guided step so singing feels effortless */
+  const ftueFirst = S.ftue === "sing" && ctx.step === 1 && !retake;
+  const withCard = !isFinale && !ftueFirst && (card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake));
   const g = St.garmentSpec(S, ctx.place, ctx.time, ctx.zone);
-  R = { ctx, retake, outcome, plan, T: createTake(plan, { delay: headDelay(S) }), geo: null, g, raf: 0, last: 0, nodes: [], face: "neutral", faceUntil: 0, mood: "listen", moodUntil: 0, headY: MID_Y, marks: [], silentFor: 0, started: false, flash: null, gridOn: null, tier: 0, ticked: -1, raw: [], round: -1, cue: 0 };
+  R = {
+    ctx, retake, outcome, plan, isFinale, onboardWarmup, skipDemoOnce: !!skipDemoOnce, keepMic: !!keepMic,
+    T: createTake(plan, { delay: headDelay(S) }), geo: null, g, raf: 0, last: 0, nodes: [],
+    face: "neutral", faceUntil: 0, mood: "listen", moodUntil: 0, headY: MID_Y, marks: [], silentFor: 0,
+    started: false, flash: null, gridOn: null, tier: 0, ticked: -1, raw: [], round: -1, cue: 0,
+    liveLock: new Array(plan.notes.length).fill(0), breathRun: 0, breathGap: 0, maxBreathRun: 0, bubbleT: 0,
+    maxCombo: app.combo || 0, peekFace: "", peekTag: "", meterTimer: 0,
+  };
   /* how far back the sung line is drawn (lane-body.js): what earlier takes with the microphone found, until this one knows */
   R.lagKnown = S.dev.voice === "mic" ? St.knownLag(S) ?? LAG_GUESS : null;
   /* the note area: the sweep (the game's) or the notes scrolling past a head that stands still */
@@ -214,7 +263,8 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   R.headX = R.sweep ? SWEEP_LEFT : PLAY_X;
   R.lag = lagToDraw(null, R.lagKnown);
   R.wearing = ["scarf", "top", "bottom"].map((z) => St.garmentSpec(S, ctx.place, ctx.time, z));
-  const name = garmentName(ctx.time, ctx.zone);
+  const name = isFinale ? `🎵 ${placeById(ctx.place).name} Melody` : garmentName(ctx.time, ctx.zone);
+  const zoneBadge = isFinale ? "Closing melody" : ctx.zone === "scarf" ? "Agility · stones" : ctx.zone === "top" ? "Breath · bubbles" : "Range · ladder";
   /* Twelve segments under the garment's name: the steps sung, and the one being sung (the designer, 2026-11-24, after
      Vocalista's ten: where this garment stands, at a glance, instead of "step 5" in words). The line under them
      (the drill, the sound, the first note) is there until the singing starts, then it is put away. */
@@ -224,19 +274,22 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
     <header class="take-head" id="take-head">
       <button class="icon-btn" data-act="close" aria-label="Leave. This take won’t count.">✕</button>
       <button class="take-title" data-act="card" aria-label="${esc(name)}, step ${ctx.step} of ${STEPS}${retake ? ", again" : ""}. ${esc(plan.drill.name)}: about this drill.">
-        <b>${esc(name)}${retake ? " · again" : ""}${plan.reps.length > 1 ? `<span class="sets" id="sets" aria-hidden="true">${plan.reps.map(() => "<i></i>").join("")}</span>` : ""}</b>
+        <b>${esc(name)}${retake ? " · again" : ""}${plan.reps.length > 1 ? `<span class="sets stairs" id="sets" aria-hidden="true">${stairBars(plan.reps)}</span>` : ""}</b>
         <span class="psegs" aria-hidden="true">${segs}</span>
-        <span class="sub">${esc(plan.drill.name)}${plan.reps.length > 1 ? ` × ${plan.reps.length}` : ""} · sing “${esc(plan.syl)}” · starts on ${noteName(plan.notes[0].midi)}</span>
+        <span class="sub">${esc(plan.drill.name)}${plan.reps.length > 1 ? ` × ${plan.reps.length}` : ""} · “${esc(plan.syl)}” · ${esc(zoneBadge)}</span>
       </button>
       <button class="btn ghost skip" data-act="skip">Skip demo</button>
       ${plan.reps.length > 1 ? `<button class="icon-btn pause" data-act="pause" aria-label="Pause" hidden><i></i><i></i></button>` : ""}
     </header>
-    <div class="lane-wrap" id="lane-wrap"></div>
+    <div class="lane-wrap" id="lane-wrap" data-zone="${esc(ctx.zone || "scarf")}"${isFinale ? ' data-finale="1"' : ""}></div>
     <div class="judge-wrap" id="judge-wrap">
       <div class="judge-art" id="judge"></div>
       <div class="fx" id="fx" aria-hidden="true"></div>
       <div class="combo-chip" id="combo" hidden></div>
+      <div class="judge-paddle" id="judge-paddle" hidden>10</div>
+      <div class="stitch-pop" id="stitch-pop" hidden>+1 stitch knitted! 🧶</div>
     </div>
+    <div class="flow-ribbon" id="flow-ribbon" hidden></div>
     `;
   /* the note area takes the height the screen has left between the header and the judge's strip: its picture is
      drawn to that shape, at least as tall as it used to be */
@@ -245,26 +298,39 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   MID_Y = H / 2;
   R.geo = geometry(plan);
   R.headY = yOf(plan.notes[0].midi);
-  const grid = laneGrid(plan);
+  const grid = laneGrid(plan, ctx.zone, S.voice);
   wrap.innerHTML = `
       <svg class="lane" id="lane" viewBox="0 0 ${W} ${H}" aria-label="Lane">
         <rect width="${W}" height="${H}" class="lane-bg"/>
         <g id="lane-grid">${grid.lines}</g>
-        <g id="lane-notes">${laneNotes(plan)}</g>
+        <g id="lane-notes">${laneNotes(plan, ctx.zone)}</g>
         <line id="playhead" x1="${R.headX}" y1="14" x2="${R.headX}" y2="${H - 14}" class="playhead"/>
         <g id="lane-line"></g>
         <g id="lane-labels">${laneLabels(plan)}</g>
+        <g id="lane-tether"></g>
         <g id="lane-cat"></g>
         <g id="lane-gutter">${grid.gutter}</g>
       </svg>
+      <div class="judge-peek" id="judge-peek" aria-hidden="true"></div>
+      <div class="zone-meter" id="zone-meter" hidden></div>
+      <div class="big-bubble" id="big-bubble" hidden aria-hidden="true"></div>
+      <div class="breath-bubbles" id="breath-bubbles" aria-hidden="true"></div>
+      <div class="stone-ripples" id="stone-ripples" aria-hidden="true"></div>
+      <button class="skip-fab" id="skip-fab" hidden>Skip ▶</button>
       <div class="set-label" id="set-label" aria-live="polite"></div>
       <div class="countdown" id="countdown" aria-live="polite"></div>
       <div class="say" id="say" hidden></div>
       <div class="hint"><b id="hint-big">Listen first</b><span id="hint-small"></span></div>`;
-  $("[data-act=close]", root).onclick = () => { stop(); show("home"); };
-  $("[data-act=skip]", root).onclick = () => { if (R.started && R.T.phase === "demo") { stopNodes(); skipDemo(R.T); onCount(); } };
+  const doSkip = () => {
+    if (!R || !R.started || R.T.phase !== "demo") return;
+    clearTimeout(quickCueTimer); quickCueTimer = 0;
+    stopNodes(); skipDemo(R.T); onCount();
+  };
+  $("[data-act=close]", root).onclick = () => { keepMicNext = false; stop(); show("home"); };
+  $("[data-act=skip]", root).onclick = doSkip;
+  $("#skip-fab", root).onclick = doSkip;
   /* the drill's card, asked for: the take starts over behind it (before the singing only) */
-  $("[data-act=card]", root).onclick = () => { if (!R || R.T.phase === "sing" || R.T.phase === "done") return; const props = { ...app.props, card: true }; stop(); show("take", props); };
+  $("[data-act=card]", root).onclick = () => { if (!R || R.isFinale || R.T.phase === "sing" || R.T.phase === "done") return; const props = { ...app.props, card: true }; keepMicNext = false; stop(); show("take", props); };
   const pz = $("[data-act=pause]", root);
   if (pz) pz.onclick = () => pause();
   wireTouch(root);
@@ -274,7 +340,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
      a tuft of grey fluff (miss), a run of good notes is the print's stars, ink notes and paper instead of the bright
      CSS ones (combo), and the cat's head stretches and leans as it moves and squashes as it lands (head). The effects
      are drawn on a canvas over the screen (art/fx.js), which goes with the screen. */
-  R.dfx = { ...((S.dev && S.dev.drillFx) || {}) };
+  R.dfx = { note: true, miss: true, head: true, ...((S.dev && S.dev.drillFx) || {}) };
   root.classList.toggle("dfx-miss", !!R.dfx.miss);
   if ((R.dfx.note || R.dfx.miss || R.dfx.combo) && !lessMotion()) {
     const c = document.createElement("canvas");
@@ -285,6 +351,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   }
   R.tier = comboTier(app.combo || 0);
   paintJudge();
+  paintPeek("neutral", "👂");
   showCombo(app.combo || 0, false);
   focusRound(0);
   if (withCard) { hint("", ""); openCard(); } else start();
@@ -322,9 +389,10 @@ function openCard() {
     <div class="dc-fig">${cardFigure(P)}<b>“${esc(P.syl)}”</b><span>starts on ${noteName(P.notes[0].midi)}${rounds}</span></div>
     ${words ? `<div class="dc-words"><p class="eyebrow">GOAL</p><p class="dc-goal">${esc(words.goal)}</p><p class="eyebrow">HOW</p><p>${esc(words.how)}</p></div>` : ""}
     <div class="row onward"><button class="btn dc-hear" data-a="hear">▶ Hear it</button><button class="btn primary" data-a="start">Start</button></div>`,
-    { onClose: () => { stopPreview(); stop(); show("home"); } });
-  el.querySelector("[data-a=hear]").onclick = () => previewDrill(el, P);
-  el.querySelector("[data-a=start]").onclick = () => { stopPreview(); closeSheet(true); show("take", { ...props, card: false, carded: true }); };
+    { onClose: () => { stopPreview(); keepMicNext = false; stop(); show("home"); } });
+  let previewed = false;
+  el.querySelector("[data-a=hear]").onclick = () => { previewed = true; previewDrill(el, P); };
+  el.querySelector("[data-a=start]").onclick = () => { stopPreview(); closeSheet(true); show("take", { ...props, card: false, carded: true, skipDemoOnce: previewed }); };
 }
 async function previewDrill(el, P) {
   if (PV || !R) return;
@@ -357,13 +425,16 @@ async function start() {
      Until 2026-11-24 it was opened at the count, so that the demo played at full volume; the price was the phone
      changing its sound, and the beat stopping, between the demo and the singing. */
   const mic = app.S.dev.voice === "mic";
+  const warmMic = !!(R.keepMic && keepMicNext && mic && micReady() && audioRunning());
+  keepMicNext = false;
   /* Home's music is fading out (ambient.js, about a third of a second). Nothing of the take may start over it:
      opening or closing the microphone makes a phone drop to call volume, and the music is not in the log of
      sounds the game made itself. */
-  await musicQuiet();
+  if (!warmMic) await musicQuiet();
   if (!R) return;
-  /* one left open by the range finder or the microphone test is wired to a sound context that may be gone */
-  if (mic && micReady()) closeMic();
+  /* one left open by the range finder or the microphone test is wired to a sound context that may be gone;
+     keep it open across chained Flow-run / Next-step takes so the phone doesn't stall switching audio mode! */
+  if (mic && micReady() && !warmMic) closeMic();
   const listen = async () => {
     /* if the browser's question is slow to come, say what the game is waiting for */
     const wait = setTimeout(() => R && !R.started && hint("Allow the microphone", "The demo starts right after"), 1200);
@@ -374,25 +445,28 @@ async function start() {
     await audioSettled(); // opening the microphone switches the phone's sound: wait until it runs again
     return !!R;
   };
-  if (mic && !(await listen())) return;
+  if (mic && !warmMic && !(await listen())) return;
   if (!R) return;
   /* the phone may have paused the sound (synth.js): wake it, and if it will not wake, ask for one tap */
   const before = audioContext();
-  if (!(await wakeAudio()) && R) await soundAsleep();
+  if (!warmMic && !(await wakeAudio()) && R) await soundAsleep();
   if (!R) return;
   /* that tap may have made a new sound context: the microphone has to be wired to it */
-  if (mic && audioContext() !== before) { closeMic(); if (!(await listen())) return; }
+  if (mic && !warmMic && audioContext() !== before) { closeMic(); if (!(await listen())) return; }
   if (mic) { holdAudio(true); setBoost(MIC_BOOST[micMode()] || 1); hint(LISTEN(), ""); }
   /* the recorded voice: fetch this take's notes before anything is sung (the cues between rounds are first notes
      of rounds, so they are among them); if they do not all arrive, the whole take uses the synthesised voice */
   const fetching = setTimeout(() => R && !R.started && hint(LISTEN(), "getting the voice…"), 700);
   R.demoKind = await prepareDemo(app.S.dev.demoVoice, R.plan.syl, R.plan.notes.map((n) => n.midi));
   if (!R) return;
-  /* the piano notes of the chords between rounds: all of them or none (then the cat sings the first note) */
+  /* the piano notes of the chords between rounds (or finale harmony): all of them or none */
   const between = app.S.dev.between || "chords";
-  R.chords = between !== "sung" && (await preparePiano(R.plan.cues.flatMap((c) => c.midis)));
+  const chordMidis = R.isFinale && R.plan.harmony
+    ? R.plan.harmony.flatMap((h) => h.midis)
+    : R.plan.cues.flatMap((c) => c.midis);
+  R.chords = (R.isFinale || between !== "sung") && chordMidis.length > 0 && (await preparePiano(chordMidis));
   if (!R) return;
-  R.sungCue = between !== "chords" || !R.chords;
+  R.sungCue = !R.isFinale && (between !== "chords" || !R.chords);
   /* the beat, the count, the ends of notes and the combo chimes as files (synth.js, prepareDrill): all of them or
      the page's, never some of each; Dev tools can keep the page's */
   setDrillFiles(app.S.dev.drillSounds !== "page");
@@ -404,6 +478,35 @@ async function start() {
   if (!R) return;
   holdAudio(true); // from here to the end of the take nothing may swap the context under the microphone
   R.started = true;
+  if (R.skipDemoOnce) {
+    /* Player already previewed the phrase on the intro card: jump straight into 3-2-1-Go! */
+    skipDemo(R.T);
+    onCount();
+    R.last = clock(); R.lastW = wall(); R.stall = 0;
+    loop();
+    return;
+  }
+  /* Flow Mode smart fast-cue: when chaining into a shape already sung moments ago in this session,
+     give one clear starting-note pitch cue squarely ON the metronome beat, followed by one breathing beat before 3-2-1-Go! */
+  const dk = drillKey(R.plan.drill);
+  if (R.keepMic && !R.isFinale && dk && recentShapes.has(dk)) {
+    const firstMidi = R.plan.notes[0].midi, beat = R.plan.beat, lead = 0.25, t0 = clock() + lead;
+    hint(`Same shape`, `starts on ${noteName(firstMidi)}`);
+    tick(t0, true);
+    R.nodes.push(demoNote(R.demoKind, t0, firstMidi, Math.min(0.8, beat * 0.88), R.plan.syl));
+    tick(t0 + beat, false);
+    const mine = R;
+    quickCueTimer = setTimeout(() => {
+      if (R !== mine || R.T.phase !== "demo") return;
+      skipDemo(R.T);
+      onCount();
+      R.last = clock(); R.lastW = wall(); R.stall = 0;
+      loop();
+    }, Math.round((lead + 2 * beat) * 1000));
+    return;
+  }
+  const sf = document.getElementById("skip-fab");
+  if (sf) sf.hidden = false;
   const t0 = clock() + DEMO_LEAD;
   /* the demo is the cat singing the phrase on its own sound; of a climbing drill, the first round only */
   R.plan.notes.slice(0, R.plan.demoCount).forEach((n) => R.nodes.push(demoNote(R.demoKind, t0 + n.s, n.midi, n.e - n.s, R.plan.syl)));
@@ -471,13 +574,22 @@ function micProblem() {
 function stopNodes() { R.nodes.forEach((n) => n && n.stop && n.stop()); R.nodes = []; }
 function stop() {
   stopPreview();
-  if (!R) return;
-  setBoost(1);
-  holdAudio(false); markAudioStale(); endDrill(); // the next touch makes a fresh sound context (synth.js, "Healing")
+  clearTimeout(flowTimer); flowTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
+  if (!R) {
+    if (!keepMicNext) closeMic();
+    return;
+  }
   cancelAnimationFrame(R.raf);
+  if (R.meterTimer) { clearTimeout(R.meterTimer); R.meterTimer = 0; }
   if (R.paused) R.paused.timers.forEach(clearTimeout);
   stopNodes();
-  closeMic();
+  if (!keepMicNext) {
+    setBoost(1);
+    holdAudio(false); markAudioStale(); endDrill(); // the next touch makes a fresh sound context (synth.js, "Healing")
+    closeMic();
+  }
   R = null;
 }
 
@@ -507,6 +619,8 @@ function onCount() {
   }
   const skip = document.querySelector("[data-act=skip]");
   if (skip) skip.hidden = true;
+  const sf = document.getElementById("skip-fab");
+  if (sf) sf.hidden = true;
   hideTip();
   /* The one-time bubbles come here, before the singing, one to a take; none comes up while the player sings
      (the designer, 2026-11-24: a quieter singing screen). A climbing drill explains itself first, then the line, then the
@@ -585,8 +699,9 @@ function hint(big, small = "", level = "") {
 function paintJudge() {
   const el = document.getElementById("judge");
   if (!el) return;
+  const framing = R.ctx.zone === "top" ? "torso" : "bust";
   const box = document.createElement("div");
-  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3, headItem: St.wearsItem(app.S, R.ctx.place) });
+  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3, headItem: St.wearsItem(app.S, R.ctx.place), framing });
   const svg = box.firstElementChild;
   if (!svg) return;
   /* the judge's box is as wide as the screen: fill it, and if it is shorter than the bust keep the body and its
@@ -598,10 +713,11 @@ function paintJudge() {
   /* The scenery behind the judge is the place's landscape, a picture file since 2026-11-28 (judgeBustSvg). A new face
      comes many times a take; then only the judge is drawn again and the scenery stays, so the picture is never
      taken down and put back while the player sings (on a phone that can show as a flash). */
+  const backKey = `${R.ctx.place}|${R.ctx.time}|${framing}`;
   const old = el.firstElementChild, was = old && old.querySelector(".bust-fig"), now = svg.querySelector(".bust-fig");
   const frame = (s) => s.firstElementChild && s.firstElementChild.getAttribute("transform");
-  if (was && now && R.judgeBack === `${R.ctx.place}|${R.ctx.time}` && frame(old) === frame(svg)) was.replaceWith(now);
-  else { el.replaceChildren(svg); R.judgeBack = `${R.ctx.place}|${R.ctx.time}`; }
+  if (was && now && R.judgeBack === backKey && frame(old) === frame(svg)) was.replaceWith(now);
+  else { el.replaceChildren(svg); R.judgeBack = backKey; }
 }
 
 function setFace(face, hold = 0.9) {
@@ -614,6 +730,91 @@ function setFace(face, hold = 0.9) {
 function setLevel(level) {
   const el = document.getElementById("judge-wrap");
   if (el) el.dataset.level = level || "";
+}
+
+/* In-gaze miniature Judge reaction tucked at the top-right of the lane, so players see the capybara's
+   deadpan comedy reactions without taking their eyes off the incoming notes. */
+function paintPeek(face, tag = "") {
+  if (!R) return;
+  const el = document.getElementById("judge-peek");
+  if (!el) return;
+  if (face === R.peekFace && tag === R.peekTag) return;
+  R.peekFace = face; R.peekTag = tag;
+  el.innerHTML = `${faceIconSvg(face, { size: 34 })}${tag ? `<b>${esc(tag)}</b>` : ""}`;
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+}
+
+function reactJudge(kind) {
+  const wrap = document.getElementById("judge-wrap");
+  const pad = document.getElementById("judge-paddle");
+  if (!wrap) return;
+  wrap.classList.remove("j-nod", "j-wobble");
+  void wrap.offsetWidth;
+  if (kind === "nod") wrap.classList.add("j-nod");
+  else if (kind === "wobble") wrap.classList.add("j-wobble");
+  if (pad) {
+    if (kind === "score10") { pad.hidden = false; pad.classList.remove("pop"); void pad.offsetWidth; pad.classList.add("pop"); }
+    else if (kind === "wobble") pad.hidden = true;
+  }
+}
+
+function showZoneMeter(text, cls = "", autoHideMs = 0) {
+  const el = document.getElementById("zone-meter");
+  if (!el) return;
+  if (R && R.meterTimer) { clearTimeout(R.meterTimer); R.meterTimer = 0; }
+  if (!text) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = `zone-meter${cls ? ` ${cls}` : ""}`;
+  el.textContent = text;
+  if (autoHideMs > 0 && R) {
+    const mine = R;
+    R.meterTimer = setTimeout(() => { if (R === mine && el) el.hidden = true; }, autoHideMs);
+  }
+}
+
+function spawnBubble(xRatio = 0.35) {
+  const box = document.getElementById("breath-bubbles");
+  if (!box || lessMotion()) return;
+  const b = document.createElement("i");
+  const size = 8 + Math.round(Math.random() * 10);
+  b.style.left = `${Math.max(12, Math.min(86, xRatio * 100 + (Math.random() - 0.5) * 8)).toFixed(1)}%`;
+  b.style.width = `${size}px`; b.style.height = `${size}px`;
+  box.appendChild(b);
+  setTimeout(() => b.remove(), 1100);
+}
+
+/* Scarf (Agility mode): crisp stone water-ripple when landing a quick note cleanly */
+function spawnRipple(xRatio, yRatio) {
+  const box = document.getElementById("stone-ripples");
+  if (!box || lessMotion()) return;
+  const el = document.createElement("i");
+  el.style.left = `${Math.max(10, Math.min(92, xRatio * 100)).toFixed(1)}%`;
+  el.style.top = `${Math.max(12, Math.min(88, yRatio * 100)).toFixed(1)}%`;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 520);
+}
+
+/* Top (Breath mode): one giant shimmering yuzu-bath bubble that grows steadily while holding pitch */
+function updateBigBubble(xRatio, yRatio, breathSec, active) {
+  const el = document.getElementById("big-bubble");
+  if (!el) return;
+  if (!active || breathSec < 0.15) {
+    if (!el.classList.contains("pop")) el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  el.classList.remove("pop");
+  const scale = Math.min(1.85, 0.45 + breathSec * 0.48);
+  el.style.left = `${Math.max(14, Math.min(86, xRatio * 100)).toFixed(1)}%`;
+  el.style.top = `${Math.max(16, Math.min(82, yRatio * 100 - 11)).toFixed(1)}%`;
+  el.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+}
+
+function popBigBubble() {
+  const el = document.getElementById("big-bubble");
+  if (!el || el.hidden) return;
+  el.classList.add("pop");
+  setTimeout(() => { if (el) { el.hidden = true; el.classList.remove("pop"); } }, 360);
 }
 
 /* ---------- the combo ----------
@@ -699,6 +900,7 @@ function onNoteEnd(i, r) {
   const n = R.plan.notes[i], v = r.verdict, last = i === R.plan.notes.length - 1;
   const before = app.combo || 0;
   app.combo = nextCombo(before, v);
+  R.maxCombo = Math.max(R.maxCombo || 0, app.combo);
   setFace(NOTE_FACE[v], 99); // the face stays until the next note says otherwise
   setLevel(v);
   showCombo(app.combo);
@@ -706,11 +908,40 @@ function onNoteEnd(i, r) {
   R.moodUntil = R.T.t + 0.75;
   R.marks.push({ t: (n.s + n.e) / 2, midi: n.midi, type: v === "good" ? "ok" : v === "off" ? "?" : "~" });
   noteCue(v, n.midi, last ? 1 : 0.6); // quieter while more notes are still to be sung
+  /* Finale melody: bloom a gentle piano harmony triad whenever a note lands cleanly */
+  if (R.isFinale && R.chords && v === "good" && R.plan.harmony?.[i]) {
+    R.nodes.push(pianoChord(R.plan.harmony[i].midis, clock() + 0.02, 0.85));
+  }
+  /* Deadpan capybara comedy reactions in gaze + bottom stage + zone celebrations */
+  if (v === "good") {
+    buzz(app.combo >= 8 ? "medium" : "light");
+    if (app.combo >= 8) { paintPeek("score10", `🏆 10`); reactJudge("score10"); }
+    else if (app.combo >= 3) { paintPeek("pleased", `🔥 ×${app.combo}`); reactJudge("nod"); }
+    else { paintPeek("pleased", "✓"); }
+    if (R.ctx.zone === "scarf") spawnRipple((R.headX || PLAY_X) / W, yOf(n.midi) / H);
+    if (R.ctx.zone === "top") popBigBubble();
+    /* Hat (Range mode): celebrate breaking personal cleanest high/low note on the spot */
+    if (R.ctx.zone === "bottom") {
+      const m = Math.round(n.midi), vr = app.S.voice;
+      if (vr && vr.bestHigh != null && m > vr.bestHigh) showZoneMeter(`🚩 New high: ${noteName(m)}!`, "gold", 2200);
+      else if (vr && vr.bestLow != null && m < vr.bestLow) showZoneMeter(`🚩 New low: ${noteName(m)}!`, "gold", 2200);
+    }
+  } else if (v === "mid") {
+    paintPeek("hmm", "~");
+  } else {
+    paintPeek(r.heard < 0.2 ? "ear-flick" : "brow", "🤨");
+    reactJudge("wobble");
+  }
   /* in tune but let go before half way (take.js, GREEN_SHARE) */
   const word = v === "off" && r.heard < 0.2 ? "Didn’t hear it" : r.short ? "Hold it longer" : NOTE_WORD[v];
   R.flash = { text: `${NOTE_GLYPH[v]} ${word}`, level: v, until: R.T.t + 0.8 };
   const nb = document.getElementById(`nb-${i}`);
-  if (nb) nb.classList.add(v);
+  if (nb) {
+    nb.classList.remove("locking");
+    nb.classList.add(v);
+    const fill = document.getElementById(`nbf-${i}`);
+    if (fill && v === "good") fill.setAttribute("width", nb.dataset.w || "0");
+  }
   /* the trial (Dev tools): a puff from the block's end, where the head is */
   if (nb && R.fx && ((v !== "off" && R.dfx.note) || (v === "off" && R.dfx.miss))) {
     const r = nb.getBoundingClientRect(), x = r.right - Math.min(14, r.width / 3), y = r.top + r.height * 0.35;
@@ -906,7 +1137,11 @@ function draw(v, dt = 1 / 60) {
   const shape = mode === "snap"
     ? { ...laneInside({ frames: voiced, notes: P.notes, off: lag + T.delay, xOf, yOf, half: BLOCK_H / 2 }), threads: [], slim: false, headJoins: false }
     : laneShape({ frames: voiced, notes: P.notes, lat: (measured ?? lag) + T.delay, now: T.t, mode, holds: "snap", xOf, yOf });
-  if (T.phase === "demo" || T.phase === "count") { R.headY = guideY(T.phase === "demo" ? T.t : 0); R.headV = 0; }
+  if (T.phase === "demo" || T.phase === "count") {
+    R.headY = guideY(T.phase === "demo" ? T.t : 0); R.headV = 0;
+    const tetherEl = document.getElementById("lane-tether");
+    if (tetherEl && tetherEl.innerHTML) tetherEl.innerHTML = "";
+  }
   else {
     const hv = steadyVoice(v, T.t, P.notes, latOf(T));
     /* a voice off the chart by an octave is shown on the note of the same name. No words say how high or low a
@@ -917,6 +1152,61 @@ function draw(v, dt = 1 / 60) {
     const want = hv != null ? yOf(seen.midi) : guideY(tp);
     const semitone = Math.abs(yOf(61) - yOf(60));
     springHead(want, hv == null ? 0.08 : Math.abs(want - R.headY) > semitone ? LAND : FOLLOW, dt);
+    /* Live instant pitch lock-in inside the active note block (removes the waiting blind-spot before GREEN_SHARE) */
+    const ai = sungIndex(T);
+    const activeNote = ai >= 0 ? P.notes[ai] : null;
+    const locked = !!(activeNote && hv != null && Math.abs((seen.midi ?? hv) - activeNote.midi) <= 1.0);
+    if (activeNote) {
+      const nb = document.getElementById(`nb-${ai}`);
+      const fill = document.getElementById(`nbf-${ai}`);
+      if (nb && fill && !nb.classList.contains("good") && !nb.classList.contains("mid") && !nb.classList.contains("off")) {
+        nb.classList.toggle("locking", locked);
+        if (locked) {
+          const span = Math.max(0.08, activeNote.e - activeNote.s);
+          const prog = Math.max(0.08, Math.min(1, (tp - activeNote.s) / span));
+          R.liveLock[ai] = Math.max(R.liveLock[ai] || 0, prog);
+          const fullW = Number(nb.dataset.w) || 0;
+          fill.setAttribute("width", (fullW * R.liveLock[ai]).toFixed(1));
+        }
+      }
+    }
+    /* Wordless elastic yarn pitch tether between cat head and active target note */
+    const tetherEl = document.getElementById("lane-tether");
+    if (tetherEl) {
+      if (activeNote && hv != null) {
+        const ty = yOf(activeNote.midi), dy = Math.abs(R.headY - ty);
+        if (locked || dy <= 6) {
+          tetherEl.innerHTML = `<circle cx="${hx.toFixed(1)}" cy="${ty.toFixed(1)}" r="15" fill="none" stroke="#58b878" stroke-width="2.5" opacity=".7"/>`;
+        } else {
+          tetherEl.innerHTML = `<line x1="${hx.toFixed(1)}" y1="${R.headY.toFixed(1)}" x2="${hx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="#c98e4b" stroke-width="2.2" stroke-dasharray="4 3" stroke-linecap="round" opacity=".82"/><circle cx="${hx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5" fill="#fffdf6" stroke="#c98e4b" stroke-width="2"/>`;
+        }
+      } else {
+        tetherEl.innerHTML = "";
+      }
+    }
+    /* Top (Breath mode): live steady breath seconds + floating hot-spring bubbles + giant growing bubble */
+    if (R.ctx.zone === "top") {
+      if (locked) {
+        R.breathGap = 0;
+        R.breathRun += dt;
+        if (R.breathRun > R.maxBreathRun) R.maxBreathRun = R.breathRun;
+        R.bubbleT -= dt;
+        if (R.bubbleT <= 0) { spawnBubble(hx / W); R.bubbleT = 0.26; }
+        updateBigBubble(hx / W, R.headY / H, R.breathRun, true);
+        const best = app.S.voice?.bestBreath || 0;
+        if (R.breathRun >= 0.4) {
+          const beatBest = best > 0 && R.breathRun > best;
+          showZoneMeter(beatBest ? `🏆 ${R.breathRun.toFixed(1)}s NEW BEST!` : `💨 ${R.breathRun.toFixed(1)}s steady`, beatBest ? "gold" : "ok");
+        }
+      } else {
+        R.breathGap = (R.breathGap || 0) + dt;
+        if (R.breathGap > 0.18) {
+          R.breathRun = 0;
+          updateBigBubble(0, 0, 0, false);
+          if (R.breathGap > 0.6) showZoneMeter("");
+        }
+      }
+    }
   }
   markGrid(T.phase === "sing" && v ? R.seenMidi ?? v.midi : v ? v.midi : null);
   /* join the newest end of the line to the head, which eases after the voice */
@@ -982,13 +1272,21 @@ function resultLine(grade, mood) {
   return c.off === 1 ? "One note got away. It still counts." : `${c.off} notes got away. They still count.`;
 }
 
+function milestoneChips(ms, S) {
+  const chips = [];
+  if (ms.gold) chips.push(`<span class="ms-chip gold">✨ Gold stitch</span>`);
+  if (ms.smoothed) chips.push(`<span class="ms-chip smooth">🧶 Fold smoothed!</span>`);
+  if (ms.newBreath && S.voice?.bestBreath >= 1) chips.push(`<span class="ms-chip">🏆 Breath: ${S.voice.bestBreath.toFixed(1)}s</span>`);
+  if (ms.newHigh && S.voice?.bestHigh != null) chips.push(`<span class="ms-chip">🚩 New high: ${noteName(S.voice.bestHigh)}</span>`);
+  if (ms.newLow && S.voice?.bestLow != null) chips.push(`<span class="ms-chip">🚩 New low: ${noteName(S.voice.bestLow)}</span>`);
+  if (ms.newCombo && S.voice?.bestCombo >= 5) chips.push(`<span class="ms-chip">🔥 Best run: ${S.voice.bestCombo}</span>`);
+  return chips.length ? `<div class="ms-row">${chips.join("")}</div>` : "";
+}
+
 function finish(grade) {
   const heardBy = micInfo();
-  setBoost(1);
-  closeMic(); // the singing is over: the result sounds play at full volume
-  holdAudio(false); markAudioStale(); endDrill();
   try { keepTake({ raw: R.raw, plan: R.plan, grade, latency: latOf(R.T), extra: { headDelay: R.T.delay, voice: app.S.dev.voice, mic: heardBy, retake: !!R.retake, sound: audioState(), soundDelay: R.micDelay ?? audioDelay(), ...(R.plan.reps.length > 1 ? { rounds: R.plan.reps.map((r) => [r.i0, r.n, r.shift]) } : {}) } }); } catch { /* debugging aid only */ }
-  const { ctx, retake, plan } = R;
+  const { ctx, retake, plan, isFinale, onboardWarmup, maxCombo, maxBreathRun } = R;
   /* did the held notes hold still? read beside the grade, which it does not touch (drill/steady.js) */
   let steady = "";
   try { steady = steadyLine(steadiness(R.T.frames, plan, latOf(R.T))); } catch { /* the result does without it */ }
@@ -1000,12 +1298,46 @@ function finish(grade) {
   hideTip();
   const props = app.props;
   const before = retake ? St.stepsOf(S, ctx.place, ctx.time, ctx.zone)[ctx.step - 1] : null;
-  const out = retake ? St.retakeStep(S, ctx, grade, real) : St.recordTake(S, ctx, grade, real);
+  const out = isFinale
+    ? { counted: !!grade.counted, finale: true }
+    : retake ? St.retakeStep(S, ctx, grade, real) : St.recordTake(S, ctx, grade, real);
+  const smoothed = !!(retake && before?.tuft && !grade.tuft && out.counted);
+  const ms = out.counted
+    ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
+    : {};
   app.save();
+  /* Remember this shape for smart 1-note cue when Flow Mode chains into the same shape again */
+  if (out.counted && !isFinale && plan?.drill) {
+    const dk = drillKey(plan.drill);
+    if (dk) recentShapes.add(dk);
+  }
+  /* Live-knit feedback: repaint the Judge below wearing the newly added stitch with a warm glow! */
+  if (out.counted && !isFinale) {
+    R.wearing = ["scarf", "top", "bottom"].map((z) => {
+      const spec = St.garmentSpec(S, ctx.place, ctx.time, z);
+      return z === ctx.zone ? { ...spec, glow: ctx.step } : spec;
+    });
+    R.face = takeFace(smoothed ? "good" : takeMood(grade), learnedAll, !retake && out.learned);
+    R.judgeBack = ""; // force full judge+garment redraw so the new stitch visibly appears on the capybara!
+    paintJudge();
+    const jw = document.getElementById("judge-wrap");
+    if (jw) { jw.classList.remove("stitch-glow"); void jw.offsetWidth; jw.classList.add("stitch-glow"); }
+    const sp = document.getElementById("stitch-pop");
+    if (sp) { sp.textContent = ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+  }
   const outcome = retake ? props.outcome : out;
-  const name = garmentName(ctx.time, ctx.zone);
+  const name = isFinale ? `${placeById(ctx.place).name} Melody` : garmentName(ctx.time, ctx.zone);
   R = null;
+
+  const releaseMic = () => {
+    keepMicNext = false;
+    setBoost(1);
+    closeMic();
+    holdAudio(false); markAudioStale(); endDrill();
+  };
+
   if (!out.counted) {
+    releaseMic();
     /* nothing heard: it doesn't count and nothing is lost; the second time in a row, offer the microphone test */
     app.silentRuns = (app.silentRuns || 0) + 1;
     const el = sheet(`<h3>It didn’t hear that.</h3>
@@ -1020,26 +1352,128 @@ function finish(grade) {
   }
   app.silentRuns = 0;
   const mood = takeMood(grade);
-  let line = resultLine(grade, mood);
-  if (retake && before?.tuft && !grade.tuft) line = `The fold is smoothed out. ${line}`;
-  if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.8); }
-  else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.7);
-  /* LATER (decision 5, 2026-11-12: add nothing, test first). Option 甲 would make this moment the best beat in
-     the game: the fold smooths out, the cat purrs, the judge's ear twitches. the designer wants to come back to it after
-     the ten-day test. See docs/later.md. */
-  const g = St.garmentSpec(S, ctx.place, ctx.time, ctx.zone);
-  /* the legend only for the first three results; the key buttons when half the notes or more got away
-     (game-flow board, decision C: they move the same Lower / Higher as Settings) */
-  const legend = S.takes.filter((t) => t.counted).length <= 3;
-  /* the designer, 2026-11-24 (Vocalista review, "一口氣唱下去"): the main button sings the next step of the same garment
-     without going Home. Not when the garment or the time of day has just been finished (Home shows it going on),
-     and not for a step sung again from the Wardrobe. */
+
+  /* 🎵 Celebratory Finale Melody Result */
+  if (isFinale) {
+    releaseMic();
+    chime([523, 659, 784, 1046]);
+    placeSfx(ctx.place, ctx.time, "hit", 0.9);
+    const el = sheet(`
+      <div class="rhead">${faceIconSvg("score10", { size: 58 })}<div><p class="eyebrow">Closing melody · ${esc(placeById(ctx.place).name)}</p><h3>${esc(plan.finaleMeta?.title || "Melody")} sung!</h3></div></div>
+      <p class="muted">${esc(plan.finaleMeta?.note || "A warm tune to close this knit.")}</p>
+      <div class="note-dots"><span>${grade.notes.map((r) => `<i class="nd ${r.verdict}">${NOTE_GLYPH[r.verdict]}</i>`).join("")}</span></div>
+      ${milestoneChips(ms, S)}
+      <div class="row"><button class="btn" data-a="again">Sing melody again</button><button class="btn primary" data-a="home">Home</button></div>`, { dismissable: false });
+    setTimeout(() => goodBurst(el), 360);
+    el.querySelector("[data-a=again]").onclick = () => { closeSheet(true); show("take", { ctx, carded: true }); };
+    el.querySelector("[data-a=home]").onclick = () => { closeSheet(true); show("home"); };
+    return;
+  }
+
   const nt = !outcome?.garmentDone && !outcome?.timeDone && ctx.back !== "wardrobe" ? St.nextTake(S, ctx.place) : null;
   const onward = nt && nt.time === ctx.time && nt.zone === ctx.zone && nt.step > ctx.step ? nt : null;
   const keyfix = grade.counts.off * 2 >= grade.notes.length;
+
+  /* 🌸 FTUE Beat 6 -> Beat 7: after the player's very first guided drill, bring them straight back to Home
+     so they see the bare-furred cat visibly grow around the judge and learn to dress it in yarn! */
+  if (S.ftue === "sing" && !retake) {
+    releaseMic();
+    St.setFtue(S, "dress");
+    app.save();
+    buzz("success");
+    chime([523, 659, 784]);
+    const el = sheet(`
+      <div class="rhead">${faceIconSvg(mood === "good" ? "pleased" : "ear-flick", { size: 58 })}<div><p class="eyebrow">First row sung · 1 / ${STEPS}</p><h3>You made it grow!</h3></div></div>
+      <p class="muted">Your voice just added the first stitch around the judge. Let’s head back to the hot spring to see what happened.</p>
+      ${milestoneChips(ms, S)}
+      <button class="btn primary big" data-a="see">See the judge at Home →</button>`, { dismissable: false });
+    setTimeout(() => goodBurst(el), 340);
+    el.querySelector("[data-a=see]").onclick = () => { closeSheet(true); accept(ctx, outcome); };
+    return;
+  }
+
+  /* ⚡ Fast-start Onboarding Warmup Result: celebrated immediately, offers optional range tune */
+  if (onboardWarmup) {
+    releaseMic();
+    chime([523, 659, 784]);
+    const el = sheet(`
+      <div class="rhead">${faceIconSvg(mood === "good" ? "pleased" : "ear-flick", { size: 58 })}<div><p class="eyebrow">First step done · 1 / ${STEPS}</p><h3>Nice first hum!</h3></div></div>
+      <p class="muted">You just knitted the first stitch on the judge’s scarf. Want to measure your exact voice range so every drill sits right where you’re comfortable?</p>
+      ${milestoneChips(ms, S)}
+      <div class="row onward">
+        <button class="btn" data-a="range">Measure range</button>
+        <button class="btn primary" data-a="next">${onward ? `Keep singing · Step ${onward.step}` : "Home"}</button>
+      </div>`, { dismissable: false });
+    setTimeout(() => goodBurst(el), 360);
+    el.querySelector("[data-a=range]").onclick = () => { closeSheet(true); show("range", { from: "warmup" }); };
+    el.querySelector("[data-a=next]").onclick = () => { closeSheet(true); if (onward) show("take", { ctx: onward }); else show("home"); };
+    return;
+  }
+
+  /* ⚡ Flow Mode Ribbon (Steps 1–3): keeps mic warm and auto-advances; Step 4 stops at a friendly Warm-up Checkpoint before 3-set climbs! */
+  const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step <= 3 && !keyfix;
+  if (flowEligible) {
+    keepMicNext = true;
+    if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
+    else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
+    const rib = document.getElementById("flow-ribbon");
+    if (rib) {
+      const countsTxt = `${grade.counts.good}/${grade.notes.length} on the note`;
+      const goNext = () => {
+        clearTimeout(flowTimer); flowTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        keepMicNext = true;
+        show("take", { ctx: { ...onward, ...(ctx.back ? { back: ctx.back } : {}) }, keepMic: true });
+      };
+      rib.innerHTML = `
+        <div class="flow-top">
+          ${faceIconSvg(takeFace(mood, learnedAll, out.learned), { size: 42 })}
+          <div class="flow-copy">
+            <b>${ms.gold ? "✨ Gold stitch!" : `Step ${ctx.step} knitted`} · ${countsTxt}</b>
+            <span>Next up: Step ${onward.step} of ${STEPS}</span>
+          </div>
+          <div class="flow-acts">
+            <button class="btn small" data-fa="again" aria-label="Sing again">↻</button>
+            <button class="btn small primary" data-fa="next">Next ▶</button>
+            <button class="btn small ghost" data-fa="stop">Stop</button>
+          </div>
+        </div>
+        <div class="flow-bar"><i></i></div>`;
+      rib.hidden = false;
+      rib.querySelector("[data-fa=next]").onclick = goNext;
+      rib.querySelector("[data-fa=again]").onclick = () => {
+        clearTimeout(flowTimer); flowTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        keepMicNext = true;
+        show("take", { ctx, retake: true, outcome, keepMic: true });
+      };
+      rib.querySelector("[data-fa=stop]").onclick = () => {
+        clearTimeout(flowTimer); flowTimer = 0;
+  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        releaseMic();
+        accept(ctx, outcome);
+      };
+      flowTimer = setTimeout(goNext, 2400);
+      return;
+    }
+  }
+
+  /* Full Result Sheet (Steps 5–12, retakes, garment completion, keyfix, or Flow Mode off) */
+  releaseMic();
+  let line = resultLine(grade, mood);
+  if (smoothed) line = `🧶 Fold smoothed out! The cat purrs.`;
+  else if (!retake && ctx.step === 4 && onward) line = `Warm-up done! Ready for 3-set climbs?`;
+  if (smoothed) { buzz("success"); chime([523, 659, 784, 1046]); placeSfx(ctx.place, ctx.time, "hit", 0.9); }
+  else if (mood === "good") { buzz("success"); chime(); placeSfx(ctx.place, ctx.time, "hit", 0.8); }
+  else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.7);
+
+  const g = St.garmentSpec(S, ctx.place, ctx.time, ctx.zone);
+  const legend = S.takes.filter((t) => t.counted).length <= 3;
+  const placeName = placeById(ctx.place).name;
   const el = sheet(`
-    <div class="rhead">${faceIconSvg(takeFace(mood, learnedAll, !retake && out.learned), { size: 56 })}<div><p class="eyebrow">${retake ? "Sung again" : "Done"} · ${esc(name)} ${ctx.step} / ${STEPS}</p><h3>${esc(line)}</h3></div></div>
-    <div class="seg">${segmentSvg({ shape: grade.shape, folds: grade.folds, look: g.look, yarn: g.yarn, kind: g.kind, animal: g.animal })}</div>
+    <div class="rhead">${faceIconSvg(takeFace(smoothed ? "good" : mood, learnedAll, !retake && out.learned), { size: 56 })}<div><p class="eyebrow">${retake ? "Sung again" : "Done"} · ${esc(name)} ${ctx.step} / ${STEPS}</p><h3>${esc(line)}</h3></div></div>
+    ${milestoneChips(ms, S)}
+    <div class="seg${smoothed ? " seg-smoothed" : ""}${ms.gold ? " seg-gold" : ""}">${segmentSvg({ shape: grade.shape, folds: grade.folds, look: g.look, yarn: g.yarn, kind: g.kind, animal: g.animal })}</div>
     <div class="note-dots${plan.reps.length > 1 ? " rounds" : ""}" role="img" aria-label="${grade.counts.good} on the note, ${grade.counts.mid} close, ${grade.counts.off} off the note">${plan.reps.map((rep) => `<span>${grade.notes.slice(rep.i0, rep.i0 + rep.n).map((r) => `<i class="nd ${r.verdict}">${NOTE_GLYPH[r.verdict]}</i>`).join("")}</span>`).join("")}</div>
     ${legend ? `<p class="note-key"><i class="nd good">✓</i> on the note <i class="nd mid">~</i> close <i class="nd off">?</i> off the note</p>` : ""}
     ${steady ? `<p class="steady-line">${esc(steady)}</p>` : ""}
@@ -1047,14 +1481,19 @@ function finish(grade) {
     ${onward
       ? `<div class="row onward"><button class="btn again" data-a="retake" aria-label="Sing this step again" title="Sing this step again">↻</button><button class="btn primary" data-a="next">Next step · ${onward.step} of ${STEPS}</button></div>
     <button class="linkish stop-here" data-a="ok">Stop here</button>`
+      : outcome?.garmentDone
+      ? `<div class="row"><button class="btn" data-a="finale">🎵 ${esc(placeName)} melody</button><button class="btn primary" data-a="ok">Keep it</button></div>`
       : `<div class="row"><button class="btn" data-a="retake">Sing this step again</button><button class="btn primary" data-a="ok">Keep it</button></div>`}
     ${keyfix ? `<p class="keyfix" id="keyfix">Felt out of reach? <button data-a="lower" ${S.settings.nudge <= -5 ? "disabled" : ""}>Lower the key</button> · <button data-a="higher" ${S.settings.nudge >= 5 ? "disabled" : ""}>Raise the key</button></p>` : ""}`, { dismissable: false });
   el.querySelector("[data-a=ok]").onclick = () => { closeSheet(true); accept(ctx, outcome); };
   /* once the result has risen (it covers the judge on the singing screen), the paper comes from the judge on it */
-  if (mood === "good") setTimeout(() => goodBurst(el), 380);
+  if (mood === "good" || smoothed) setTimeout(() => goodBurst(el), 380);
   const on = el.querySelector("[data-a=next]");
   if (on) on.onclick = () => { closeSheet(true); show("take", { ctx: { ...onward, ...(ctx.back ? { back: ctx.back } : {}) } }); };
-  el.querySelector("[data-a=retake]").onclick = () => { closeSheet(true); show("take", { ctx, retake: true, outcome }); };
+  const ret = el.querySelector("[data-a=retake]");
+  if (ret) ret.onclick = () => { closeSheet(true); show("take", { ctx, retake: true, outcome }); };
+  const fin = el.querySelector("[data-a=finale]");
+  if (fin) fin.onclick = () => { closeSheet(true); show("take", { ctx: { place: ctx.place, time: ctx.time, zone: ctx.zone, step: STEPS, finale: true, seed: `${ctx.place}.${ctx.time}.${ctx.zone}` }, carded: true }); };
   const key = (d) => {
     S.settings.nudge = Math.max(-5, Math.min(5, S.settings.nudge + d));
     app.save();

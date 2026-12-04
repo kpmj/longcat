@@ -532,3 +532,30 @@ export function yarnName(y) {
 export function garmentName(timeId, zoneId) {
   return (ZONES.find((z) => z.id === zoneId) || ZONES[0]).name;
 }
+
+/* Closing melody phrases sung as a joyful encore when a garment is finished (or from a finished garment's sheet).
+   Each place has its own short, singable 7-note motif that fits comfortably inside a singer's range. */
+export const FINALE_MELODIES = {
+  onsen: {
+    id: "finale-onsen",
+    title: "Yuzu Bath Hum",
+    note: "A warm hot-spring melody to finish your knit.",
+    rel: [4, -5, -3, 0, 2, 4, 0],
+    dur: 0.78,
+  },
+  jungle: {
+    id: "finale-jungle",
+    title: "Sunlit Canopy Call",
+    note: "A bright bird-song cadence from the branches.",
+    rel: [0, 4, 7, 9, 7, 4, 0],
+    dur: 0.72,
+  },
+  station: {
+    id: "finale-station",
+    title: "Platform Departure Chime",
+    note: "A gentle station melody as the train pulls out.",
+    rel: [7, 4, 2, 0, 2, 4, 7, 0],
+    dur: 0.74,
+  },
+};
+export const finaleMelody = (placeId) => FINALE_MELODIES[placeId] || FINALE_MELODIES.onsen;

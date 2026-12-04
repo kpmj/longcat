@@ -39,7 +39,9 @@ export function freshSave(real = new Date()) {
     created: dateKey(real),
     here: "onsen",
     onboarded: false,
-    settings: { range: null, nudge: 0, sound: true, music: true, letterNotify: false },
+    ftue: "pick",                    // guided story tutorial on Home: "pick" -> "sing" -> "dress" -> "done"
+    settings: { range: null, nudge: 0, sound: true, music: true, letterNotify: false, flowMode: true },
+    voice: { bestBreath: 0, bestLow: null, bestHigh: null, bestCombo: 0, goldSteps: 0, smoothed: 0, finales: 0, firstShapes: {}, latestShapes: {} },
     faces: 0,
     journal: [],
     takes: [],
@@ -84,6 +86,8 @@ export function migrate(o, real = new Date()) {
   o = livingroomToStation(o);
   const S = { ...base, ...o };
   S.settings = { ...base.settings, ...(o.settings || {}) };
+  S.voice = cleanVoice(o.voice);
+  S.ftue = FTUE_STEPS.includes(o.ftue) ? o.ftue : (S.onboarded ? "done" : "pick");
   /* 2026-11-14: cat kinds are cast per month (content.js kindFor), no longer a setting; an old choice is dropped */
   delete S.settings.kinds;
   S.dev = { ...base.dev, ...(o.dev || {}) };
@@ -292,7 +296,8 @@ function logTake(S, ctx, grade, retake, real) {
 /* folds = where along the take each off note sat (0 to 1); tuft = "this step has a fold", also what older saves have */
 const stepRecord = (grade, S, real) => {
   const folds = Array.isArray(grade.folds) ? grade.folds.slice(0, 12) : grade.tuft ? [0.5] : [];
-  return { shape: grade.shape || null, tuft: folds.length > 0, folds, voiced: grade.voicedRatio ?? null, at: todayKey(S, real) };
+  const gold = !!(grade.counts && grade.counts.off === 0 && grade.counts.mid === 0 && grade.counts.good > 0);
+  return { shape: grade.shape || null, tuft: folds.length > 0, folds, gold, voiced: grade.voicedRatio ?? null, at: todayKey(S, real) };
 };
 
 /* Every completed take that heard a voice grows the garment one step, whatever the grade. */
@@ -415,10 +420,11 @@ export function garmentSpec(S, place, time, zone, extra = {}) {
   const shapes = Array.from({ length: STEPS }, (_, i) => (i < n ? steps[i]?.shape || null : null));
   const tufts = Array.from({ length: STEPS }, (_, i) => (i < n ? !!steps[i]?.tuft : false));
   const folds = Array.from({ length: STEPS }, (_, i) => (i < n && Array.isArray(steps[i]?.folds) ? steps[i].folds : null));
+  const golds = Array.from({ length: STEPS }, (_, i) => (i < n ? !!steps[i]?.gold : false));
   const singer = singerAt(S, place, time, zone), yarn = yarnOf(S, place, time, zone), who = singerLook(place, time, zone, singer);
   /* `fur` is the knit weight of the sleeve. With no sleeve it would be the cat's fur, which stays short all day */
   if (!yarn) who.look = { ...who.look, fur: "short" };
-  return { zone, ...who, singer, yarn, steps: n, shapes, tufts, folds, wrap: wrapOf(S, place, time, zone), ...extra };
+  return { zone, ...who, singer, yarn, steps: n, shapes, tufts, folds, golds, wrap: wrapOf(S, place, time, zone), ...extra };
 }
 
 /* ---------- a wrap laid by hand (the designer, 2026-11-15) ----------
@@ -482,20 +488,29 @@ export const yarnAt = (place, key) => { const src = yarnParts(key); return src ?
 export function collectedYarns(S, place) {
   return TIME_IDS.flatMap((t) => ZONE_IDS.filter((z) => garmentDone(S, place, t, z)).map((z) => ({ key: gkey(t, z), time: t, zone: z, yarn: yarnFor(place, t, z) })));
 }
-/* which yarn a garment is in, as a key: its own unless it borrowed one that is (still) collected */
+export const FTUE_STEPS = ["pick", "sing", "dress", "done"];
+export function setFtue(S, step) {
+  if (FTUE_STEPS.includes(step)) S.ftue = step;
+  return S.ftue;
+}
+
+/* which yarn a garment is in, as a key: every new garment starts bare (NO_YARN) until the player dresses it
+   in its own yarn or a collected yarn. */
 export function yarnKeyOf(S, place, time, zone) {
-  const own = gkey(time, zone), k = peek(S, place).yarns?.[own], src = k && k !== own ? yarnParts(k) : null;
-  if (k === NO_YARN) return NO_YARN;
-  return src && garmentDone(S, place, src.time, src.zone) ? k : own;
+  const own = gkey(time, zone), k = peek(S, place).yarns?.[own];
+  if (!k || k === NO_YARN) return NO_YARN;
+  if (k === own) return own;
+  const src = yarnParts(k);
+  return src && garmentDone(S, place, src.time, src.zone) ? k : NO_YARN;
 }
 export const yarnOf = (S, place, time, zone) => yarnAt(place, yarnKeyOf(S, place, time, zone));
-/* put a collected yarn on a garment (key = null or its own key: back to its own; NO_YARN: none at all). False when
-   it is not collected */
+/* put a yarn on a garment (NO_YARN: bare fur; null or its own key: its own yarn; collected key: borrowed yarn).
+   False when a borrowed yarn is not collected yet. */
 export function setYarn(S, place, time, zone, key) {
   const own = gkey(time, zone), m = monthOf(S, place);
   if (!m.yarns || typeof m.yarns !== "object") m.yarns = {};
-  if (!key || key === own) { delete m.yarns[own]; return true; }
-  if (key === NO_YARN) { m.yarns[own] = NO_YARN; return true; }
+  if (key === NO_YARN) { delete m.yarns[own]; return true; }
+  if (!key || key === own) { m.yarns[own] = own; return true; }
   if (!collectedYarns(S, place).some((c) => c.key === key)) return false;
   m.yarns[own] = key;
   return true;
@@ -657,6 +672,89 @@ export function devResetPlace(S, place = S.here) {
   const c = drawerCounts(S);
   S.marks = { ...(S.marks || {}), album: Math.min(S.marks?.album || 0, c.album), wardrobe: Math.min(S.marks?.wardrobe || 0, c.wardrobe) };
   return true;
+}
+
+/* ---------- personal voice records ("My voice" growth card) ----------
+   Non-shaming milestones that only ever move forward: widest cleanly landed notes, longest steady breath hold,
+   highest in-a-row combo, gold-stitched steps, smoothed folds, and Day 1 vs Today shape snapshots per drill shape. */
+function cleanShapeMap(m) {
+  const out = {};
+  if (!m || typeof m !== "object") return out;
+  for (const [k, v] of Object.entries(m)) {
+    if (typeof k !== "string" || !v || typeof v !== "object" || !Array.isArray(v.shape)) continue;
+    out[k] = {
+      name: typeof v.name === "string" ? v.name.slice(0, 40) : k,
+      date: typeof v.date === "string" ? v.date : "",
+      shape: v.shape.slice(0, 12).map((x) => (x == null || !Number.isFinite(x) ? null : Math.max(-1, Math.min(1, x)))),
+    };
+  }
+  return out;
+}
+function cleanVoice(o) {
+  const base = { bestBreath: 0, bestLow: null, bestHigh: null, bestCombo: 0, goldSteps: 0, smoothed: 0, finales: 0, firstShapes: {}, latestShapes: {} };
+  if (!o || typeof o !== "object") return base;
+  return {
+    bestBreath: Math.max(0, Number.isFinite(Number(o.bestBreath)) ? Math.round(Number(o.bestBreath) * 100) / 100 : 0),
+    bestLow: o.bestLow != null && Number.isFinite(Number(o.bestLow)) ? Math.round(Number(o.bestLow)) : null,
+    bestHigh: o.bestHigh != null && Number.isFinite(Number(o.bestHigh)) ? Math.round(Number(o.bestHigh)) : null,
+    bestCombo: Math.max(0, Math.floor(Number(o.bestCombo) || 0)),
+    goldSteps: Math.max(0, Math.floor(Number(o.goldSteps) || 0)),
+    smoothed: Math.max(0, Math.floor(Number(o.smoothed) || 0)),
+    finales: Math.max(0, Math.floor(Number(o.finales) || 0)),
+    firstShapes: cleanShapeMap(o.firstShapes),
+    latestShapes: cleanShapeMap(o.latestShapes),
+  };
+}
+
+export function recordVoiceMetrics(S, { plan, grade, combo = 0, steadySec = 0, smoothed = false, finale = false, real = new Date() } = {}) {
+  S.voice = cleanVoice(S.voice);
+  const v = S.voice;
+  const milestones = { newHigh: false, newLow: false, newBreath: false, newCombo: false, gold: false, smoothed: false };
+  if (!grade || !grade.counted) return milestones;
+
+  const isGold = !!(grade.counts && grade.counts.off === 0 && grade.counts.mid === 0 && grade.counts.good > 0);
+  if (isGold) { v.goldSteps++; milestones.gold = true; }
+  if (smoothed) { v.smoothed++; milestones.smoothed = true; }
+  if (finale) v.finales++;
+
+  if (combo > v.bestCombo) { v.bestCombo = combo; milestones.newCombo = true; }
+  const bSec = Math.round(Math.max(0, Number(steadySec) || 0) * 10) / 10;
+  if (bSec > v.bestBreath) { v.bestBreath = bSec; milestones.newBreath = true; }
+
+  /* Widest notes actually landed cleanly ("good") in this take */
+  if (plan && Array.isArray(plan.notes) && Array.isArray(grade.notes)) {
+    for (let i = 0; i < plan.notes.length; i++) {
+      if (grade.notes[i]?.verdict !== "good") continue;
+      const m = Math.round(plan.notes[i].midi);
+      if (v.bestLow === null || m < v.bestLow) { v.bestLow = m; milestones.newLow = true; }
+      if (v.bestHigh === null || m > v.bestHigh) { v.bestHigh = m; milestones.newHigh = true; }
+    }
+  }
+
+  /* Save first & latest shape per drill key for Day 1 vs Today visual comparison */
+  const dk = plan?.drill ? drillKey(plan.drill) : null;
+  if (dk && Array.isArray(grade.shape) && grade.shape.some((x) => x !== null)) {
+    const snap = { name: plan.drill.name || dk, date: todayKey(S, real), shape: grade.shape.slice(0, 12) };
+    if (!v.firstShapes[dk]) v.firstShapes[dk] = snap;
+    else v.latestShapes[dk] = snap;
+  }
+  return milestones;
+}
+
+export function voiceSummary(S) {
+  const v = cleanVoice(S.voice);
+  const totalTakes = Array.isArray(S.takes) ? S.takes.filter((t) => t.counted).length : 0;
+  const days = Array.isArray(S.journal) ? S.journal.length : 0;
+  /* Pick the best Day 1 vs Today pair (preferring one that actually has both first and latest) */
+  let compare = null;
+  for (const [k, latest] of Object.entries(v.latestShapes)) {
+    if (v.firstShapes[k]) { compare = { key: k, first: v.firstShapes[k], latest }; break; }
+  }
+  if (!compare) {
+    const firstKey = Object.keys(v.firstShapes)[0];
+    if (firstKey) compare = { key: firstKey, first: v.firstShapes[firstKey], latest: null };
+  }
+  return { ...v, totalTakes, days, compare };
 }
 
 export { TIMES, PLACES };

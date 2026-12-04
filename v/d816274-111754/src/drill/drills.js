@@ -2,7 +2,7 @@
    Key (decision 1, 2026-11-12): the player sings their lowest and highest note once; every drill's root is
    placed inside that range. Each garment has a ladder of drills for each time of day (content.js LADDERS); the
    step says how many sets a take has (STEP_RULE below). */
-import { drillAt, sylFor, MOUTH } from "../content.js";
+import { drillAt, sylFor, MOUTH, finaleMelody } from "../content.js";
 
 export const DEFAULT_RANGE = { low: 48, high: 67 }; // C3–G4: used until the range finder has run
 const EDGE = 2; // keep this many semitones away from the edges the singer reached
@@ -129,10 +129,10 @@ export function rootFor(range, span, { centred = false, nudge = 0 } = {}) {
    again, half a beat each: on the beat the chord of the round just sung (with its fifth underneath, as in the
    recording), on its half the chord of the round to come, which rings on under Go; Go on the next beat; the round
    on the beat after. In the recording each chord has a beat of its own; here they share one, at the designer's word. */
-export const CHORD_SPLIT = 0.5; // of a beat: where in the cue's beat the second chord comes
+export const CHORD_SPLIT = 1; // beats: one full beat per chord so every cue lands squarely on the metronome beat
 export const REST_BEATS = 3; // the rest is this long at least; it fills the bar (see planTake)
 export const BAR = 4; // beats: a round and its rest are whole bars
-export const CUE_BEATS = 2; // the cue's own beat and one to think: the round starts this many beats after the cue
+export const CUE_BEATS = 3; // home chord at -3 beats, next starting chord/note at -2 beats, Go at -1 beat
 const CUE_LONG = 0.8; // the sung cue lasts most of a beat, and this long at the most
 const CHORD_LOW = 55, CHORD_HIGH = 66; // round one's chord has its root between G3 and F♯4, where a phone's speaker carries it
 /* How many octaves the chords of a take sit above (or below) what is sung: decided once, from round one, so the
@@ -235,14 +235,13 @@ export function planTake({ step, time = "golden", zone = "", range, nudge = 0, s
     const before = reps[k - 1];
     const chord = chordOf(root + shift + lift, rel);
     reps.push({ i0, n: rel.length, shift, s: first, e: notes[notes.length - 1].e, dir: !before ? "" : shift > before.shift ? "up" : shift < before.shift ? "down" : "same", chord: chord.next });
-    /* the rest before this round: two beats before it the chord of the round just sung and, half a beat later,
-       this round's; Go on the beat between (`go`). `midi` and `sung` are this round's first note, on the cue's
-       beat, for a take that sings the cue instead of the chords */
+    /* the rest before this round: three beats before it the chord of the round just sung (one full beat), two beats
+       before it this round's starting chord/note squarely on the beat, and Go on the beat before it (`go`). */
     if (before) {
       const at = first - CUE_BEATS * beat, next = at + CHORD_SPLIT * beat;
       cues.push(
-        { t: at, dur: CHORD_SPLIT * beat * 0.95, midis: chordOf(root + before.shift + lift, rel).home, rep: k, home: true, midi: notes[i0].midi, sung: Math.min(CUE_LONG, beat * 0.9) },
-        { t: next, dur: (first - next) * 0.95, midis: chord.next, rep: k, go: first - beat },
+        { t: at, dur: CHORD_SPLIT * beat * 0.95, midis: chordOf(root + before.shift + lift, rel).home, rep: k, home: true },
+        { t: next, dur: (first - next) * 0.95, midis: chord.next, rep: k, go: first - beat, midi: notes[i0].midi, sung: Math.min(CUE_LONG, beat * 0.9) },
       );
     }
   });
@@ -252,4 +251,24 @@ export function planTake({ step, time = "golden", zone = "", range, nudge = 0, s
   const way = reps.length < 2 ? "once" : dirs.has("same") ? "same" : dirs.size > 1 ? "wave" : [...dirs][0];
   return { step, drill, time, root, notes, total, beat, perNote, restBeats, countBeats: COUNT_BEATS, syl, mouth: MOUTH[syl] || "ah",
     reps, cues, accents, way, by: climb.by, demoCount: rel.length, demoTotal: reps[0].e };
+}
+
+/* Plan the celebratory closing melody for a place (1 round, comfortable mid-range, diatonic harmony chords). */
+export function planFinale({ place = "onsen", time = "morning", zone = "scarf", range, nudge = 0 } = {}) {
+  const m = finaleMelody(place);
+  const drill = { id: m.id, name: m.title, shape: "finale", rel: m.rel, dur: m.dur };
+  const plan = planTake({ step: 1, time, zone, range, nudge, drill, rounds: 1 });
+  const lift = chordLift(plan.root);
+  const tonic = plan.root + lift;
+  /* Diatonic triads in the melody's key (I, IV, V, vi) so the piano harmony always sounds warm and in-key */
+  const harmony = plan.notes.map((n, i) => {
+    const deg = (((n.midi - plan.root) % 12) + 12) % 12;
+    let midis = [tonic, tonic + 4, tonic + 7]; // I
+    if (i === plan.notes.length - 1 || deg === 0 || deg === 4) midis = [tonic, tonic + 4, tonic + 7]; // I
+    else if (deg === 2 || deg === 7 || deg === 11) midis = [tonic - 5, tonic - 1, tonic + 2]; // V (smooth voice-leading)
+    else if (deg === 5) midis = [tonic - 7, tonic - 3, tonic]; // IV
+    else if (deg === 9) midis = [tonic - 3, tonic, tonic + 4]; // vi
+    return { i, midis };
+  });
+  return { ...plan, finale: true, finaleMeta: m, harmony };
 }
