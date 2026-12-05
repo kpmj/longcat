@@ -122,18 +122,19 @@ export function makePlace(spec) {
     const view = full(time, animate, true) + (fx.back ? inset(0, 0, 400, 500, "0 0 400 500", fx.back) : "");
     /* spec.frontThings: things that stand in front of the seat and the judge's feet (the hot spring's bucket on the
        rim and its monkey in the water, 2026-11-28), drawn with the band */
-    return { back: view, seat: spec.seat(c, q, time, false), front: spec.band({ fill: floor, mark: own ? tint(spec.floor[1], time) : V.d[1], k: V.line, paper: V.paper }, bandY, q, time, on) + (fx.front ? `<g data-tap="fire">${fx.front}</g>` : "") + (spec.frontThings ? spec.frontThings(V, q, time, on) : ""),
-      things: thingsOf(time, animate),
-      /* spec.tall: a place whose scenery is one tall picture gives it whole for Home ({ box, inner }), which then
-         fills the phone with it and lays the things, the seat and the judge over it (ui/home-art.js) */
-      tall: spec.tall ? spec.tall(V, q, time, on) : null,
-      /* spec.motion: what an effects layer over the picture moves (art/fx.js; the jungle's, 2026-11-28). Home draws
-         it when the picture is animated; everywhere else the picture moves only by its own CSS */
-      motion: animate && spec.motion ? spec.motion(time) : null,
-      /* spec.frontOnTall: Home draws the band in front of the judge over a tall picture as well (the hot spring's pool
-         with its floating yuzu, 2026-11-28), and carries its colour (spec.down(time), else the floor) to the bottom */
-      frontOnTall: !!spec.frontOnTall,
-      frame: paperEdge(10, IND[0]) + titleG(time, spec.name), title: titleG(time, spec.name), up: V.sky[0], down: { fill: floor, line: V.line, water: !!spec.water, ...(spec.down ? spec.down(time) : {}) }, wall: V.sky[0], ink: KEY, judge: spec.judge || null };
+      const topSky = (spec.up && spec.up[time]) || V.sky[0];
+      return { back: view, seat: spec.seat(c, q, time, false), front: spec.band({ fill: floor, mark: own ? tint(spec.floor[1], time) : V.d[1], k: V.line, paper: V.paper }, bandY, q, time, on) + (fx.front ? `<g data-tap="fire">${fx.front}</g>` : "") + (spec.frontThings ? spec.frontThings(V, q, time, on) : ""),
+        things: thingsOf(time, animate),
+        /* spec.tall: a place whose scenery is one tall picture gives it whole for Home ({ box, inner }), which then
+           fills the phone with it and lays the things, the seat and the judge over it (ui/home-art.js) */
+        tall: spec.tall ? spec.tall(V, q, time, on) : null,
+        /* spec.motion: what an effects layer over the picture moves (art/fx.js; the jungle's, 2026-11-28). Home draws
+           it when the picture is animated; everywhere else the picture moves only by its own CSS */
+        motion: animate && spec.motion ? spec.motion(time) : null,
+        /* spec.frontOnTall: Home draws the band in front of the judge over a tall picture as well (the hot spring's pool
+           with its floating yuzu, 2026-11-28), and carries its colour (spec.down(time), else the floor) to the bottom */
+        frontOnTall: !!spec.frontOnTall,
+        frame: paperEdge(10, IND[0]) + titleG(time, spec.name), title: titleG(time, spec.name), up: topSky, down: { fill: floor, line: V.line, water: !!spec.water, ...(spec.down ? spec.down(time) : {}) }, wall: topSky, ink: KEY, judge: spec.judge || null };
   }
   const stamp = () => inset(0, 0, 44, 52, spec.stampCrop || "50 30 300 355", full("morning"));
   return { scene, landscape, stamp, name: spec.name };

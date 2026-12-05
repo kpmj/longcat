@@ -165,8 +165,8 @@ function parts(V, q, time, on, o) {
 const TALL = [400, 711];
 /* the stones of the rim the judge sits on: x y rx ry */
 const RIM = [[14, 452, 30, 20], [384, 456, 30, 18], [62, 462, 34, 16], [338, 464, 34, 15]];
-/* the pool in front of the judge: its water and the deeper colour under it */
-const poolOf = time => { const water = time === "night" ? "#2c4f6e" : time === "golden" ? "#55809a" : "#5d8ba3"; return { water, dk: mix(water, "#000000", .2) }; };
+/* the pool in front of the judge: soft mineral-spring tones harmonized with the painted pool and soaking monkey */
+const poolOf = time => { const water = time === "night" ? "#3c6788" : time === "golden" ? "#8aa7ae" : "#8fb2c2"; return { water, dk: water }; };
 /* without a picture: a plain drawing of the place (the board's Claude version is its own tall drawing) */
 function plainView(V, q, time) {
   const d = V.d;
@@ -183,7 +183,8 @@ export function hotspringPlace(o = {}) {
   const onPicture = (V, q, time, on) => { const m = parts(V, q, time, on, opts).filter(p => p.picture).map(p => p.svg).join(""); return m && lift ? `<g transform="translate(0 ${-lift})">${m}</g>` : m; };
   return makePlace({
     name: "湯之里", grounds: { morning: "#e3c98a", golden: "#dc8d5b", night: "#39404d" }, crop: "0 60 330 330", stampCrop: "0 60 300 355", bandY: 474,
-    tones: { a: "#cfc7b6", b: "#aca391", l: "#7fa06a" }, floor: ["#5d8ba3", "#eef1e6"], ownColours: true,
+    tones: { a: "#cfc7b6", b: "#aca391", l: "#7fa06a" }, floor: ["#8fb2c2", "#eef1e6"], ownColours: true,
+    ...(opts.back ? { up: { morning: "#8fa9c7", golden: "#e2955f", night: "#102843" } } : {}),
     judge: { item: opts.item },
     /* (the tall picture is drawn into the print from its top at the same scale, so what stands on it in its units
        stands there in the print too) */
@@ -201,11 +202,11 @@ export function hotspringPlace(o = {}) {
       + thingLight("onsen", time, RIM.map(([x, y, rx, ry]) => ({ poly: ellPoly(x, y, rx, ry) })), .6),
     /* the pool in front: water, ripples, two yuzu that dunk when pressed, wisps of steam */
     band: (c, y0, q, time, on) => {
-      const { water, dk } = poolOf(time), wave = time === "night" ? "#9db7cf" : "#eef1e6";
+      const { water } = poolOf(time), wave = time === "night" ? "#9db7cf" : "#eef1e6";
       const w = `M0 ${y0 - 1}q25 -8 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0`;
       const yuzu = (x, y, r) => `<g transform="translate(${x} ${y})"${live(on) ? ` data-tap="dunk"` : ""}><g${on("lc-dunk")}><g${on("lc-bob", `animation-delay:${-(x % 7) / 2}s`)}><circle r="${r}" fill="${YUZU}" stroke="${INK}" stroke-width="1.4"/><path d="M1 ${-r}q${r * .8} ${-r * .8} ${r * 1.5} ${-r * .2}q${-r * .8} ${r * .6} ${-r * 1.5} ${r * .2}z" fill="#5d8a63" stroke="${INK}" stroke-width="1.1"/></g></g></g>`;
       const steam = (x, y, s) => `<g${on("lc-steam")} transform="translate(${x} ${y}) scale(${s})"><path d="M0 0c-10 -10 8 -17 0 -27c-8 -9 7 -15 1 -24M12 -3c-7 -8 6 -13 0 -21" fill="none" stroke="#eef1e6" stroke-width="${(3.4 / s).toFixed(2)}" stroke-linecap="round" opacity="${time === "night" ? .4 : .85}"/></g>`;
-      return `<path d="${w}V500H0Z" fill="${water}"/><rect y="488" width="400" height="12" fill="${dk}"/><path d="${w}" fill="none" stroke="${INK}" stroke-width="1.6"/>`
+      return `<path d="${w}V500H0Z" fill="${water}"/><path d="${w}" fill="none" stroke="${INK}" stroke-width="1.6"/>`
         + `<g${on("lc-float", "--lc-x:10px;--lc-y:0px;animation-duration:5s")}><path d="M8 484q12.5 -6 25 0t25 0t25 0M150 488q12.5 -6 25 0t25 0t25 0M270 483q12.5 -6 25 0t25 0t25 0t25 0" fill="none" stroke="${wave}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></g>`
         + yuzu(96, 487, 8) + yuzu(306, 490, 7) + steam(60, 470, .8) + steam(352, 466, .8);
     },
