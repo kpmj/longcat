@@ -22,6 +22,7 @@ import { tip } from "./tips.js";
 import { revealItem, cheerItem, prizeTap, itemLine } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
 import { openVoiceCard } from "./voice-card.js";
+import { warmTakeAudio } from "./take-screen.js";
 
 /* Main page cat order from left to right: Hat (bottom), Scarf (scarf), Body/Top (top) */
 const HOME_ZONES = ["bottom", "scarf", "top"].map((id) => ZONES.find((z) => z.id === id)).filter(Boolean);
@@ -35,7 +36,8 @@ function garmentCells(S, place, time) {
   return HOME_ZONES.map((z) => {
     const n = St.progress(S, place, time, z.id), active = !away && az === z.id, done = n >= STEPS;
     const spot = (ftue === "pick" && z.id === "bottom") || (ftue === "dress" && active);
-    const locked = ftue && z.id !== "bottom";
+    /* Only lock to the Hat cat before the very first drill is finished; once step 1 is sung, all cats are free to pick! */
+    const locked = (ftue === "pick" || ftue === "sing") && z.id !== "bottom";
     const ticks = Array.from({ length: STEPS }, (_, i) => `<i${i < n ? ' class="on"' : ""}></i>`).join("");
     return `<button class="home-cell${active ? " on" : ""}${done ? " done" : ""}${spot ? " ftue-spot" : ""}${locked ? " ftue-locked" : ""}" data-zone="${z.id}"${locked ? ' aria-disabled="true"' : ""} aria-label="${esc(garmentName(time, z.id))}, ${done ? "done" : `${n} of ${STEPS}`}${active ? ", the one being sung" : ""}">${catIconSvg(St.garmentSpec(S, place, time, z.id), z.id, time)}<span class="home-ticks" aria-hidden="true">${ticks}</span><small aria-hidden="true">${done ? "✓" : n}</small></button>`;
   }).join("");
@@ -91,15 +93,15 @@ function onResize() { clearTimeout(resizeT); resizeT = setTimeout(() => paintArt
 function leaveHome() { stopMusic(); window.removeEventListener("resize", onResize); clearTimeout(resizeT); }
 
 /* a card says which cat it is about: that cat hops once as its sheet opens.
-   During FTUE "pick", only the Hat cat ("bottom") is highlighted and selectable; during "sing" and "dress"
-   the player finishes that first Hat tutorial loop before unlocking the other two cats. */
+   During FTUE "pick" and "sing" (before finishing the first drill), only the Hat cat ("bottom") is selectable;
+   once the first drill is done ("dress" onward), all three cats can be freely switched! */
 function wireCells(root) {
   $$(".home-cell", root).forEach((b) => (b.onclick = () => {
     const S = app.S, z = b.dataset.zone;
     const ftue = !visiting(S, S.here) && S.ftue && S.ftue !== "done" ? S.ftue : null;
-    if (ftue && z !== "bottom") {
+    if ((ftue === "pick" || ftue === "sing") && z !== "bottom") {
       hopCat($("#home-scene", root), "bottom");
-      toast(ftue === "pick" ? "Start with the Hat cat on the left!" : ftue === "sing" ? "Tap Sing below to try the Hat cat first!" : "Tap the glowing Hat cat to dress it first!");
+      toast(ftue === "pick" ? "Start with the Hat cat on the left!" : "Tap Sing below to try the Hat cat first!");
       return;
     }
     hopCat($("#home-scene", root), z);
@@ -198,6 +200,14 @@ export function renderHome(root) {
   setFxFiles(S.dev.tapSounds !== "page");
   if (S.settings.sound !== false) prepareTaps(); // a cat, the capybara and its yuzu are at every place
   if (musicOn(S)) startMusic(shown, afterTake ? { delay: 0.6, fade: 2.6 } : { fade: 1.2 }); else stopMusic();
+  /* Preload the next take's demo voice & drill sounds in the background while the player is on Home */
+  if (!away && time) {
+    setTimeout(() => {
+      if (app.screen !== "home") return;
+      if (nt) warmTakeAudio(nt);
+      else warmTakeAudio(HOME_ZONES.map((z) => ({ place, time, zone: z.id, step: Math.min(STEPS, St.progress(S, place, time, z.id) + 1), seed: `${place}.${time}.${z.id}` })));
+    }, 150);
+  }
   /* one tap on the note turns the music off or on (the designer, 2026-11-14); the same setting as the one in Settings */
   const mb = $("[data-act=music]", root);
   if (mb) mb.onclick = () => {
@@ -364,10 +374,10 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
   on("wardrobe", () => { closeSheet(true); if (app.screen !== "wardrobe") show("wardrobe", { tab: "dress" }); });
   /* in the Wardrobe the choices are in the page itself: it puts this one in the picture and shows them */
   on("cat", () => { closeSheet(true); if (app.screen === "wardrobe") app.screens.wardrobe.openPiece(zone, time); else openDress(zone, time); });
-  on("sing", () => { closeSheet(true); show("take", { ctx: St.nextTake(S, place) }); });
+  on("sing", () => { if (S.ftue === "dress") { St.setFtue(S, "done"); app.save(); } closeSheet(true); show("take", { ctx: St.nextTake(S, place) }); });
   on("finale", () => { closeSheet(true); show("take", { ctx: { place, time, zone, step: STEPS, finale: true, seed: `${place}.${time}.${zone}` }, carded: true }); });
-  on("other", () => { closeSheet(true); openPicker({ except: zone }); });
-  on("wear", () => { St.chooseZone(S, place, zone); app.save(); closeSheet(true); show("home", { noAutoPick: true, picked: zone }); });
+  on("other", () => { if (S.ftue === "dress") { St.setFtue(S, "done"); app.save(); } closeSheet(true); openPicker({ except: zone }); });
+  on("wear", () => { if (S.ftue === "dress") St.setFtue(S, "done"); St.chooseZone(S, place, zone); app.save(); closeSheet(true); show("home", { noAutoPick: true, picked: zone }); });
   el.querySelectorAll("[data-step]").forEach((b) => (b.onclick = () => { closeSheet(true); askRedo(place, time, zone, Number(b.dataset.step)); }));
 }
 

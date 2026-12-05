@@ -30,6 +30,30 @@ if (app.S.dev.panel) {
 }
 show(app.S.onboarded ? "home" : "onboard");
 
+/* When running as a published web / Safari Home-Screen app (/v/<ver>/src/main.js), check own-origin version.txt
+   so newly deployed builds load right away instead of waiting on Safari's HTML cache. */
+const verMatch = String(import.meta.url || "").match(/\/v\/([^/]+)\/src\/main\.js/);
+if (verMatch) {
+  const curVer = verMatch[1];
+  const verUrl = new URL("../../version.txt", import.meta.url).href;
+  const checkLatest = () => {
+    if (app.screen === "take") return;
+    fetch(`${verUrl}?t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((txt) => {
+        const latest = txt.trim();
+        if (latest && latest !== curVer) {
+          const u = new URL(location.href);
+          u.searchParams.set("v", latest);
+          location.replace(u.href);
+        }
+      })
+      .catch(() => {});
+  };
+  checkLatest();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkLatest(); });
+}
+
 /* Test hook for the browser pane, where animation frames are throttled. */
 window.LC = {
   get S() { return app.S; },

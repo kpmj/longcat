@@ -9,6 +9,7 @@ import { audioContext, chime, now } from "../audio/synth.js";
 import { closeMic } from "../audio/mic.js";
 import { noteName } from "../audio/pitch.js";
 import { ZONES, placeById } from "../content.js";
+import { warmTakeAudio } from "./take-screen.js";
 
 function welcome(root) {
   const S = app.S;
@@ -156,6 +157,7 @@ function rangeRender(root, { from = "onboard" } = {}) {
     S.onboarded = true;
     St.setFtue(S, "pick");
     app.save();
+    warmTakeAudio({ place: "onsen", time: "morning", zone: "bottom", step: 1, seed: "onsen.morning.bottom" });
     show("home");
   };
   $("[data-a=skip]", root).onclick = () => { stopRange(); from === "onboard" ? finishToHome() : show("settings"); };
@@ -224,6 +226,8 @@ function nextPhase() {
   S.settings.range = range;
   S.settings.nudge = 0;
   app.save();
+  /* Warm the first guided drill's demo voice right while the player views their range result! */
+  warmTakeAudio({ place: "onsen", time: "morning", zone: "bottom", step: 1, seed: "onsen.morning.bottom" });
   const from = RF.from;
   stopRange();
   RF = { phase: "done" };

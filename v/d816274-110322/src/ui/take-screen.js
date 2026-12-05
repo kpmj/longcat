@@ -6,7 +6,7 @@
    Notes that land in a row build a combo; the judge gets happier and the sky around it fills up (stars, music,
    a rainbow, confetti). An off note ends the run quietly; nothing is lost. */
 import { app, show, sheet, closeSheet, esc, $, readVoice, prepareVoice, touchVoice } from "./app.js";
-import { openMic, closeMic, micReady, micMode, micInfo } from "../audio/mic.js";
+import { openMic, closeMic, micReady, micGranted, micMode, micInfo } from "../audio/mic.js";
 import * as St from "../state.js";
 import { treatLine } from "./cats.js";
 import { planTake, planFinale, HEAD_DELAY } from "../drill/drills.js";
@@ -418,31 +418,60 @@ async function previewDrill(el, P) {
   }, (lead + P.demoTotal + 0.15) * 1000));
 }
 
+/* Pre-fetch and decode demo voice, piano chords and drill percussion in the background while the player is on
+   Home, finishing Range Finder, or viewing a result card, so tapping Sing starts the demo with zero network wait! */
+export function warmTakeAudio(ctxs) {
+  const S = app.S;
+  if (!S || S.settings?.sound === false) return;
+  const list = (Array.isArray(ctxs) ? ctxs : [ctxs]).filter(Boolean);
+  if (!list.length || !audioContext()) return;
+  for (const ctx of list) {
+    try {
+      const plan = ctx.finale
+        ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
+        : planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+      const demoMidis = plan.notes.slice(0, plan.demoCount).map((n) => n.midi);
+      const cueMidis = plan.cues.map((c) => c.midi).filter((m) => m != null);
+      prepareDemo(S.dev.demoVoice, plan.syl, [...demoMidis, ...cueMidis]).catch(() => {});
+      const chordMidis = ctx.finale && plan.harmony ? plan.harmony.flatMap((h) => h.midis) : plan.cues.flatMap((c) => c.midis);
+      if (chordMidis.length) preparePiano(chordMidis).catch(() => {});
+      if (S.dev.drillSounds !== "page") prepareDrill(plan.notes.map((n) => n.midi)).catch(() => {});
+    } catch { /* ignore */ }
+  }
+}
+
 /* LATER (decision 5, fix 4 of the list): the judge humming along under the singer is not built; the
    take stays "hear it once, then sing with only the metronome". See docs/later.md. */
 async function start() {
-  /* The microphone is opened here, before the demo, and closed when the take ends (see MIC_BOOST above for why).
-     Until 2026-11-24 it was opened at the count, so that the demo played at full volume; the price was the phone
-     changing its sound, and the beat stopping, between the demo and the singing. */
+  /* Kick off all audio asset fetches (first-round demo voice, piano chords, drill percussion) immediately in
+     parallel so network work overlaps with fading out Home's music and waking the audio session! */
+  audioContext();
+  const demoMidis = R.plan.notes.slice(0, R.plan.demoCount).map((n) => n.midi);
+  const cueMidis = R.plan.cues.map((c) => c.midi).filter((m) => m != null);
+  const demoP = prepareDemo(app.S.dev.demoVoice, R.plan.syl, demoMidis);
+  if (cueMidis.length) prepareDemo(app.S.dev.demoVoice, R.plan.syl, cueMidis).catch(() => {});
+  const between = app.S.dev.between || "chords";
+  const chordMidis = R.isFinale && R.plan.harmony
+    ? R.plan.harmony.flatMap((h) => h.midis)
+    : R.plan.cues.flatMap((c) => c.midis);
+  const pianoP = (R.isFinale || between !== "sung") && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
+  setDrillFiles(app.S.dev.drillSounds !== "page");
+  const drillP = prepareDrill(R.plan.notes.map((n) => n.midi));
+
+  /* The microphone is opened here, before the demo, and closed when the take ends (see MIC_BOOST above for why). */
   const mic = app.S.dev.voice === "mic";
   const warmMic = !!(R.keepMic && keepMicNext && mic && micReady() && audioRunning());
   keepMicNext = false;
-  /* Home's music is fading out (ambient.js, about a third of a second). Nothing of the take may start over it:
-     opening or closing the microphone makes a phone drop to call volume, and the music is not in the log of
-     sounds the game made itself. */
   if (!warmMic) await musicQuiet();
   if (!R) return;
-  /* one left open by the range finder or the microphone test is wired to a sound context that may be gone;
-     keep it open across chained Flow-run / Next-step takes so the phone doesn't stall switching audio mode! */
   if (mic && micReady() && !warmMic) closeMic();
   const listen = async () => {
-    /* if the browser's question is slow to come, say what the game is waiting for */
-    const wait = setTimeout(() => R && !R.started && hint("Allow the microphone", "The demo starts right after"), 1200);
+    const alreadyGranted = micGranted();
     const ok = await prepareVoice();
-    clearTimeout(wait);
     if (!R) return false;
     if (!ok) { micProblem(); return false; }
-    await audioSettled(); // opening the microphone switches the phone's sound: wait until it runs again
+    /* When reusing an already-granted mic stream, audio settles almost immediately; avoid the 1.2s cold wait */
+    await audioSettled(alreadyGranted ? 0.04 : 0.1, alreadyGranted ? 320 : 1200);
     return !!R;
   };
   if (mic && !warmMic && !(await listen())) return;
@@ -454,24 +483,13 @@ async function start() {
   /* that tap may have made a new sound context: the microphone has to be wired to it */
   if (mic && !warmMic && audioContext() !== before) { closeMic(); if (!(await listen())) return; }
   if (mic) { holdAudio(true); setBoost(MIC_BOOST[micMode()] || 1); hint(LISTEN(), ""); }
-  /* the recorded voice: fetch this take's notes before anything is sung (the cues between rounds are first notes
-     of rounds, so they are among them); if they do not all arrive, the whole take uses the synthesised voice */
-  const fetching = setTimeout(() => R && !R.started && hint(LISTEN(), "getting the voice…"), 700);
-  R.demoKind = await prepareDemo(app.S.dev.demoVoice, R.plan.syl, R.plan.notes.map((n) => n.midi));
+  const fetching = setTimeout(() => R && !R.started && hint(LISTEN(), "loading voice…"), 500);
+  const [demoKind, chords, drillFilesLoaded] = await Promise.all([demoP, pianoP, drillP]);
   if (!R) return;
-  /* the piano notes of the chords between rounds (or finale harmony): all of them or none */
-  const between = app.S.dev.between || "chords";
-  const chordMidis = R.isFinale && R.plan.harmony
-    ? R.plan.harmony.flatMap((h) => h.midis)
-    : R.plan.cues.flatMap((c) => c.midis);
-  R.chords = (R.isFinale || between !== "sung") && chordMidis.length > 0 && (await preparePiano(chordMidis));
-  if (!R) return;
+  R.demoKind = demoKind;
+  R.chords = chords;
   R.sungCue = !R.isFinale && (between !== "chords" || !R.chords);
-  /* the beat, the count, the ends of notes and the combo chimes as files (synth.js, prepareDrill): all of them or
-     the page's, never some of each; Dev tools can keep the page's */
-  setDrillFiles(app.S.dev.drillSounds !== "page");
-  R.drillFiles = await prepareDrill(R.plan.notes.map((n) => n.midi));
-  if (!R) return;
+  R.drillFiles = drillFilesLoaded;
   clearTimeout(fetching);
   hint(LISTEN(), "");
   await sayOnce();
@@ -1306,10 +1324,12 @@ function finish(grade) {
     ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
     : {};
   app.save();
-  /* Remember this shape for smart 1-note cue when Flow Mode chains into the same shape again */
+  /* Remember this shape for smart 1-note cue when Flow Mode chains into the same shape again, and warm the next step's audio! */
   if (out.counted && !isFinale && plan?.drill) {
     const dk = drillKey(plan.drill);
     if (dk) recentShapes.add(dk);
+    const upcoming = St.nextTake(S, ctx.place);
+    if (upcoming) setTimeout(() => warmTakeAudio(upcoming), 40);
   }
   /* Live-knit feedback: repaint the Judge below wearing the newly added stitch with a warm glow! */
   if (out.counted && !isFinale) {

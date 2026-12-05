@@ -131,10 +131,12 @@ function singButton() {
   const S = app.S, place = S.here;
   if (!currentTime(S, place)) return { big: "Mix", small: "a postcard", label: "Mix a postcard", go: () => show("wardrobe", { tab: "dress" }) };
   if (S.ftue === "pick") return { big: "Pick", small: "the Hat cat", label: "Tap the Hat cat on the left first", go: () => { if (app.screen !== "home") show("home", { noAutoPick: true }); else { hopCat($("#home-scene"), "bottom"); toast("Tap the glowing Hat cat box on the left!"); } } };
-  if (S.ftue === "dress") return { big: "Dress", small: "your cat", label: "Dress your Hat cat first", go: () => { if (app.screen !== "home") show("home", { noAutoPick: true }); else app.screens.home.openGarment(activeZone(S, place) || "bottom", shownTime(S, place)); } };
   const nt = nextTake(S, place);
   if (!nt) return { big: "Pick", small: "a garment", label: "Pick a garment", go: () => (app.screen === "home" ? app.screens.home.openPicker() : show("home")) };
-  return { big: "Sing", small: `step ${nt.step}`, label: `Sing step ${nt.step}, ${nt.drill.name}`, go: () => (beatPending(S, place) ? show("home") : show("take", { ctx: nextTake(S, place) })) };
+  return { big: "Sing", small: `step ${nt.step}`, label: `Sing step ${nt.step}, ${nt.drill.name}`, go: () => {
+    if (S.ftue === "dress") { S.ftue = "done"; app.save(); }
+    return beatPending(S, place) ? show("home") : show("take", { ctx: nextTake(S, place) });
+  } };
 }
 function renderDock() {
   const d = $("#dock");
