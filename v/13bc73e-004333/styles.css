@@ -1047,7 +1047,7 @@ body { background: var(--sky, var(--soft)); }
 @keyframes ag-hop { 0% { transform: translate(-50%, -40%) scale(.7); opacity: 1; } 55% { transform: translate(calc(-50% + 12px), calc(-50% - 28px)) scale(1.25); opacity: .95; } 100% { transform: translate(calc(-50% + 22px), calc(-50% - 14px)) scale(.6); opacity: 0; } }
 
 /* Connected legato bridge (Sustain/Top) vs dotted bouncy hop-arc (Agility/Scarf) & cat head trajectory */
-.nb-slur { fill: none; stroke: #76a686; stroke-width: 14; stroke-linecap: round; opacity: .28; pointer-events: none; }
+.nb-slur { fill: none; stroke: #639e77; stroke-width: 14; stroke-linecap: round; opacity: .38; pointer-events: none; }
 .nb-hop { fill: none; stroke: #c49245; stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; opacity: .68; pointer-events: none; }
 .cat-trail { fill: none; stroke: #d4963a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .45; pointer-events: none; }
 

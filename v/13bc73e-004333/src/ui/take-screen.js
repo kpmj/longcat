@@ -147,12 +147,43 @@ function agilityGapAt(plan, tp) {
   return null;
 }
 
+/* Shared S-curve legato slide for Sustain (top) connections: both the SVG ribbon (.nb-slur) and the cat head's
+   portamento glide evaluate this exact curve, so the head slides smoothly up or down along the connecting line. */
+function sustainSlide(plan, i) {
+  const { x, w, y, sameRound } = noteSpan(plan, i, "top");
+  if (!sameRound) return null;
+  const nxt = noteSpan(plan, i + 1, "top");
+  const x1 = x + w, x2 = nxt.x;
+  if (x2 <= x1 + 2) return null;
+  return { x1, y0: y, mx: (x1 + x2) / 2, x2, y1: nxt.y, t0: x1 / R.pxs, t1: plan.notes[i + 1].s };
+}
+const slideY = (s, u) => { const k = u * u * (3 - 2 * u); return s.y0 + (s.y1 - s.y0) * k; };
+function sustainSlideAt(plan, tp) {
+  const N = plan.notes;
+  for (let i = 0; i < N.length - 1; i++) {
+    if (tp < N[i].s) break;
+    if (tp <= N[i + 1].s) {
+      const s = sustainSlide(plan, i);
+      if (s && tp >= s.t0 && tp <= s.t1) {
+        const u = Math.max(0, Math.min(1, (tp - s.t0) / Math.max(0.01, s.t1 - s.t0)));
+        return { slide: s, i, u, y: slideY(s, u) };
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
 /* Where the head is while the phrase is demonstrated (and while the singer is silent): sitting on the current
    note, hopping to the next one just before it arrives so it lands as the note reaches the line. */
 function guideY(t) {
   if (R && R.ctx && R.ctx.zone === "scarf") {
     const gap = agilityGapAt(R.plan, t);
     if (gap) return gap.y;
+  }
+  if (R && R.ctx && R.ctx.zone === "top") {
+    const sl = sustainSlideAt(R.plan, t);
+    if (sl) return sl.y;
   }
   const N = R.plan.notes;
   const k = N.findIndex((n) => t < n.s);
@@ -162,6 +193,7 @@ function guideY(t) {
   const a = (t - (N[k].s - HOP)) / HOP;
   if (a <= 0) return y0;
   const u = a * a * (3 - 2 * a);
+  if (R && R.ctx && R.ctx.zone === "top") return y0 + (y1 - y0) * u;
   return y0 + (y1 - y0) * u - Math.sin(Math.PI * a) * (y0 === y1 ? 6 : 10);
 }
 
@@ -171,10 +203,14 @@ function noteSpan(plan, i, zone = "") {
   const x = n.s * R.pxs;
   let w;
   if (zone === "top") {
-    /* Sustain / Breath: extend note icon length to reflect full sustained hold and seamless connection */
-    w = sameRound
-      ? Math.max(18, (next.s - n.s) * R.pxs - 2)
-      : Math.max(24, (n.e - n.s + 0.22) * R.pxs);
+    /* Sustain / Breath: long sustained bar leaving a visible smooth slide ribbon into the next note */
+    if (sameRound) {
+      const slotPx = (next.s - n.s) * R.pxs;
+      const rampPx = Math.min(26, Math.max(14, slotPx * 0.22));
+      w = Math.max(18, slotPx - rampPx);
+    } else {
+      w = Math.max(24, (n.e - n.s + 0.22) * R.pxs);
+    }
   } else if (zone === "scarf") {
     /* Agility: crisp detached stepping-stone blocks with clear breathing gaps for the dotted hop arc */
     const rawW = (n.e - n.s) * R.pxs - 8;
@@ -192,12 +228,13 @@ function laneNotes(plan, zone = "") {
   const bars = plan.notes.map((n, i) => {
     const { x, w, y, sameRound } = noteSpan(plan, i, zone);
     if (sameRound) {
-      const nxt = noteSpan(plan, i + 1, zone);
-      const x1 = x + w, x2 = nxt.x, mx = (x1 + x2) / 2;
       if (zone === "top") {
-        /* Legato bridge ribbon connecting consecutive sustained notes seamlessly */
-        const cx1 = x1 - 4, cx2 = x2 + 4;
-        links += `<path class="nb-slur" d="M${cx1.toFixed(1)} ${y.toFixed(1)}C${mx.toFixed(1)} ${y.toFixed(1)} ${mx.toFixed(1)} ${nxt.y.toFixed(1)} ${cx2.toFixed(1)} ${nxt.y.toFixed(1)}"/>`;
+        /* Legato bridge ribbon connecting consecutive sustained notes seamlessly along the slide curve */
+        const s = sustainSlide(plan, i);
+        if (s) {
+          const cx1 = s.x1 - 6, cx2 = s.x2 + 6;
+          links += `<path class="nb-slur" d="M${cx1.toFixed(1)} ${s.y0.toFixed(1)}C${s.mx.toFixed(1)} ${s.y0.toFixed(1)} ${s.mx.toFixed(1)} ${s.y1.toFixed(1)} ${cx2.toFixed(1)} ${s.y1.toFixed(1)}"/>`;
+        }
       } else if (zone === "scarf") {
         /* Dotted bouncy hop-arc arching smoothly from stone center-right to next stone center-left */
         const a = agilityArc(plan, i);
@@ -1236,6 +1273,7 @@ function draw(v, dt = 1 / 60) {
     const ai = sungIndex(T);
     const activeNote = ai >= 0 ? P.notes[ai] : null;
     const hop = R.ctx.zone === "scarf" ? agilityGapAt(P, tp) : null;
+    const slide = R.ctx.zone === "top" ? sustainSlideAt(P, tp) : null;
     let displayMidi = null;
     if (hv != null) {
       R.dropT = 0;
@@ -1247,13 +1285,13 @@ function draw(v, dt = 1 / 60) {
       R.smoothMidi = displayMidi;
     } else {
       /* Short dropout hold (< 0.08s) prevents 1-frame unvoiced dips on a note from snapping to guideY;
-         in an agility hop gap, release immediately so the cat jumps cleanly along the dotted arc. */
+         in an agility hop or sustain slide ramp, release immediately so the cat glides cleanly along the path. */
       R.dropT += dt;
-      if (!hop && R.dropT < 0.08 && R.smoothMidi != null) displayMidi = R.smoothMidi;
+      if (!hop && !slide && R.dropT < 0.08 && R.smoothMidi != null) displayMidi = R.smoothMidi;
       else { R.headBuf.length = 0; R.smoothMidi = null; }
     }
     let want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
-    let tau = displayMidi == null ? 0.075 : Math.abs(want - R.headY) > Math.abs(yOf(61) - yOf(60)) ? (R.ctx.zone === "scarf" ? 0.052 : LAND) : FOLLOW;
+    let tau = displayMidi == null ? 0.075 : Math.abs(want - R.headY) > Math.abs(yOf(61) - yOf(60)) ? (R.ctx.zone === "scarf" ? 0.052 : R.ctx.zone === "top" ? 0.056 : LAND) : FOLLOW;
     if (hop) {
       /* Agility hop: glide smoothly along the exact dotted Bezier arc between detached stepping stones */
       if (displayMidi == null) {
@@ -1266,6 +1304,18 @@ function draw(v, dt = 1 / 60) {
         want = want * (1 - wArc) + hop.y * wArc;
       }
       tau = 0.022;
+    } else if (slide) {
+      /* Sustain legato slide: glide smoothly up or down right along the connecting ribbon between notes */
+      if (displayMidi == null) {
+        want = slide.y;
+      } else {
+        const n0 = P.notes[slide.i], n1 = P.notes[slide.i + 1];
+        const loM = Math.min(n0.midi, n1.midi) - 3.5, hiM = Math.max(n0.midi, n1.midi) + 3.5;
+        const nearCorridor = displayMidi >= loM && displayMidi <= hiM;
+        const wSlide = Math.sin(Math.PI * slide.u) * (nearCorridor ? 0.86 : 0.25);
+        want = want * (1 - wSlide) + slide.y * wSlide;
+      }
+      tau = 0.026;
     }
     springHead(want, tau, dt);
     /* Record smooth visible trajectory trail behind the cat head */
