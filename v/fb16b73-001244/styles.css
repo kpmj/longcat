@@ -1017,7 +1017,7 @@ body { background: var(--sky, var(--soft)); }
 .vc-svg { width: 100%; height: 74px; background: #fdf6e8; border-radius: 10px; border: 1px solid var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
-  .judge-peek.pop, .judge-wrap.j-nod .judge-art, .judge-wrap.j-wobble .judge-art, .judge-paddle.pop, .seg-smoothed, .breath-bubbles i, .big-bubble.pop, .stone-ripples i, .stitch-pop.pop, .judge-wrap.stitch-glow::after { animation: none; }
+  .judge-peek.pop, .judge-wrap.j-nod .judge-art, .judge-wrap.j-wobble .judge-art, .judge-paddle.pop, .seg-smoothed, .breath-bubbles i, .big-bubble.pop, .stone-ripples i, .agility-hop, .stitch-pop.pop, .judge-wrap.stitch-glow::after { animation: none; }
 }
 
 /* ---------- Wave 2 Drill Polish: mini staircase, giant breath bubble, stone ripples, sky altitude, thumb Skip & live stitch ---------- */
@@ -1037,11 +1037,19 @@ body { background: var(--sky, var(--soft)); }
 .big-bubble.pop { animation: big-pop .34s ease-out forwards; }
 @keyframes big-pop { 0% { opacity: 1; } 100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; border-width: 1px; } }
 
-/* Scarf (Agility mode) stepping-stone water ripples */
+/* Scarf (Agility mode) stepping-stone water ripples + bouncy hop spark */
 .stone-ripples { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 .stone-ripples i { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #42a35f;
   transform: translate(-50%, -50%) scale(.5); animation: st-rip .5s ease-out forwards; }
 @keyframes st-rip { 0% { transform: translate(-50%, -50%) scale(.5); opacity: .95; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
+.agility-hop { position: absolute; font-size: 16px; line-height: 1; color: #d98e1a; pointer-events: none;
+  text-shadow: 0 1px 4px rgba(235, 178, 41, .55); transform: translate(-50%, -50%); animation: ag-hop .54s cubic-bezier(.22, 1, .36, 1) forwards; }
+@keyframes ag-hop { 0% { transform: translate(-50%, -40%) scale(.7); opacity: 1; } 55% { transform: translate(calc(-50% + 12px), calc(-50% - 28px)) scale(1.25); opacity: .95; } 100% { transform: translate(calc(-50% + 22px), calc(-50% - 14px)) scale(.6); opacity: 0; } }
+
+/* Connected legato bridge (Sustain/Top) vs dotted bouncy hop-arc (Agility/Scarf) & cat head trajectory */
+.nb-slur { fill: none; stroke: #76a686; stroke-width: 14; stroke-linecap: round; opacity: .28; pointer-events: none; }
+.nb-hop { fill: none; stroke: #c49245; stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; opacity: .68; pointer-events: none; }
+.cat-trail { fill: none; stroke: #d4963a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .45; pointer-events: none; }
 
 /* Thumb-reachable Skip demo capsule inside the lane */
 .skip-fab { position: absolute; right: 10px; bottom: 10px; z-index: 6; padding: 8px 14px; border-radius: 999px;

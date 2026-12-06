@@ -13,7 +13,7 @@ const heard = selfLog();
 const logSound = (t0, dur, f0, f1, glide, partials) => noteSound(heard, { t0, t1: t0 + dur, f0, f1, glide, partials });
 export function heardItself(midi, keep) {
   if (!ac || midi == null) return false;
-  const delay = (ac.baseLatency || 0) + (ac.outputLatency || 0) + (isNativeIos() ? 0.06 : 0);
+  const delay = (ac.baseLatency || 0) + (ac.outputLatency || 0) + (isNativeIos() ? 0.085 : 0);
   return fromSelf(heard, midiToHz(midi), ac.currentTime, keep, delay);
 }
 

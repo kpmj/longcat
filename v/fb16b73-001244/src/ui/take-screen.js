@@ -51,15 +51,12 @@ const HOP = 0.16; // the demo head leaves for the next note this long before it 
 /* The head moves like a soft spring: it starts gently and settles without overshooting (time based, so
    phones keep up). Within a note it follows the voice quickly; landing on another note it takes a little
    longer (the designer, 2026-11-14: "it feels a bit rushed ... add a very slight delay when landing on the next note"). */
-const FOLLOW = 0.02; // seconds: following the voice within a note
-const LAND = 0.08; // seconds: moving to another note. 0.045, then 0.065 ("still a little rushed"), then 0.08 ("should
-// probably move a bit slower ... it's very slight though", 2026-11-14). The head now takes about a quarter slower to
-// cross to the next note; within a semitone of it, it follows the voice at FOLLOW again.
+const FOLLOW = 0.075; // seconds: smooth, calm tracking within a steady note without twitching
+const LAND = 0.135; // seconds: graceful visible trajectory when gliding between notes
 let R = null;
 let keepMicNext = false; // keep mic & audio context warm across chained Next-step / Flow-run takes
 let flowTimer = 0;
 let quickCueTimer = 0;
-const recentShapes = new Set(); // shapes already sung in this session: Flow mode gives a 1-note pitch cue instead of replaying full demo
 /* One level for the whole take. the designer, 2026-11-24: first "When player starts singing the sound becomes too quiet so
    players can't hear the notes and the tempo", then, with the beat and the cues booked louder under the
    microphone, "The total volume of the singing part is still too low. Please make it the same as the demo", and
@@ -134,19 +131,52 @@ function guideY(t) {
   return y0 + (y1 - y0) * u - Math.sin(Math.PI * a) * (y0 === y1 ? 6 : 10);
 }
 
+function noteSpan(plan, i, zone = "") {
+  const n = plan.notes[i], next = plan.notes[i + 1];
+  const sameRound = !!(next && next.s - n.e < plan.beat * 1.5);
+  const x = n.s * R.pxs;
+  let w;
+  if (zone === "top") {
+    /* Sustain / Breath: extend note icon length to reflect full sustained hold and seamless connection */
+    w = sameRound
+      ? Math.max(18, (next.s - n.s) * R.pxs - 2)
+      : Math.max(24, (n.e - n.s + 0.22) * R.pxs);
+  } else if (zone === "scarf") {
+    /* Agility: crisp detached stepping-stone blocks with clear breathing gaps between notes */
+    w = Math.max(18, (n.e - n.s) * R.pxs - 8);
+  } else {
+    w = Math.max(14, (n.e - n.s) * R.pxs - 3);
+  }
+  return { x, w, y: yOf(n.midi), sameRound };
+}
+
 function laneNotes(plan, zone = "") {
   const rx = zone === "scarf" ? 10 : BLOCK_H / 2;
+  let links = "";
   const bars = plan.notes.map((n, i) => {
-    const x = n.s * R.pxs, w = Math.max(14, (n.e - n.s) * R.pxs - 3), y = yOf(n.midi);
+    const { x, w, y, sameRound } = noteSpan(plan, i, zone);
+    if (sameRound) {
+      const nxt = noteSpan(plan, i + 1, zone);
+      const x1 = x + w, x2 = nxt.x, mx = (x1 + x2) / 2;
+      if (zone === "top") {
+        /* Legato bridge ribbon connecting consecutive sustained notes seamlessly */
+        const cx1 = x1 - 4, cx2 = x2 + 4;
+        links += `<path class="nb-slur" d="M${cx1.toFixed(1)} ${y.toFixed(1)}C${mx.toFixed(1)} ${y.toFixed(1)} ${mx.toFixed(1)} ${nxt.y.toFixed(1)} ${cx2.toFixed(1)} ${nxt.y.toFixed(1)}"/>`;
+      } else if (zone === "scarf") {
+        /* Dotted bouncy hop-arc arching over the gap between detached agility stones */
+        const topY = Math.min(y, nxt.y) - 22;
+        links += `<path class="nb-hop" d="M${(x1 - 2).toFixed(1)} ${(y - 8).toFixed(1)}Q${mx.toFixed(1)} ${topY.toFixed(1)} ${(x2 + 2).toFixed(1)} ${(nxt.y - 8).toFixed(1)}"/>`;
+      }
+    }
     return `<g class="nb" id="nb-${i}" data-w="${w.toFixed(1)}"><rect class="nb-base" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${BLOCK_H}" rx="${rx}"/><rect class="nb-fill" id="nbf-${i}" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="0" height="${BLOCK_H}" rx="${rx}"/></g>`;
   }).join("");
-  /* (until 2026-11-28 each later round was marked where it began, "↑ 2 / 5"; the rest's own label says it now) */
-  return bars;
+  return links + bars;
 }
-/* the sound written on each note, in a layer of its own above the sung line, so the line never covers it; in the
-   middle of its block (it stood 12 px in from the block's left end until the same day as BLOCK_H, and ran past the
-   end of a quick note's block) */
-const laneLabels = (plan) => plan.notes.map((n, i) => `<text class="nl" id="nl-${i}" x="${(n.s * R.pxs + Math.max(14, (n.e - n.s) * R.pxs - 3) / 2).toFixed(1)}" y="${(yOf(n.midi) + 4.5).toFixed(1)}">${esc(plan.syl)}</text>`).join("");
+/* the sound written on each note, in a layer of its own above the sung line, so the line never covers it */
+const laneLabels = (plan, zone = "") => plan.notes.map((n, i) => {
+  const { x, w, y } = noteSpan(plan, i, zone);
+  return `<text class="nl" id="nl-${i}" x="${(x + w / 2).toFixed(1)}" y="${(y + 4.5).toFixed(1)}">${esc(plan.syl)}</text>`;
+}).join("");
 
 /* ---------- rounds (a climbing drill) ----------
    The round being sung, or the one coming: it changes as the last note of a round ends. */
@@ -254,6 +284,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
     started: false, flash: null, gridOn: null, tier: 0, ticked: -1, raw: [], round: -1, cue: 0,
     liveLock: new Array(plan.notes.length).fill(0), breathRun: 0, breathGap: 0, maxBreathRun: 0, bubbleT: 0,
     maxCombo: app.combo || 0, peekFace: "", peekTag: "", meterTimer: 0,
+    headBuf: [], smoothMidi: null, dropT: 0, trail: [], agilityRun: 0,
   };
   /* how far back the sung line is drawn (lane-body.js): what earlier takes with the microphone found, until this one knows */
   R.lagKnown = S.dev.voice === "mic" ? St.knownLag(S) ?? LAG_GUESS : null;
@@ -307,8 +338,9 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
         <g id="lane-notes">${laneNotes(plan, ctx.zone)}</g>
         <line id="playhead" x1="${R.headX}" y1="14" x2="${R.headX}" y2="${H - 14}" class="playhead"/>
         <g id="lane-line"></g>
-        <g id="lane-labels">${laneLabels(plan)}</g>
+        <g id="lane-labels">${laneLabels(plan, ctx.zone)}</g>
         <g id="lane-tether"></g>
+        <polyline class="cat-trail" id="lane-trail" points=""/>
         <g id="lane-cat"></g>
         <g id="lane-gutter">${grid.gutter}</g>
       </svg>
@@ -504,29 +536,15 @@ async function start() {
     loop();
     return;
   }
-  /* Flow Mode smart fast-cue: when chaining into a shape already sung moments ago in this session,
-     give one clear starting-note pitch cue squarely ON the metronome beat, followed by one breathing beat before 3-2-1-Go! */
-  const dk = drillKey(R.plan.drill);
-  if (R.keepMic && !R.isFinale && dk && recentShapes.has(dk)) {
-    const firstMidi = R.plan.notes[0].midi, beat = R.plan.beat, lead = 0.25, t0 = clock() + lead;
-    hint(`Same shape`, `starts on ${noteName(firstMidi)}`);
-    tick(t0, true);
-    R.nodes.push(demoNote(R.demoKind, t0, firstMidi, Math.min(0.8, beat * 0.88), R.plan.syl));
-    tick(t0 + beat, false);
-    const mine = R;
-    quickCueTimer = setTimeout(() => {
-      if (R !== mine || R.T.phase !== "demo") return;
-      skipDemo(R.T);
-      onCount();
-      R.last = clock(); R.lastW = wall(); R.stall = 0;
-      loop();
-    }, Math.round((lead + 2 * beat) * 1000));
-    return;
-  }
   const sf = document.getElementById("skip-fab");
   if (sf) sf.hidden = false;
-  const t0 = clock() + DEMO_LEAD;
-  /* the demo is the cat singing the phrase on its own sound; of a climbing drill, the first round only */
+  /* Let the browser finish painting the lane & judge before scheduling the first demo note so it never stutters */
+  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  if (!R) return;
+  const demoLead = Math.max(DEMO_LEAD, 0.3);
+  R.T.t = -demoLead;
+  const t0 = clock() + demoLead;
+  /* Always play through the full first-round demo once so the player knows what to expect (Skip ▶ is always available) */
   R.plan.notes.slice(0, R.plan.demoCount).forEach((n) => R.nodes.push(demoNote(R.demoKind, t0 + n.s, n.midi, n.e - n.s, R.plan.syl)));
   R.last = clock(); R.lastW = wall(); R.stall = 0;
   loop();
@@ -801,15 +819,23 @@ function spawnBubble(xRatio = 0.35) {
   setTimeout(() => b.remove(), 1100);
 }
 
-/* Scarf (Agility mode): crisp stone water-ripple when landing a quick note cleanly */
+/* Scarf (Agility mode): crisp stepping-stone water ripple + springy upward hop-spark */
 function spawnRipple(xRatio, yRatio) {
   const box = document.getElementById("stone-ripples");
   if (!box || lessMotion()) return;
+  const xPct = Math.max(10, Math.min(92, xRatio * 100)).toFixed(1);
+  const yPct = Math.max(12, Math.min(88, yRatio * 100)).toFixed(1);
   const el = document.createElement("i");
-  el.style.left = `${Math.max(10, Math.min(92, xRatio * 100)).toFixed(1)}%`;
-  el.style.top = `${Math.max(12, Math.min(88, yRatio * 100)).toFixed(1)}%`;
+  el.style.left = `${xPct}%`;
+  el.style.top = `${yPct}%`;
   box.appendChild(el);
-  setTimeout(() => el.remove(), 520);
+  const hop = document.createElement("b");
+  hop.className = "agility-hop";
+  hop.style.left = `${xPct}%`;
+  hop.style.top = `${yPct}%`;
+  hop.textContent = "✦";
+  box.appendChild(hop);
+  setTimeout(() => { el.remove(); hop.remove(); }, 560);
 }
 
 /* Top (Breath mode): one giant shimmering yuzu-bath bubble that grows steadily while holding pitch */
@@ -931,7 +957,11 @@ function onNoteEnd(i, r) {
     if (app.combo >= 8) { paintPeek("score10", `🏆 10`); reactJudge("score10"); }
     else if (app.combo >= 3) { paintPeek("pleased", `🔥 ×${app.combo}`); reactJudge("nod"); }
     else { paintPeek("pleased", "✓"); }
-    if (R.ctx.zone === "scarf") spawnRipple((R.headX || PLAY_X) / W, yOf(n.midi) / H);
+    if (R.ctx.zone === "scarf") {
+      R.agilityRun = (R.agilityRun || 0) + 1;
+      spawnRipple((R.headX || PLAY_X) / W, yOf(n.midi) / H);
+      showZoneMeter(R.agilityRun >= 3 ? `⚡ ×${R.agilityRun} bouncy!` : `🐾 light hop!`, R.agilityRun >= 3 ? "gold" : "ok", 900);
+    }
     if (R.ctx.zone === "top") popBigBubble();
     /* Hat (Range mode): celebrate breaking personal cleanest high/low note on the spot */
     if (R.ctx.zone === "bottom") {
@@ -940,8 +970,10 @@ function onNoteEnd(i, r) {
       else if (vr && vr.bestLow != null && m < vr.bestLow) showZoneMeter(`🚩 New low: ${noteName(m)}!`, "gold", 2200);
     }
   } else if (v === "mid") {
+    if (R.ctx.zone === "scarf") R.agilityRun = 0;
     paintPeek("hmm", "~");
   } else {
+    if (R.ctx.zone === "scarf") R.agilityRun = 0;
     paintPeek(r.heard < 0.2 ? "ear-flick" : "brow", "🤨");
     reactJudge("wobble");
   }
@@ -1152,22 +1184,56 @@ function draw(v, dt = 1 / 60) {
     : laneShape({ frames: voiced, notes: P.notes, lat: (measured ?? lag) + T.delay, now: T.t, mode, holds: "snap", xOf, yOf });
   if (T.phase === "demo" || T.phase === "count") {
     R.headY = guideY(T.phase === "demo" ? T.t : 0); R.headV = 0;
+    R.headBuf.length = 0; R.smoothMidi = null; R.dropT = 0; R.trail.length = 0;
     const tetherEl = document.getElementById("lane-tether");
     if (tetherEl && tetherEl.innerHTML) tetherEl.innerHTML = "";
+    const trailEl = document.getElementById("lane-trail");
+    if (trailEl) trailEl.setAttribute("points", "");
   }
   else {
     const hv = steadyVoice(v, T.t, P.notes, latOf(T));
-    /* a voice off the chart by an octave is shown on the note of the same name. No words say how high or low a
-       voice is, an octave or a little: the head's height says it (the designer, 2026-11-28: "高低八度不用特別說 用貓頭顯示高低
-       就好了 偏高偏低也不用特別說 用貓頭高低表示"; until then a tag beside the head said "an octave high") */
+    /* a voice off the chart by an octave is shown on the note of the same name */
     const seen = onChart(hv, R.geo.lo - 0.5, R.geo.hi + 0.5);
     R.seenMidi = hv != null ? seen.midi : null;
-    const want = hv != null ? yOf(seen.midi) : guideY(tp);
-    const semitone = Math.abs(yOf(61) - yOf(60));
-    springHead(want, hv == null ? 0.08 : Math.abs(want - R.headY) > semitone ? LAND : FOLLOW, dt);
-    /* Live instant pitch lock-in inside the active note block (removes the waiting blind-spot before GREEN_SHARE) */
     const ai = sungIndex(T);
     const activeNote = ai >= 0 ? P.notes[ai] : null;
+    let displayMidi = null;
+    if (hv != null) {
+      R.dropT = 0;
+      /* 3-frame median filter rejects single-frame pitch blips/twitches without adding lag */
+      R.headBuf.push(seen.midi);
+      if (R.headBuf.length > 3) R.headBuf.shift();
+      const sorted = [...R.headBuf].sort((a, b) => a - b);
+      const med = sorted[sorted.length >> 1];
+      if (R.smoothMidi == null) {
+        R.smoothMidi = med;
+      } else {
+        /* Gentle deadband when singing steadily inside a reasonable range of the target note */
+        const nearTarget = activeNote && Math.abs(med - activeNote.midi) <= 0.48;
+        const delta = med - R.smoothMidi;
+        if (!nearTarget || Math.abs(delta) > 0.09) {
+          R.smoothMidi += delta * (nearTarget ? 0.35 : 0.65);
+        }
+      }
+      displayMidi = R.smoothMidi;
+    } else {
+      /* Brief dropout hold (< 0.14s) prevents snapping to guideY and back on 1-frame unvoiced dips */
+      R.dropT += dt;
+      if (R.dropT < 0.14 && R.smoothMidi != null) displayMidi = R.smoothMidi;
+      else { R.headBuf.length = 0; R.smoothMidi = null; }
+    }
+    const want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
+    const semitone = Math.abs(yOf(61) - yOf(60));
+    springHead(want, displayMidi == null ? 0.12 : Math.abs(want - R.headY) > semitone * 0.75 ? LAND : FOLLOW, dt);
+    /* Record smooth visible trajectory trail behind the cat head */
+    R.trail.push({ t: tp, y: R.headY });
+    while (R.trail.length > 16 || (R.trail.length && tp - R.trail[0].t > 0.28)) R.trail.shift();
+    const trailEl = document.getElementById("lane-trail");
+    if (trailEl) {
+      const pts = R.trail.map((pt) => `${X(pt.t).toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
+      trailEl.setAttribute("points", R.trail.length >= 2 ? pts : "");
+    }
+    /* Live instant pitch lock-in inside the active note block (removes the waiting blind-spot before GREEN_SHARE) */
     const locked = !!(activeNote && hv != null && Math.abs((seen.midi ?? hv) - activeNote.midi) <= 1.0);
     if (activeNote) {
       const nb = document.getElementById(`nb-${ai}`);
@@ -1240,12 +1306,12 @@ function draw(v, dt = 1 / 60) {
   /* the trial (Dev tools): the head stretches and leans with its speed, and squashes for a moment as it lands */
   let tf;
   if (R.dfx && R.dfx.head && !lessMotion()) {
-    const semi = Math.abs(yOf(61) - yOf(60)) || 1, sp = Math.max(-1, Math.min(1, (R.headV || 0) / (semi * 22))), st = Math.abs(sp);
-    if ((R.lastSp || 0) > .45 && st < .12) R.squashT = .2;
+    const semi = Math.abs(yOf(61) - yOf(60)) || 1, sp = Math.max(-1, Math.min(1, (R.headV || 0) / (semi * 28))), st = Math.abs(sp);
+    if ((R.lastSp || 0) > .45 && st < .12) R.squashT = .18;
     R.lastSp = st;
     R.squashT = Math.max(0, (R.squashT || 0) - dt);
-    const sq = R.squashT > 0 ? Math.sin((R.squashT / .2) * Math.PI) : 0;
-    tf = `rotate(${(sp * 9).toFixed(2)}) scale(${(1 - .1 * st + .08 * sq).toFixed(3)} ${(1 + .16 * st - .1 * sq).toFixed(3)})`;
+    const sq = R.squashT > 0 ? Math.sin((R.squashT / .18) * Math.PI) : 0;
+    tf = `rotate(${(sp * 5.5).toFixed(2)}) scale(${(1 - .06 * st + .05 * sq).toFixed(3)} ${(1 + .1 * st - .06 * sq).toFixed(3)})`;
   }
   if (el) el.innerHTML = laneCatSvg({ subs: [], threads: [], head: { x: hx, y: R.headY + bob, dir: 1, tf }, tail: null, look: R.g.look, yarn: R.g.yarn, kind: R.g.kind, animal: R.g.animal, mood, marks, mouth });
 }
@@ -1319,10 +1385,8 @@ function finish(grade) {
     ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
     : {};
   app.save();
-  /* Remember this shape for smart 1-note cue when Flow Mode chains into the same shape again, and warm the next step's audio! */
+  /* Warm the next step's audio in the background while the result shows */
   if (out.counted && !isFinale && plan?.drill) {
-    const dk = drillKey(plan.drill);
-    if (dk) recentShapes.add(dk);
     const upcoming = St.nextTake(S, ctx.place);
     if (upcoming) setTimeout(() => warmTakeAudio(upcoming), 40);
   }
