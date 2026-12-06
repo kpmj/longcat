@@ -118,17 +118,17 @@ function laneGrid(plan, zone = "", voiceRec = null) {
 }
 
 /* Shared quadratic Bezier hop-arc for Agility (scarf) gaps: both the SVG dotted line (.nb-hop) and the cat head's
-   jump trajectory evaluate this exact curve, so the head rides pixel-for-pixel along the dotted arc between stones. */
+   jump trajectory evaluate this exact curve, with gentle height scaled to gap width so fast hops never spike. */
 function agilityArc(plan, i) {
   const { x, w, y, sameRound } = noteSpan(plan, i, "scarf");
   if (!sameRound) return null;
   const nxt = noteSpan(plan, i + 1, "scarf");
-  const x1 = x + w, x2 = nxt.x;
-  if (x2 <= x1 + 2) return null;
+  const x1 = x + w, x2 = nxt.x, dx = x2 - x1;
+  if (dx <= 2) return null;
   const mx = (x1 + x2) / 2;
-  const lift = Math.min(38, 26 + Math.abs(nxt.y - y) * 0.16);
+  const lift = Math.min(20, Math.max(10, dx * 0.48));
   const cy = Math.max(22, Math.min(y, nxt.y) - lift);
-  return { x1, y0: y, mx, cy, x2, y1: nxt.y, t0: x1 / R.pxs, t1: plan.notes[i + 1].s };
+  return { x1, y0: y, mx, cy, x2, y1: nxt.y, dx, lift, t0: x1 / R.pxs, t1: plan.notes[i + 1].s };
 }
 const arcY = (a, u) => { const m = 1 - u; return m * m * a.y0 + 2 * m * u * a.cy + u * u * a.y1; };
 function agilityGapAt(plan, tp) {
@@ -203,13 +203,13 @@ function noteSpan(plan, i, zone = "") {
   const x = n.s * R.pxs;
   let w;
   if (zone === "top") {
-    /* Sustain / Breath: long sustained bar leaving a visible smooth slide ribbon into the next note */
+    /* Sustain / Breath: generously long sustained bar (~88% of slot) with a sleek S-curve ribbon into the next note */
     if (sameRound) {
       const slotPx = (next.s - n.s) * R.pxs;
-      const rampPx = Math.min(26, Math.max(14, slotPx * 0.22));
-      w = Math.max(18, slotPx - rampPx);
+      const rampPx = Math.min(14, Math.max(10, slotPx * 0.12));
+      w = Math.max(24, slotPx - rampPx);
     } else {
-      w = Math.max(24, (n.e - n.s + 0.22) * R.pxs);
+      w = Math.max(36, (n.e - n.s + 0.36) * R.pxs);
     }
   } else if (zone === "scarf") {
     /* Agility: crisp detached stepping-stone blocks with clear breathing gaps for the dotted hop arc */
@@ -1291,31 +1291,31 @@ function draw(v, dt = 1 / 60) {
       else { R.headBuf.length = 0; R.smoothMidi = null; }
     }
     let want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
-    let tau = displayMidi == null ? 0.075 : Math.abs(want - R.headY) > Math.abs(yOf(61) - yOf(60)) ? (R.ctx.zone === "scarf" ? 0.052 : R.ctx.zone === "top" ? 0.056 : LAND) : FOLLOW;
+    const bigStep = Math.abs(want - R.headY) > Math.abs(yOf(61) - yOf(60));
+    let tau = displayMidi == null ? 0.075 : bigStep ? (R.ctx.zone === "scarf" ? 0.056 : R.ctx.zone === "top" ? 0.058 : LAND) : (R.ctx.zone === "scarf" ? 0.044 : FOLLOW);
     if (hop) {
-      /* Agility hop: glide smoothly along the exact dotted Bezier arc between detached stepping stones */
+      /* Agility hop: ride the gentle dotted arc when silent; when singing, add a subtle parabolic lift
+         without fighting the player's actual voice pitch so fast transitions never whip back and forth. */
       if (displayMidi == null) {
         want = hop.y;
       } else {
-        const n0 = P.notes[hop.i], n1 = P.notes[hop.i + 1];
-        const loM = Math.min(n0.midi, n1.midi) - 3.5, hiM = Math.max(n0.midi, n1.midi) + 3.5;
-        const nearCorridor = displayMidi >= loM && displayMidi <= hiM;
-        const wArc = Math.sin(Math.PI * hop.u) * (nearCorridor ? 0.9 : 0.28);
-        want = want * (1 - wArc) + hop.y * wArc;
+        const apex = Math.min(9, Math.max(4, hop.arc.dx * 0.22));
+        want = Math.max(24, want - Math.sin(Math.PI * hop.u) * apex);
       }
-      tau = 0.022;
+      tau = 0.048;
     } else if (slide) {
-      /* Sustain legato slide: glide smoothly up or down right along the connecting ribbon between notes */
+      /* Sustain legato slide: glide smoothly along the connecting ribbon when silent, or gently ease when voicing */
       if (displayMidi == null) {
         want = slide.y;
       } else {
         const n0 = P.notes[slide.i], n1 = P.notes[slide.i + 1];
         const loM = Math.min(n0.midi, n1.midi) - 3.5, hiM = Math.max(n0.midi, n1.midi) + 3.5;
-        const nearCorridor = displayMidi >= loM && displayMidi <= hiM;
-        const wSlide = Math.sin(Math.PI * slide.u) * (nearCorridor ? 0.86 : 0.25);
-        want = want * (1 - wSlide) + slide.y * wSlide;
+        if (displayMidi >= loM && displayMidi <= hiM) {
+          const wSlide = Math.sin(Math.PI * slide.u) * 0.45;
+          want = want * (1 - wSlide) + slide.y * wSlide;
+        }
       }
-      tau = 0.026;
+      tau = 0.046;
     }
     springHead(want, tau, dt);
     /* Record smooth visible trajectory trail behind the cat head */
