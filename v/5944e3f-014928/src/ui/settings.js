@@ -53,7 +53,7 @@ function render(root) {
         <div class="set"><span><b id="mic-state">…</b><small id="mic-note">&nbsp;</small></span><button class="btn small" data-a="test">Test it</button></div>
       </div>
       <div class="card"><h4>Sound and letters</h4>
-        <label class="toggle"><input type="checkbox" data-a="flow" ${S.settings.flowMode !== false ? "checked" : ""}><span>Flow mode (auto-advance short steps 1–4 without full popups)</span></label>
+        <label class="toggle"><input type="checkbox" data-a="flow" ${S.settings.flowMode !== false ? "checked" : ""}><span>Flow mode (auto-advance steps 1–11 without full popups)</span></label>
         <label class="toggle"><input type="checkbox" data-a="sound" ${S.settings.sound ? "checked" : ""}><span>Game sound (the hum, the bells, taps on the home page)</span></label>
         <label class="toggle"><input type="checkbox" data-a="music" ${S.settings.music !== false ? "checked" : ""}><span>Music on the home page</span></label>
         <label class="toggle"><input type="checkbox" data-a="letters" ${S.settings.letterNotify ? "checked" : ""}><span>Tell me when a letter arrives</span></label>

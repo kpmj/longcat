@@ -1582,18 +1582,22 @@ function finish(grade) {
     return;
   }
 
-  /* ⚡ Flow Mode Ribbon (Steps 1–3): keeps mic warm and auto-advances; Step 4 stops at a friendly Warm-up Checkpoint before 3-set climbs! */
-  const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step <= 3 && !keyfix;
+  /* ⚡ Flow Mode Ribbon (Steps 1–11): keeps mic warm and auto-advances across all intermediate steps;
+     only the final step (Step 12 garment completion), retakes, or keyfix open the full result sheet! */
+  const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step < STEPS && !keyfix;
   if (flowEligible) {
     keepMicNext = true;
     if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
     else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
     const rib = document.getElementById("flow-ribbon");
     if (rib) {
+      const flowMs = ctx.step >= 4 ? 3200 : 2400;
+      rib.style.setProperty("--flow-sec", `${(flowMs / 1000).toFixed(1)}s`);
       const countsTxt = `${grade.counts.good}/${grade.notes.length} on the note`;
+      const treatTxt = out.treats?.got ? ` · +${out.treats.got} treats` : "";
       const goNext = () => {
         clearTimeout(flowTimer); flowTimer = 0;
-  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        clearTimeout(quickCueTimer); quickCueTimer = 0;
         keepMicNext = true;
         show("take", { ctx: { ...onward, ...(ctx.back ? { back: ctx.back } : {}) }, keepMic: true });
       };
@@ -1602,7 +1606,7 @@ function finish(grade) {
           ${faceIconSvg(takeFace(mood, learnedAll, out.learned), { size: 42 })}
           <div class="flow-copy">
             <b>${ms.gold ? "✨ Gold stitch!" : `Step ${ctx.step} knitted`} · ${countsTxt}</b>
-            <span>Next up: Step ${onward.step} of ${STEPS}</span>
+            <span>Next up: Step ${onward.step} of ${STEPS}${treatTxt}</span>
           </div>
           <div class="flow-acts">
             <button class="btn small" data-fa="again" aria-label="Sing again">↻</button>
@@ -1615,26 +1619,25 @@ function finish(grade) {
       rib.querySelector("[data-fa=next]").onclick = goNext;
       rib.querySelector("[data-fa=again]").onclick = () => {
         clearTimeout(flowTimer); flowTimer = 0;
-  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        clearTimeout(quickCueTimer); quickCueTimer = 0;
         keepMicNext = true;
         show("take", { ctx, retake: true, outcome, keepMic: true });
       };
       rib.querySelector("[data-fa=stop]").onclick = () => {
         clearTimeout(flowTimer); flowTimer = 0;
-  clearTimeout(quickCueTimer); quickCueTimer = 0;
+        clearTimeout(quickCueTimer); quickCueTimer = 0;
         releaseMic();
         accept(ctx, outcome);
       };
-      flowTimer = setTimeout(goNext, 2400);
+      flowTimer = setTimeout(goNext, flowMs);
       return;
     }
   }
 
-  /* Full Result Sheet (Steps 5–12, retakes, garment completion, keyfix, or Flow Mode off) */
+  /* Full Result Sheet (Step 12 garment completion, retakes, keyfix, or Flow Mode off) */
   releaseMic();
   let line = resultLine(grade, mood);
   if (smoothed) line = `🧶 Fold smoothed out! The cat purrs.`;
-  else if (!retake && ctx.step === 4 && onward) line = `Warm-up done! Ready for 3-set climbs?`;
   if (smoothed) { buzz("success"); chime([523, 659, 784, 1046]); placeSfx(ctx.place, ctx.time, "hit", 0.9); }
   else if (mood === "good") { buzz("success"); chime(); placeSfx(ctx.place, ctx.time, "hit", 0.8); }
   else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.7);

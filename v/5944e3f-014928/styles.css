@@ -984,7 +984,7 @@ body { background: var(--sky, var(--soft)); }
 .flow-acts { display: flex; align-items: center; gap: 5px; flex: none; }
 .flow-acts .btn.small { min-height: 34px; padding: 0 10px; font-size: 12.5px; }
 .flow-bar { height: 4px; background: #e8dcc2; }
-.flow-bar i { display: block; height: 100%; background: #2f8a4a; width: 100%; transform-origin: left center; animation: flow-drain 2.4s linear forwards; }
+.flow-bar i { display: block; height: 100%; background: #2f8a4a; width: 100%; transform-origin: left center; animation: flow-drain var(--flow-sec, 2.4s) linear forwards; }
 @keyframes flow-drain { 0% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
 
 /* Gold stitch & Smooth-fold celebration */
