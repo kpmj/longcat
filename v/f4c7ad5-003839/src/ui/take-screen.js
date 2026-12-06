@@ -117,9 +117,43 @@ function laneGrid(plan, zone = "", voiceRec = null) {
   return { lines: lines + extra, gutter: `<rect class="gl-gutter" width="${GUTTER}" height="${H}"/>${labels}` };
 }
 
+/* Shared quadratic Bezier hop-arc for Agility (scarf) gaps: both the SVG dotted line (.nb-hop) and the cat head's
+   jump trajectory evaluate this exact curve, so the head rides pixel-for-pixel along the dotted arc between stones. */
+function agilityArc(plan, i) {
+  const { x, w, y, sameRound } = noteSpan(plan, i, "scarf");
+  if (!sameRound) return null;
+  const nxt = noteSpan(plan, i + 1, "scarf");
+  const x1 = x + w, x2 = nxt.x;
+  if (x2 <= x1 + 2) return null;
+  const mx = (x1 + x2) / 2;
+  const lift = Math.min(38, 26 + Math.abs(nxt.y - y) * 0.16);
+  const cy = Math.max(22, Math.min(y, nxt.y) - lift);
+  return { x1, y0: y, mx, cy, x2, y1: nxt.y, t0: x1 / R.pxs, t1: plan.notes[i + 1].s };
+}
+const arcY = (a, u) => { const m = 1 - u; return m * m * a.y0 + 2 * m * u * a.cy + u * u * a.y1; };
+function agilityGapAt(plan, tp) {
+  const N = plan.notes;
+  for (let i = 0; i < N.length - 1; i++) {
+    if (tp < N[i].s) break;
+    if (tp <= N[i + 1].s) {
+      const a = agilityArc(plan, i);
+      if (a && tp >= a.t0 && tp <= a.t1) {
+        const u = Math.max(0, Math.min(1, (tp - a.t0) / Math.max(0.01, a.t1 - a.t0)));
+        return { arc: a, i, u, y: arcY(a, u) };
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
 /* Where the head is while the phrase is demonstrated (and while the singer is silent): sitting on the current
    note, hopping to the next one just before it arrives so it lands as the note reaches the line. */
 function guideY(t) {
+  if (R && R.ctx && R.ctx.zone === "scarf") {
+    const gap = agilityGapAt(R.plan, t);
+    if (gap) return gap.y;
+  }
   const N = R.plan.notes;
   const k = N.findIndex((n) => t < n.s);
   if (k === -1) return yOf(N[N.length - 1].midi);
@@ -142,8 +176,10 @@ function noteSpan(plan, i, zone = "") {
       ? Math.max(18, (next.s - n.s) * R.pxs - 2)
       : Math.max(24, (n.e - n.s + 0.22) * R.pxs);
   } else if (zone === "scarf") {
-    /* Agility: crisp detached stepping-stone blocks with clear breathing gaps between notes */
-    w = Math.max(18, (n.e - n.s) * R.pxs - 8);
+    /* Agility: crisp detached stepping-stone blocks with clear breathing gaps for the dotted hop arc */
+    const rawW = (n.e - n.s) * R.pxs - 8;
+    const maxW = sameRound ? Math.max(14, (next.s - n.s) * R.pxs - 12) : rawW;
+    w = Math.min(maxW, Math.max(18, rawW));
   } else {
     w = Math.max(14, (n.e - n.s) * R.pxs - 3);
   }
@@ -163,9 +199,9 @@ function laneNotes(plan, zone = "") {
         const cx1 = x1 - 4, cx2 = x2 + 4;
         links += `<path class="nb-slur" d="M${cx1.toFixed(1)} ${y.toFixed(1)}C${mx.toFixed(1)} ${y.toFixed(1)} ${mx.toFixed(1)} ${nxt.y.toFixed(1)} ${cx2.toFixed(1)} ${nxt.y.toFixed(1)}"/>`;
       } else if (zone === "scarf") {
-        /* Dotted bouncy hop-arc arching over the gap between detached agility stones */
-        const topY = Math.min(y, nxt.y) - 22;
-        links += `<path class="nb-hop" d="M${(x1 - 2).toFixed(1)} ${(y - 8).toFixed(1)}Q${mx.toFixed(1)} ${topY.toFixed(1)} ${(x2 + 2).toFixed(1)} ${(nxt.y - 8).toFixed(1)}"/>`;
+        /* Dotted bouncy hop-arc arching smoothly from stone center-right to next stone center-left */
+        const a = agilityArc(plan, i);
+        if (a) links += `<path class="nb-hop" d="M${a.x1.toFixed(1)} ${a.y0.toFixed(1)}Q${a.mx.toFixed(1)} ${a.cy.toFixed(1)} ${a.x2.toFixed(1)} ${a.y1.toFixed(1)}"/>`;
       }
     }
     return `<g class="nb" id="nb-${i}" data-w="${w.toFixed(1)}"><rect class="nb-base" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${BLOCK_H}" rx="${rx}"/><rect class="nb-fill" id="nbf-${i}" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="0" height="${BLOCK_H}" rx="${rx}"/></g>`;
@@ -1183,7 +1219,9 @@ function draw(v, dt = 1 / 60) {
     ? { ...laneInside({ frames: voiced, notes: P.notes, off: lag + T.delay, xOf, yOf, half: BLOCK_H / 2 }), threads: [], slim: false, headJoins: false }
     : laneShape({ frames: voiced, notes: P.notes, lat: (measured ?? lag) + T.delay, now: T.t, mode, holds: "snap", xOf, yOf });
   if (T.phase === "demo" || T.phase === "count") {
-    R.headY = guideY(T.phase === "demo" ? T.t : 0); R.headV = 0;
+    const nextY = guideY(T.phase === "demo" ? T.t : 0);
+    R.headV = T.phase === "demo" && dt > 0 ? Math.max(-420, Math.min(420, (nextY - R.headY) / dt)) : 0;
+    R.headY = nextY;
     R.headBuf.length = 0; R.smoothMidi = null; R.dropT = 0; R.trail.length = 0;
     const tetherEl = document.getElementById("lane-tether");
     if (tetherEl && tetherEl.innerHTML) tetherEl.innerHTML = "";
@@ -1197,6 +1235,7 @@ function draw(v, dt = 1 / 60) {
     R.seenMidi = hv != null ? seen.midi : null;
     const ai = sungIndex(T);
     const activeNote = ai >= 0 ? P.notes[ai] : null;
+    const hop = R.ctx.zone === "scarf" ? agilityGapAt(P, tp) : null;
     let displayMidi = null;
     if (hv != null) {
       R.dropT = 0;
@@ -1207,14 +1246,28 @@ function draw(v, dt = 1 / 60) {
       displayMidi = sorted[sorted.length >> 1];
       R.smoothMidi = displayMidi;
     } else {
-      /* Short dropout hold (< 0.08s) prevents 1-frame unvoiced dips from snapping to guideY */
+      /* Short dropout hold (< 0.08s) prevents 1-frame unvoiced dips on a note from snapping to guideY;
+         in an agility hop gap, release immediately so the cat jumps cleanly along the dotted arc. */
       R.dropT += dt;
-      if (R.dropT < 0.08 && R.smoothMidi != null) displayMidi = R.smoothMidi;
+      if (!hop && R.dropT < 0.08 && R.smoothMidi != null) displayMidi = R.smoothMidi;
       else { R.headBuf.length = 0; R.smoothMidi = null; }
     }
-    const want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
-    const semitone = Math.abs(yOf(61) - yOf(60));
-    springHead(want, displayMidi == null ? 0.075 : Math.abs(want - R.headY) > semitone ? LAND : FOLLOW, dt);
+    let want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
+    let tau = displayMidi == null ? 0.075 : Math.abs(want - R.headY) > Math.abs(yOf(61) - yOf(60)) ? (R.ctx.zone === "scarf" ? 0.052 : LAND) : FOLLOW;
+    if (hop) {
+      /* Agility hop: glide smoothly along the exact dotted Bezier arc between detached stepping stones */
+      if (displayMidi == null) {
+        want = hop.y;
+      } else {
+        const n0 = P.notes[hop.i], n1 = P.notes[hop.i + 1];
+        const loM = Math.min(n0.midi, n1.midi) - 3.5, hiM = Math.max(n0.midi, n1.midi) + 3.5;
+        const nearCorridor = displayMidi >= loM && displayMidi <= hiM;
+        const wArc = Math.sin(Math.PI * hop.u) * (nearCorridor ? 0.9 : 0.28);
+        want = want * (1 - wArc) + hop.y * wArc;
+      }
+      tau = 0.022;
+    }
+    springHead(want, tau, dt);
     /* Record smooth visible trajectory trail behind the cat head */
     R.trail.push({ t: tp, y: R.headY });
     while (R.trail.length > 14 || (R.trail.length && tp - R.trail[0].t > 0.22)) R.trail.shift();
