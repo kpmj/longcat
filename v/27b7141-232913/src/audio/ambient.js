@@ -3,7 +3,7 @@
    and noise; there are no audio files. It never plays during a take: the microphone would hear it.
    Its sounds go to their own two buses and a limiter of their own, at a low level, so the game's limiter and the log
    of "sounds the game made itself" (synth.js) are left alone. */
-import { audioContext, wakeNow, prepareChimes } from "./synth.js";
+import { audioContext, audioSink, wakeNow, prepareChimes } from "./synth.js";
 import { loadFile, loadFiles, fileReady, dropFile, fileInfo } from "./files.js";
 
 let ac = null, bus = null, musicBus = null, noiseBuf = null;
@@ -25,7 +25,7 @@ function ctx() {
        the same moment, and together they must not clip on a phone speaker (advice from the sound session) */
     const limit = ac.createDynamicsCompressor();
     limit.threshold.value = -3; limit.knee.value = 2; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.12;
-    limit.connect(ac.destination);
+    limit.connect(audioSink(ac));
     bus = ac.createGain(); bus.gain.value = 1.6; bus.connect(limit);
     musicBus = ac.createGain(); musicBus.gain.value = 0; musicBus.connect(limit);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);

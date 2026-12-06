@@ -5,7 +5,7 @@ import { app, show, sheet, closeSheet, esc, $, readVoice, prepareVoice, touchVoi
 import * as St from "../state.js";
 import { sceneSvg, letterSvg, judgeBustSvg, loaf } from "../art/index.js";
 import { createHold, feedHold, rangeFrom, HOLD_SECONDS } from "../drill/range.js";
-import { audioContext, wakeAudio, chime, demoNote, now } from "../audio/synth.js";
+import { audioContext, audioSink, wakeAudio, chime, demoNote, now } from "../audio/synth.js";
 import { closeMic } from "../audio/mic.js";
 import { isNativeIos, nativeOpenSettings } from "../native.js";
 import { noteName } from "../audio/pitch.js";
@@ -64,7 +64,7 @@ function playEnvelopeSlide() {
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.05));
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = buf; f.type = "bandpass"; f.frequency.value = 1550; g.gain.value = 0.24;
-    s.connect(f); f.connect(g); g.connect(ac.destination);
+    s.connect(f); f.connect(g); g.connect(audioSink(ac));
     s.start();
   } catch { /* ignore */ }
 }

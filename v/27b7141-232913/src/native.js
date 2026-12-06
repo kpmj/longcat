@@ -77,6 +77,13 @@ export function nativeOpenSettings() {
   post({ type: "openSettings" });
 }
 
+/* Stream synthesized / decoded WebAudio PCM directly to Swift's AVAudioPlayerNode so all game sound plays on the
+   native loudspeaker session (audible even with Silent Switch ON, zero WebKit Dynamic Island media widget, and
+   zero multi-process conflict with the iPhone internal microphone). */
+export function nativeSendAudio(b64, sr) {
+  post({ type: "pcm", b64, sr });
+}
+
 /* Native iPhone Taptic Engine feedback: "light" | "medium" | "heavy" | "success" | "warning" */
 export function nativeBuzz(style = "light") {
   post({ type: "haptic", style });

@@ -6,6 +6,7 @@
    Notes that land in a row build a combo; the judge gets happier and the sky around it fills up (stars, music,
    a rainbow, confetti). An off note ends the run quietly; nothing is lost. */
 import { app, show, sheet, closeSheet, esc, $, readVoice, prepareVoice, touchVoice } from "./app.js";
+import { isNativeIos } from "../native.js";
 import { openMic, closeMic, micReady, micGranted, micMode, micInfo } from "../audio/mic.js";
 import * as St from "../state.js";
 import { treatLine } from "./cats.js";
@@ -469,7 +470,8 @@ async function start() {
     if (!R) return false;
     if (!ok) { micProblem(); return false; }
     /* When reusing an already-granted mic stream, audio settles almost immediately; avoid the 1.2s cold wait */
-    await audioSettled(alreadyGranted ? 0.04 : 0.1, alreadyGranted ? 320 : 1200);
+    const settled = await audioSettled(alreadyGranted ? 0.04 : 0.1, alreadyGranted ? 320 : 1200);
+    if (!settled && isNativeIos()) rebuildAudio();
     return !!R;
   };
   if (mic && !warmMic && !(await listen())) return;

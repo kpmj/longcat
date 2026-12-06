@@ -5,6 +5,7 @@ import { selfLog, noteSound, fromSelf } from "./self.js";
 import { catVoiceNodes, CAT_PEAK, humNodes, demoVoice } from "./demo-voices.js";
 import { loadRec, loadRecAll, recReady, recHas, recNodes, REC_PARTIALS } from "./recorded.js";
 import { loadFiles, fileReady, fileInfo } from "./files.js";
+import { isNativeIos, nativeSendAudio } from "../native.js";
 export { catVoiceNodes, CAT_PEAK };
 
 /* every pitched sound played, so the tracker can ignore the game's own voice (see self.js) */
@@ -12,7 +13,7 @@ const heard = selfLog();
 const logSound = (t0, dur, f0, f1, glide, partials) => noteSound(heard, { t0, t1: t0 + dur, f0, f1, glide, partials });
 export function heardItself(midi, keep) {
   if (!ac || midi == null) return false;
-  const delay = (ac.baseLatency || 0) + (ac.outputLatency || 0);
+  const delay = (ac.baseLatency || 0) + (ac.outputLatency || 0) + (isNativeIos() ? 0.06 : 0);
   return fromSelf(heard, midiToHz(midi), ac.currentTime, keep, delay);
 }
 
@@ -33,7 +34,57 @@ export function setBoost(k = 1) {
    the start, as after a take: the game is heard whatever the switch says, like a video, and it pauses another
    app's music while it plays. */
 function playbackSession() {
+  if (isNativeIos()) {
+    /* In the native iOS app, keep WebKit's own audioSession on 'ambient' so WebKit never puts a webpage media player
+       in Dynamic Island and never fights Swift's AVAudioEngine; audioSink() streams PCM to Swift's loudspeaker node. */
+    try { if (typeof navigator !== "undefined" && navigator.audioSession) navigator.audioSession.type = "ambient"; } catch { /* fine */ }
+    return;
+  }
   try { if (typeof navigator !== "undefined" && navigator.audioSession && navigator.audioSession.type !== "play-and-record") navigator.audioSession.type = "playback"; } catch { /* not supported: fine */ }
+}
+
+const nativeSinks = new Map();
+export function audioSink(context) {
+  if (!context) return null;
+  if (!isNativeIos() || typeof context.createScriptProcessor !== "function") return context.destination;
+  const existing = nativeSinks.get(context);
+  if (existing) return existing.bus;
+  const bus = context.createGain();
+  const proc = context.createScriptProcessor(2048, 1, 1);
+  const pcm16 = new Int16Array(2048);
+  const bytes = new Uint8Array(pcm16.buffer);
+  let silentBlocks = 0;
+  proc.onaudioprocess = (e) => {
+    const inp = e.inputBuffer.getChannelData(0);
+    const out = e.outputBuffer.getChannelData(0);
+    out.fill(0);
+    const n = inp.length;
+    let peak = 0;
+    for (let i = 0; i < n; i++) {
+      const a = inp[i] < 0 ? -inp[i] : inp[i];
+      if (a > peak) peak = a;
+    }
+    if (peak < 1e-5) {
+      silentBlocks++;
+      if (silentBlocks > 2) return;
+    } else {
+      silentBlocks = 0;
+    }
+    const sliceBytes = n === 2048 ? bytes : new Uint8Array(pcm16.buffer, 0, n * 2);
+    for (let i = 0; i < n; i++) {
+      const s = inp[i];
+      pcm16[i] = s >= 1 ? 32767 : s <= -1 ? -32768 : (s * 32767) | 0;
+    }
+    let bin = "";
+    for (let i = 0; i < sliceBytes.length; i += 1024) {
+      bin += String.fromCharCode.apply(null, sliceBytes.subarray(i, i + 1024));
+    }
+    nativeSendAudio(btoa(bin), context.sampleRate);
+  };
+  bus.connect(proc);
+  proc.connect(context.destination);
+  nativeSinks.set(context, { bus, proc });
+  return bus;
 }
 export let contextsMade = 0;
 export function audioContext() {
@@ -53,7 +104,7 @@ export function audioContext() {
     comp.threshold.value = -3; comp.knee.value = 2; comp.ratio.value = 20;
     comp.attack.value = 0.002; comp.release.value = 0.12;
     master.connect(comp);
-    comp.connect(ac.destination);
+    comp.connect(audioSink(ac));
     /* effects go through their own bus so each time of day can colour them */
     fx = ac.createGain();
     fxTone = ac.createBiquadFilter();
@@ -128,7 +179,11 @@ export function rebuildAudio() {
   ac = null; master = null; fx = null; fxTone = null; noiseBuf = null;
   heard.sounds.length = 0;
   stale = false; stuckAt = 0;
-  if (old) setTimeout(() => { try { old.close(); } catch { /* already closed */ } }, 1500);
+  if (old) setTimeout(() => {
+    const sk = nativeSinks.get(old);
+    if (sk) { try { sk.bus.disconnect(); sk.proc.disconnect(); } catch {} nativeSinks.delete(old); }
+    try { old.close(); } catch { /* already closed */ }
+  }, 1500);
   const fresh = audioContext();
   try { if (typeof dispatchEvent === "function") dispatchEvent(new Event("longcat-audio")); } catch { /* no window */ }
   return fresh;
