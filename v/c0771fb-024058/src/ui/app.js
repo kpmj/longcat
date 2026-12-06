@@ -67,17 +67,17 @@ const DOCK = [
 /* The sky of where the player is, for the strip at the top of every tab: the colour at the top of that place's
    picture at that time of day (the art's L.up), a paler band under it, and the sun or moon of that time. */
 const SKY = { morning: ["#5d7ea3", "#c9553f"], golden: ["#d27a58", "#fdf3cf"], night: ["#0e1a30", "#f2ecd6"] };
-const skyOf = {};
+const skyCache = {};
 const mixHex = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 function paintSky() {
   const S = app.S, place = S.here, time = shownTime(S, place), k = `${place}.${time}`;
-  if (!skyOf[k]) {
+  if (!skyCache[k]) {
     let up = null;
     try { up = sceneParts(homeScene(S, place, app.real(), { animate: false, time })).L.up; } catch { /* a place with no picture yet */ }
     const sky = /^#[0-9a-fA-F]{6}$/.test(up || "") ? up : SKY[time][0];
-    skyOf[k] = [sky, mixHex(sky, "#f6efe0", 0.32), SKY[time][1]];
+    skyCache[k] = [sky, mixHex(sky, "#f6efe0", 0.32), SKY[time][1]];
   }
-  const [sky, sky2, sun] = skyOf[k], st = document.body.style;
+  const [sky, sky2, sun] = skyCache[k], st = document.body.style;
   st.setProperty("--sky", sky); st.setProperty("--sky2", sky2); st.setProperty("--sun", sun);
 }
 
