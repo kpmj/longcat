@@ -60,7 +60,8 @@ function render(root) {
         <p class="muted small">Only a letter, never a daily reminder. Phone notifications aren’t built yet; for now the letter shows up in the game.</p>
       </div>
       <div class="card"><h4>Help</h4>
-        <div class="set"><span><b>Opening story</b><small>Replay the full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
+        <div class="set"><span><b>Opening story (V2)</b><small>Replay the 6-part full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
+        <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
         <div class="set"><span><b>Show the tips again</b></span><button class="btn small" data-a="tips">Reset</button></div>
         <div class="set"><span><b>Start over</b><small>Clears progress, postcards and range in this browser</small></span><button class="btn small danger-line" data-a="reset">Clear</button></div>
       </div>
@@ -83,6 +84,7 @@ function render(root) {
   $("[data-a=music]", root).onchange = (e) => { S.settings.music = e.target.checked; app.save(); };
   $("[data-a=letters]", root).onchange = (e) => { S.settings.letterNotify = e.target.checked; app.save(); if (e.target.checked) toast("Noted. Notifications aren’t built yet; letters show up in the game."); };
   $("[data-a=story]", root).onclick = () => { audioContext(); show("onboard", { step: "story", replay: true }); };
+  $("[data-a=ending]", root).onclick = () => { audioContext(); show("ending", { replay: true }); };
   $("[data-a=tips]", root).onclick = () => { resetTips(); toast("The tips will show again."); };
   $("[data-a=dev]", root).onclick = () => openDev();
   $("[data-a=reset]", root).onclick = () => confirmReset();
@@ -199,9 +201,12 @@ export function openDev() {
     <h4>Trial sounds</h4>
     <p class="muted small">The first chord rendered from a sampled piano (2026-11-26), as one file. The chords of a take are now put together from single notes: see "Between rounds" above.</p>
     <button class="btn small" data-a="hear-chord">▶ Hear the chord (piano, C)</button>
-    <h4>Times of day</h4>
-    <p class="muted small">Open all three times of day in every place, also the ones not reached yet, for looking only: the picture, the sky, the music. Nothing is sung or counted there. Only on this phone. Then tap the time at the top left of Home.</p>
-    <div class="radio"><label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label></div>
+    <h4>Times of day &amp; Full Journey</h4>
+    <p class="muted small">Toggle locked skies for previewing, or switch between Free Trial (Stop 1) and Full Journey Pass (Stops 2–10 + Otter).</p>
+    <div class="radio">
+      <label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label>
+      <label><input type="checkbox" name="fulljourney" ${S.fullJourney ? "checked" : ""}> Full Journey unlocked (Stops 2–10 + Otter)</label>
+    </div>
     <h4>Progress (${esc(place)} · ${time ? timeById(time).name : "all nine"}${nt ? ` · ${garmentName(nt.time, nt.zone)}, step ${nt.step}` : ""})</h4>
     <div class="grid2">
       <button class="btn small" data-a="one" ${nt ? "" : "disabled"}>Count this step</button>
@@ -261,6 +266,13 @@ export function openDev() {
   /* every time of day open for looking (state.js visitableTimes); turned off, a visit to a time not reached ends */
   const allTimes = el.querySelector("input[name=alltimes]");
   allTimes.onchange = () => { S.dev.allTimes = allTimes.checked; app.save(); toast(allTimes.checked ? "Every time of day is open. Tap the time at the top left of Home." : "Only the times reached are open."); };
+  const fj = el.querySelector("input[name=fulljourney]");
+  if (fj) fj.onchange = () => {
+    if (fj.checked) St.unlockFullJourney(S);
+    else S.fullJourney = false;
+    app.save();
+    toast(S.fullJourney ? "Full Journey unlocked (Stops 2–10 + Otter)." : "Switched to Free Trial mode (Stop 1 free).");
+  };
   $$("input[name=view]", el).forEach((i) => (i.onchange = () => { S.dev.view = i.value; app.save(); toast(i.value === "scroll" ? "Note area: scroll" : "Note area: sweep"); }));
   $$("input[name=headdelay]", el).forEach((i) => (i.onchange = () => { S.dev.headDelay = i.value === "" ? null : Number(i.value); app.save(); toast(`Head delay: ${i.value === "" ? HEAD_DELAY : i.value} s`); }));
   $$("input[name=between]", el).forEach((i) => (i.onchange = () => { S.dev.between = i.value; app.save(); toast(`Between rounds: ${BETWEEN.find((v) => v.id === i.value).name}`); }));

@@ -40,6 +40,8 @@ export function freshSave(real = new Date()) {
     here: "onsen",
     onboarded: false,
     ftue: "pick",                    // guided story tutorial on Home: "pick" -> "sing" -> "dress" -> "done"
+    fullJourney: false,              // Free trial covers Stop 1 (Hot Spring); one-time unlock ($1.99) opens Stops 2-10 + Little Otter
+    endingDone: false,               // true once the player completes the Stop 10 <Cast Off> playable finale
     settings: { range: null, nudge: 0, sound: true, music: true, letterNotify: false, flowMode: true },
     voice: { bestBreath: 0, bestLow: null, bestHigh: null, bestCombo: 0, goldSteps: 0, smoothed: 0, finales: 0, firstShapes: {}, latestShapes: {} },
     faces: 0,
@@ -59,7 +61,7 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false, unlockAll: false },
   };
 }
 
@@ -95,6 +97,10 @@ export function migrate(o, real = new Date()) {
   S.opened = Array.isArray(o.opened) ? o.opened.filter((id) => PLACE_IDS.includes(id)) : PLACE_IDS.filter((id, i) => i > 0 && calendarKey(i) <= todayKey(S, real));
   /* and a place the player has been to is never shut again, however it was opened (the dev panel's date, say) */
   for (const id of PLACE_IDS.slice(1)) if (!S.opened.includes(id) && (S.here === id || S.letters.includes(id) || takesAt(S, id) > 0)) S.opened.push(id);
+  /* preserve full-journey access for existing saves that already traveled past Stop 1 */
+  if (typeof o.fullJourney === "boolean") S.fullJourney = o.fullJourney;
+  else S.fullJourney = S.here !== "onsen" || PLACE_IDS.slice(1).some((id) => takesAt(S, id) > 0);
+  S.endingDone = !!o.endingDone;
   keepVisit(S, real);
   /* 2026-11-14: the recorded voice became the demo voice. A save from before it existed holds whichever synthesised
      voice was picked last; it moves to the recorded one once, and the Dev panel can still choose another. */
@@ -243,6 +249,17 @@ export const tutorialDone = (S) => S.faces >= STEPS;
 export const latestFace = (S) => (S.faces > 0 ? TUTORIAL_FACES[Math.min(S.faces, STEPS) - 1].id : "neutral");
 export const canTravel = (S) => tutorialDone(S);
 
+export const isPlacePaywalled = (S, place) => place !== "onsen" && !S.fullJourney && !S.dev?.unlockAll;
+export function unlockFullJourney(S) {
+  S.fullJourney = true;
+  const hadOtter = ownsCat(S, "otter");
+  if (!hadOtter) {
+    if (!Array.isArray(S.cats)) S.cats = [...FREE_CATS];
+    S.cats.push("otter");
+  }
+  return { unlocked: true, gotOtter: !hadOtter };
+}
+
 export function goTo(S, place) {
   if (!openedPlaces(S).includes(place)) return false;
   if (place !== "onsen" && !canTravel(S)) return false;
@@ -333,10 +350,22 @@ export function recordTake(S, ctx, grade, real = new Date()) {
   const out = { counted: true, step: list.length, learned, garmentDone: false, timeDone: null, monthDone: false, unlockedSky, treats: earnTreats(S, real) };
   if (list.length >= STEPS) {
     out.garmentDone = true;
+    const gBonus = TREATS.garmentBonus || 0;
+    if (gBonus > 0) {
+      S.treats.earned += gBonus;
+      out.treats.bonus = (out.treats.bonus || 0) + gBonus;
+      out.treats.total = treatsOf(S);
+    }
     if (m.active[SLOT] === ctx.zone) m.active[SLOT] = null;
     if (monthDone(S, ctx.place)) {
       out.timeDone = skyOf(S, ctx.place);
       out.monthDone = true;
+      const pBonus = TREATS.placeBonus || 0;
+      if (pBonus > 0) {
+        S.treats.earned += pBonus;
+        out.treats.bonus = (out.treats.bonus || 0) + pBonus;
+        out.treats.total = treatsOf(S);
+      }
     }
   }
   return out;

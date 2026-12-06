@@ -74,6 +74,7 @@ const T = {
   smirk: { r: "flat", mouth: "smirk" },
   "slow-clap": { paws: "clap" },
   tear: { tear: true },
+  "tear-smile": { l: "shut", r: "shut", mouth: "smile", tear: true },
   nod: { l: "shut", r: "shut", mouth: "smile", dy: 12, ticks: true },
   score10: { paws: "card" },
   applause: { l: "happy", r: "happy", mouth: "smile", paws: "applause" },

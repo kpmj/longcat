@@ -5,7 +5,7 @@ import { f } from "./util.js";
 import { K } from "./palettes.js";
 
 export const FACES = ["neutral", "chew", "chew-orange", "yawn", "look-down", "ear-flick", "brow", "slow-blink", "nostrils",
-  "head-tilt", "smirk", "slow-clap", "tear", "nod", "score10", "applause", "content-sleep", "pleased", "hmm", "oops"];
+  "head-tilt", "smirk", "slow-clap", "tear", "tear-smile", "nod", "score10", "applause", "content-sleep", "pleased", "hmm", "oops"];
 
 export function pose(face) {
   const p = { eyes: "open", pupil: null, lid: false, brow: false, nostril: 1, mouth: "flat", chew: false, flick: false, tilt: false,
@@ -24,6 +24,7 @@ export function pose(face) {
     case "smirk": p.mouth = "smirk"; p.eyes = "smirk"; break;
     case "slow-clap": p.paws = "clap"; break;
     case "tear": p.tear = true; break;
+    case "tear-smile": p.eyes = "shut"; p.mouth = "smile"; p.tear = true; break;
     case "nod": p.nod = true; p.eyes = "half"; p.mouth = "smile"; p.ticks = true; break;
     case "score10": p.paws = "card"; break;
     case "applause": p.paws = "applause"; p.mouth = "smile"; break;

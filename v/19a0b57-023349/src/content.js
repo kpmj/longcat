@@ -503,7 +503,9 @@ export function kindFor(placeId, zoneId) {
      treats. The thirty-six of them are a year's cats; the thirteen kinds no place has are the four free ones and
      the shop's shelf, so no cat is in two of these lists.
    - Other long animals are on the shelf too ("甲：長的都可以"). Only the three the art has checked in a sleeve. */
-export const TREATS = { take: 10, perDay: 12, cat: 400, animal: 1200 };
+export const TREATS = { take: 15, perDay: 18, garmentBonus: 40, placeBonus: 80, cat: 240, animal: 600 };
+export const FULL_JOURNEY_PRICE = "$1.99";
+export const FULL_JOURNEY_BONUS = "otter";
 export const FREE_CATS = ["tuft", "fold", "round", "point+bow"];
 export const SHOP_CATS = ["big+plum", "curl+bell", "small+bell", "fold+leaf", "round+berry", "tuft+bow", "curl+camellia", "big+berry", "small+plum"];
 export const SHOP_ANIMALS = ["otter", "dachshund", "ferret"];

@@ -13,6 +13,7 @@ import { TIME_IDS, ZONE_IDS, PLACE_IDS, OPEN_AFTER, timeById, placeById } from "
 import { chime } from "../audio/synth.js";
 import { openCard } from "./album.js";
 import { revealItem, itemLine } from "./prize.js";
+import { openUnlockSheet } from "./unlock.js";
 
 function render(root, { place, time }) {
   const S = app.S, real = app.real();
@@ -52,7 +53,7 @@ function render(root, { place, time }) {
         <div class="dots">${beats.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div>
         ${b.card ? `<button class="btn ghost tight" data-a="share">Share or save this postcard</button>` : ""}
         ${b.end
-          ? `<div class="row">${nextPlace ? `<button class="btn primary" data-a="travel">Go to ${esc(placeById(nextPlace).name)} →</button>` : `<button class="btn primary" data-a="finale">🎵 Sing Her Final Row</button>`}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
+          ? `<div class="row">${nextPlace ? `<button class="btn primary" data-a="travel">${St.isPlacePaywalled(S, nextPlace) ? `Unlock ${esc(placeById(nextPlace).name)} →` : `Go to ${esc(placeById(nextPlace).name)} →`}</button>` : `<button class="btn primary" data-a="ending">✉ Open Her Final Letter →</button>`}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
              <button class="linkish stop-here" data-a="home">Stay at ${esc(p.name)}</button>`
           : `<button class="btn primary" data-a="next">Next</button>`}
       </div>`;
@@ -69,9 +70,18 @@ function render(root, { place, time }) {
     const sh = $("[data-a=share]", root);
     if (sh && card) sh.onclick = () => openCard(card);
     const tr = $("[data-a=travel]", root);
-    if (tr && nextPlace) tr.onclick = () => { finishBeat(); St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); show("home"); };
-    const fin = $("[data-a=finale]", root);
-    if (fin) fin.onclick = () => { finishBeat(); show("take", { ctx: { place, time: sky, zone: "scarf", step: 12, finale: true, seed: `${place}.scarf` }, carded: true }); };
+    if (tr && nextPlace) tr.onclick = () => {
+      finishBeat();
+      if (St.isPlacePaywalled(S, nextPlace)) {
+        return openUnlockSheet({ targetPlace: nextPlace, onUnlock: () => { St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); show("home"); } });
+      }
+      St.readLetter(S, nextPlace);
+      St.goTo(S, nextPlace);
+      app.save();
+      show("home");
+    };
+    const endBtn = $("[data-a=ending]", root);
+    if (endBtn) endBtn.onclick = () => { finishBeat(); show("ending"); };
     const w = $("[data-a=wardrobe]", root);
     if (w) w.onclick = () => { finishBeat(); show("wardrobe", { tab: "dress" }); };
     const h = $("[data-a=home]", root);

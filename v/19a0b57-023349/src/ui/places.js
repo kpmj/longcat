@@ -5,7 +5,8 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
 import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_H, MAP_NODES } from "../art/index.js";
-import { PLACES, NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf } from "../content.js";
+import { PLACES, NEWYEAR_LETTER, VISITORS, ZONES, STEPS, FULL_JOURNEY_PRICE, placeById, stageOf } from "../content.js";
+import { openUnlockSheet } from "./unlock.js";
 
 const ACT_NAME = {
   1: "Act I · Warm-up",
@@ -28,14 +29,15 @@ export function openPlaces() {
   let spotlight = "";
   if (waiting) {
     const wp = placeById(waiting), wi = PLACES.findIndex((x) => x.id === waiting) + 1;
+    const paywalled = St.isPlacePaywalled(S, waiting);
     spotlight = `<div class="jmap-next-card ready">
       <span class="jmap-mini-stamp">${stampSvg(waiting)}</span>
       <div class="jmap-next-info">
-        <span class="eyebrow">Next stop ready · Stop ${wi} of ${PLACES.length}</span>
+        <span class="eyebrow">${paywalled ? "Full Journey · " : "Next stop ready · "}Stop ${wi} of ${PLACES.length}</span>
         <b>${esc(wp.name)}</b>
-        <small>${esc(wp.friend || wp.seat)}</small>
+        <small>${paywalled ? `Unlock Stops 2–10 + Little Otter (${FULL_JOURNEY_PRICE})` : esc(wp.friend || wp.seat)}</small>
       </div>
-      <button class="btn primary small" data-go-next="${waiting}">${unread.includes(waiting) ? "Open ✉" : "Go →"}</button>
+      <button class="btn primary small" data-go-next="${waiting}">${paywalled ? "Unlock" : unread.includes(waiting) ? "Open ✉" : "Go →"}</button>
     </div>`;
   } else if (nx) {
     const np = placeById(nx.place), ni = PLACES.findIndex((x) => x.id === nx.place) + 1;
@@ -170,6 +172,7 @@ export function openPlaces() {
   const goNextBtn = $("[data-go-next]", root);
   if (goNextBtn) goNextBtn.onclick = () => {
     const target = goNextBtn.dataset.goNext;
+    if (St.isPlacePaywalled(S, target)) return openUnlockSheet({ targetPlace: target, onUnlock: () => travel(target) });
     if (unread.includes(target)) return openLetter(target);
     closeSheet(true);
     travel(target);
@@ -218,14 +221,21 @@ function openPlace(place) {
     ${!canGo ? `<p class="muted small">Finish your first garment at the hot spring, then you can go.</p>` : ""}
     <div class="row">
       ${here
-        ? `<button class="btn" data-a="skies">Sky &amp; time</button><button class="btn primary" data-a="map">← Map</button>`
-        : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>Go there</button><button class="btn" data-a="map">← Map</button>`}
+        ? `<button class="btn" data-a="skies">Sky &amp; time</button>${place === "station" && (doneCount >= 3 || S.endingDone) ? `<button class="btn primary" data-a="ending">✉ 〈Cast Off〉</button>` : `<button class="btn primary" data-a="map">← Map</button>`}`
+        : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>${St.isPlacePaywalled(S, place) ? `Unlock (${FULL_JOURNEY_PRICE})` : "Go there"}</button><button class="btn" data-a="map">← Map</button>`}
     </div>`);
   const go = el.querySelector("[data-a=go]");
-  if (go) go.onclick = () => { closeSheet(true); travel(place); };
+  if (go) go.onclick = () => {
+    if (St.isPlacePaywalled(S, place)) return openUnlockSheet({ targetPlace: place, onUnlock: () => travel(place) });
+    closeSheet(true);
+    travel(place);
+  };
   const sk = el.querySelector("[data-a=skies]");
   if (sk) sk.onclick = () => { closeSheet(true); app.screens.home.openTimes(); };
-  el.querySelector("[data-a=map]").onclick = () => openPlaces();
+  const en = el.querySelector("[data-a=ending]");
+  if (en) en.onclick = () => { closeSheet(true); show("ending", { replay: false }); };
+  const mp = el.querySelector("[data-a=map]");
+  if (mp) mp.onclick = () => openPlaces();
 }
 
 /* Preview card for the Next Stop or any future locked stop along the 10-stop journey. */
@@ -268,6 +278,7 @@ function openFuturePlace(place) {
 function travel(place) {
   const S = app.S;
   if (place !== "onsen" && !St.canTravel(S)) return toast("Finish your first garment at the hot spring first");
+  if (St.isPlacePaywalled(S, place)) return openUnlockSheet({ targetPlace: place, onUnlock: () => travel(place) });
   if (St.goTo(S, place)) { app.save(); show("home"); }
 }
 

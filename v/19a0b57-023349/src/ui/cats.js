@@ -12,7 +12,8 @@
 import { app, show, esc, $, $$, sheet, closeSheet, toast, wireTaps } from "./app.js";
 import * as St from "../state.js";
 import { catKindSvg, guestSvg, nappingSvg, yarnSwatchSvg, wardrobeThumbSvg } from "../art/index.js";
-import { ZONES, ZONE_IDS, TIMES, STEPS, TREATS, YARN_PATTERNS, YARN_COLOR_NAMES, isAnimal, priceOf, catCoat, singerWords, singerNote, timeById, yarnName, garmentName, knitOf, knitName } from "../content.js";
+import { ZONES, ZONE_IDS, TIMES, STEPS, TREATS, FULL_JOURNEY_PRICE, YARN_PATTERNS, YARN_COLOR_NAMES, isAnimal, priceOf, catCoat, singerWords, singerNote, timeById, yarnName, garmentName, knitOf, knitName } from "../content.js";
+import { openUnlockSheet } from "./unlock.js";
 
 /* the coin: a gold disc with a small fish. Drawn here until the art session draws one in the print's style */
 export const treatIcon = (s = 16) => `<svg class="treat" width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#e6b84f" stroke="#3e2a3c" stroke-width="1.6"/><path d="M5.2 10c1.6-2.6 4.6-2.9 6.6-.9l2.4-1.7v5.2l-2.4-1.7c-2 2-5 1.7-6.6-.9z" fill="#3e2a3c"/></svg>`;
@@ -63,19 +64,40 @@ function renderStore(root) {
   const S = app.S, { place, time } = now(S);
   const cast = St.castAt(S, place, time), shelf = St.shelfAt(S, place), singing = (id) => ZONES.find((z) => cast[z.id] === id);
   const napping = S.cats.filter((id) => !singing(id));
+  const today = St.todayKey(S, app.real());
+  const todayN = S.treats?.day === today ? S.treats.n : 0;
+  const passBanner = !S.fullJourney && !S.dev?.unlockAll
+    ? `<button class="store-pass" data-a="unlock-pass">
+        <span class="store-pass-art">${guestSvg("otter")}</span>
+        <span class="store-pass-info">
+          <em class="eyebrow">Full Journey Pass · ${esc(FULL_JOURNEY_PRICE)}</em>
+          <b>Unlock Stops 2–10 + Little Otter</b>
+          <small>One-time unlock · includes Little Otter free</small>
+        </span>
+        <span class="badge">${esc(FULL_JOURNEY_PRICE)}</span>
+      </button>`
+    : "";
   root.innerHTML = `
     <header class="topbar"><div class="where"><span class="place">Store</span></div>${purse(S)}</header>
     <section class="cats-tab">
+      ${passBanner}
+      <div class="treat-meter">
+        <div class="treat-meter-top"><b>Today’s singing treats</b><span>${todayN} / ${TREATS.perDay} takes</span></div>
+        <div class="treat-meter-bar"><i style="width:${Math.min(100, Math.round((todayN / TREATS.perDay) * 100))}%"></i></div>
+        <small class="muted">+${TREATS.take} per take · +${TREATS.garmentBonus} per finished garment · +${TREATS.placeBonus} per finished stop</small>
+      </div>
       <h4 class="cats-h">Your cats <i>${S.cats.length}</i></h4>
       <div class="cat-grid four">${S.cats.map((id) => { const z = singing(id); return card(S, id, { on: !!z, note: z ? onThe(z.id) : "asleep" }); }).join("")}</div>
       ${shelf.here.length ? `<h4 class="cats-h">They live here <i>keep one and it comes along</i></h4>
       <div class="cat-shelf">${shelf.here.map((id) => card(S, id, { note: singing(id) ? onThe(singing(id).id) : "", under: price(id, "Keep"), say: `${singing(id) ? `${onThe(singing(id).id)}, ` : ""}keep for ${priceOf(id)} treats` })).join("")}</div>` : ""}
       ${shelf.cats.length + shelf.animals.length ? `<h4 class="cats-h">More to bring home</h4>
-      <div class="cat-shelf">${[...shelf.cats.slice(0, 2), ...shelf.animals, ...shelf.cats.slice(2)].map((id) => card(S, id, { under: price(id), say: `${priceOf(id)} treats` })).join("")}</div>` : ""}
+      <div class="cat-shelf">${[...shelf.cats.slice(0, 2), ...shelf.animals, ...shelf.cats.slice(2)].map((id) => card(S, id, { tag: id === "otter" && !S.fullJourney ? "Pass gift" : "", under: price(id), say: `${priceOf(id)} treats` })).join("")}</div>` : ""}
       ${napping.length ? `<h4 class="cats-h">Asleep <i>you can pat them</i></h4>
       <div class="cat-naps" id="cat-naps">${napsSvg(napping, time)}</div>` : ""}
-      <p class="sub">Every take you sing through earns ${TREATS.take} treats, for the first ${TREATS.perDay} of a day.</p>
+      <p class="sub">Treats are only earned by singing — never sold. Wrong notes earn the exact same treats.</p>
     </section>`;
+  const up = $("[data-a=unlock-pass]", root);
+  if (up) up.onclick = () => openUnlockSheet({ onUnlock: () => renderStore(root) });
   wireTaps($("#cat-naps", root));
   $$(".cat-card", root).forEach((b) => (b.onclick = () => openSinger(b.dataset.cat)));
 }
@@ -212,6 +234,8 @@ export function openDress(zone, time) {
 /* ---------- the result sheet's line: what this take earned (t = recordTake's or retakeStep's `treats`) ---------- */
 export function treatLine(t) {
   if (!t) return "";
-  if (!t.got) return `<div class="treat-line"><span>That’s all the treats for today. Sing on if you like.</span></div>`;
-  return `<div class="treat-line"><span>${t.first ? "Enough for a cat now. It’s in the Store." : "For singing it through"}</span><b>${treatIcon(17)}+${t.got}</b></div>`;
+  const totalGot = (t.got || 0) + (t.bonus || 0);
+  if (!totalGot) return `<div class="treat-line"><span>That’s all the treats for today. Sing on if you like.</span></div>`;
+  const msg = t.bonus ? "Milestone bonus included! Visit the Store." : t.first ? "Enough for a cat now. It’s in the Store." : "For singing it through";
+  return `<div class="treat-line"><span>${msg}</span><b>${treatIcon(17)}+${totalGot}</b></div>`;
 }

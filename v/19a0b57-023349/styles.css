@@ -1336,3 +1336,127 @@ body { background: var(--sky, var(--soft)); }
 @media (prefers-reduced-motion: reduce) {
   .jmap-next-path, .jmap-node.is-here .jmap-pin { animation: none; }
 }
+
+/* ---------- Opening Animation V2 (6-beat camera & 10-stop route strip) ---------- */
+.st-theater[data-beat="1"] .st-stage { transform: scale(1.06) translate(1%, -1%); }
+.st-theater[data-beat="2"] .st-stage { transform: scale(1) translate(0, 0); }
+.st-theater[data-beat="3"] .st-stage { transform: scale(1.04) translate(0, -2%); }
+.st-theater[data-beat="4"] .st-stage { transform: scale(1.01) translate(0, 0); filter: brightness(.72); }
+.st-theater[data-beat="5"] .st-stage { transform: scale(1) translate(0, 0); filter: none; }
+.st-route-strip {
+  position: absolute; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 56px); max-width: 400px; margin: 0 auto; z-index: 15;
+  background: rgba(251, 244, 228, .94); border: 1.8px solid var(--key); border-radius: 18px; padding: 10px 12px;
+  box-shadow: 0 12px 30px rgba(10, 16, 28, .35), var(--flat); text-align: center;
+  animation: st-card-rise .48s cubic-bezier(.2, .9, .3, 1) both;
+}
+.st-route-strip[hidden] { display: none; }
+.st-route-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; }
+.st-r-stop { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; min-width: 0; }
+.st-r-stop svg { width: 38px; height: 45px; border-radius: 5px; border: 1.4px solid var(--key); background: #fffdf6; }
+.st-r-stop b { font-size: 10px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.st-r-dots { color: var(--coral); font-size: 11px; letter-spacing: 1px; font-weight: 900; transform: translateY(-8px); }
+
+/* ---------- Stop 10 Playable Ending: <Cast Off> (ending.js) ---------- */
+.screen.screen-ending { padding: 0; background: var(--paper); overflow-y: auto; }
+.end-screen { min-height: 100dvh; display: flex; flex-direction: column; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+.end-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.end-top .dots i.done { background: var(--leaf); }
+.end-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.end-foot { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.end-foot h2 { font-size: 22px; }
+.end-cta { margin-top: 4px; }
+
+/* Beat 1: Flippable Postcard with RETURN TO SENDER stamp */
+.end-flip-wrap { width: 100%; max-width: 340px; perspective: 1100px; }
+.end-pc-card { position: relative; width: 100%; aspect-ratio: 3 / 4; transform-style: preserve-3d; transition: transform .72s cubic-bezier(.22, .85, .32, 1); display: block; text-align: left; }
+.end-pc-card.is-flipped { transform: rotateY(180deg); }
+.end-pc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px;
+  background: #fffdf6; border: 2px solid var(--key); box-shadow: 0 12px 30px rgba(62, 42, 60, .18), var(--flat); overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.end-pc-pic { flex: 1; border-radius: 10px; overflow: hidden; border: 1.4px solid var(--key); background: #efe1c6; }
+.end-pc-pic svg { width: 100%; height: 100%; display: block; }
+.end-pc-cap { display: flex; flex-direction: column; }
+.end-pc-cap b { font-family: var(--display); font-size: 16px; }
+.end-pc-cap span { font-size: 13px; color: var(--muted); }
+.end-tap-badge { align-self: center; font-size: 12px; font-weight: 800; color: var(--coral); background: #fff0e8; border: 1.5px dashed var(--coral); padding: 4px 12px; border-radius: 999px; }
+
+.end-pc-back { transform: rotateY(180deg); background: #f8f0dc; justify-content: space-between; padding: 16px; }
+.end-pc-back-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1.5px dashed rgba(62, 42, 60, .24); padding-bottom: 10px; }
+.end-pc-addr { display: flex; flex-direction: column; gap: 1px; }
+.end-pc-addr small { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--muted); }
+.end-pc-addr b { font-family: var(--display); font-size: 18px; }
+.end-pc-addr span { font-size: 14px; color: var(--muted); }
+.end-pc-stamp { width: 46px; height: 54px; border-radius: 5px; overflow: hidden; border: 1.5px solid var(--key); background: #fffdf6; }
+.end-pc-stamp svg { width: 100%; height: 100%; }
+.end-pc-msg { font-size: 15px; line-height: 1.5; color: var(--ink); }
+.end-sig { font-family: var(--display); font-size: 15px; text-align: right; margin-top: 6px; color: var(--muted); }
+.end-rts-stamp { align-self: center; padding: 6px 14px; border: 3px solid var(--coral); border-radius: 8px; color: var(--coral);
+  font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: .08em; transform: rotate(-9deg); opacity: .9; }
+.end-stack-row { display: flex; align-items: center; gap: 5px; justify-content: center; }
+.end-mini-st { width: 24px; height: 28px; border-radius: 4px; overflow: hidden; border: 1px solid var(--key); }
+.end-mini-st svg { width: 100%; height: 100%; }
+.end-stack-more { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 4px; }
+
+/* Beat 2: Her Final Letter */
+.end-letter-sheet { width: 100%; max-width: 380px; background: #fbf4e4; border: 2px solid var(--key); border-radius: 20px; padding: 14px 16px;
+  box-shadow: var(--flat); display: flex; flex-direction: column; gap: 10px; }
+.end-let-head { width: 190px; margin: 0 auto; }
+.end-let-head svg { width: 100%; height: auto; }
+.end-let-body { display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+
+/* Beat 3: Un-Graded Final Row */
+.end-sing-stage { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.end-sing-judge { width: 100%; max-width: 260px; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; border: 2px solid var(--key); box-shadow: var(--flat); }
+.end-sing-judge svg { width: 100%; height: 100%; display: block; }
+.end-stave { width: 100%; height: auto; background: #fffdf6; border: 1.8px solid var(--key); border-radius: 16px; padding: 4px; }
+.end-st-node .end-st-ring { fill: #f3ead6; stroke: var(--key); stroke-width: 2; }
+.end-st-node text { font-size: 12px; font-weight: 800; fill: var(--muted); }
+.end-st-node.now .end-st-ring { fill: #fff3c7; stroke: #c9862a; stroke-width: 3; }
+.end-st-node.now text { fill: #9c6b08; }
+.end-st-node.done .end-st-ring { fill: #6fc17c; stroke: #2f7a3f; stroke-width: 2.2; }
+.end-st-node.done text { fill: #fffdf6; }
+.end-sing-meter { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; }
+
+/* Beat 4: Interactive Finger Cast Off Gesture */
+.end-cast-stage { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 8px; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.end-cast-svg { width: 100%; height: auto; border-radius: 18px; border: 2px solid var(--key); box-shadow: var(--flat); }
+.end-cast-hint { font-size: 13px; font-weight: 800; color: var(--coral); }
+
+/* Beat 5: Face #13 + Letter Back P.S. + 10th Postcard */
+.end-final-wrap { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+.end-final-art { width: 100%; max-width: 250px; margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; border: 2px solid var(--key); box-shadow: var(--flat); }
+.end-final-art svg { width: 100%; height: 100%; display: block; }
+.end-ps-card { background: #fff0e8; border: 1.8px dashed var(--coral); border-radius: 14px; padding: 10px 14px; text-align: center; }
+.end-ps-card p { font-family: var(--display); font-size: 16.5px; color: var(--coral); margin-top: 2px; }
+.end-tenth-card { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1.5px solid var(--key); border-radius: 14px; padding: 10px 12px; }
+.end-tenth-st { width: 38px; height: 45px; flex: none; border-radius: 5px; overflow: hidden; border: 1.3px solid var(--key); }
+.end-tenth-st svg { width: 100%; height: 100%; }
+.end-tenth-card b { display: block; font-size: 14px; }
+.end-tenth-card small { font-size: 11.5px; color: var(--muted); line-height: 1.3; display: block; }
+
+/* ---------- Full Journey Unlock Sheet & Store Treats Meter ---------- */
+.ulk-hero { display: flex; align-items: center; gap: 12px; }
+.ulk-otter { position: relative; width: 104px; flex: none; background: #f8eed9; border: 1.8px solid var(--key); border-radius: 16px; padding: 4px; }
+.ulk-otter svg { width: 100%; height: auto; }
+.ulk-gift-tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: var(--coral); color: #fffdf6; font-size: 10px; font-weight: 800; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.ulk-stamps { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0; }
+.ulk-st { width: 36px; height: 42px; border-radius: 5px; overflow: hidden; border: 1.4px solid var(--key); background: #fffdf6; }
+.ulk-st svg { width: 100%; height: 100%; }
+.ulk-more { font-size: 12px; font-weight: 800; color: var(--muted); margin-left: 4px; }
+.ulk-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.4; }
+.ulk-promise { text-align: center; font-size: 12.5px; font-weight: 800; color: var(--leaf); background: #edf5e8; border-radius: 10px; padding: 6px 10px; }
+
+.store-pass { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px;
+  background: #fdf6e4; border: 1.8px solid #d4961a; box-shadow: 0 2.5px 0 rgba(166, 109, 8, .22); text-align: left; }
+.store-pass-art { width: 58px; flex: none; }
+.store-pass-art svg { width: 100%; height: auto; }
+.store-pass-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.store-pass-info em { font-style: normal; font-size: 10px; color: #9c6b08; }
+.store-pass-info b { font-family: var(--display); font-size: 15.5px; color: var(--ink); line-height: 1.2; }
+.store-pass-info small { font-size: 11.5px; color: var(--muted); }
+
+.treat-meter { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 5px; }
+.treat-meter-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.treat-meter-top span { font-size: 12px; font-weight: 800; color: var(--brand); }
+.treat-meter-bar { height: 7px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+.treat-meter-bar i { display: block; height: 100%; border-radius: 99px; background: #d4961a; }
