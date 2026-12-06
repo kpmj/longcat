@@ -260,6 +260,29 @@ export function unlockFullJourney(S) {
   return { unlocked: true, gotOtter: !hadOtter };
 }
 
+/* Cheat / tester helper: opens all 10 stops immediately, unlocks Full Journey + Little Otter,
+   and allows traveling to any stop right away (even before finishing Stop 1's first garment). */
+export function unlockAllLocations(S) {
+  const fj = unlockFullJourney(S);
+  S.opened = [...PLACE_IDS.slice(1)];
+  if ((S.faces || 0) < STEPS) S.faces = STEPS;
+  S.ftue = "done";
+  return { ok: true, count: PLACE_IDS.length, gotOtter: fj.gotOtter };
+}
+
+export function applyCheatCode(S, raw) {
+  const code = String(raw || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (["longcat", "allplaces", "10stops", "castoff", "unlockall"].includes(code)) {
+    return { ...unlockAllLocations(S), kind: "locations" };
+  }
+  if (["treats", "fish", "moretreats"].includes(code)) {
+    S.treats = S.treats || { earned: 0, spent: 0, day: null, n: 0 };
+    S.treats.earned += 1000;
+    return { ok: true, kind: "treats", total: treatsOf(S) };
+  }
+  return { ok: false };
+}
+
 export function goTo(S, place) {
   if (!openedPlaces(S).includes(place)) return false;
   if (place !== "onsen" && !canTravel(S)) return false;
