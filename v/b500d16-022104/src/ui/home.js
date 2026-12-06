@@ -17,7 +17,7 @@ import { homeArt, catIconSvg } from "./home-art.js";
 import { fxWanted, startHomeFx, stopHomeFx } from "./home-fx.js";
 import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
-import { placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName } from "../content.js";
+import { PLACES, placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName } from "../content.js";
 import { tip } from "./tips.js";
 import { revealItem, cheerItem, prizeTap, itemLine } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
@@ -147,11 +147,15 @@ export function renderHome(root) {
   const unread = St.unreadLetters(S).filter((x) => x !== "onsen" || !S.onboarded);
   const special = St.visiting(S);
   /* all three on: the place is done; the middle button of the bottom row turns into Mix outfits */
-  let note = "";
+  let noteHtml = "";
   if (!time && !away) {
     const more = St.placeWaiting(S, place);
-    note = more ? `All three are on. ${placeById(more).name} is waiting.` : "All ten stops are complete!";
+    noteHtml = more
+      ? `${esc(`All three are on. ${placeById(more).name} is waiting.`)} <button class="linkish" data-act="places">Open map ›</button>`
+      : "All ten stops are complete!";
   }
+  const stopIdx = Math.max(1, PLACES.findIndex((x) => x.id === place) + 1);
+  const mapIco = `<svg class="home-map-ico" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.2L7.5 3.2L12.5 5.2L17.5 3.2V14.8L12.5 16.8L7.5 14.8L2.5 16.8Z"/><path d="M7.5 3.2V14.8M12.5 5.2V16.8"/></svg>`;
   const T = timeById(shown), nowName = timeById(time || "night").name.toLowerCase();
   const ftue = !away && S.ftue && S.ftue !== "done" ? S.ftue : null;
   const az = St.activeZone(S, place);
@@ -164,7 +168,7 @@ export function renderHome(root) {
     <div class="home-art" id="home-scene"></div>
     <header class="home-top">
       <div class="home-where">
-        <button class="home-pill paper" data-act="places" aria-label="${esc(p.name)}. Open the places"><b>${esc(p.name)}</b><i aria-hidden="true">▾</i></button>
+        <button class="home-pill paper map-pill" data-act="places" aria-label="${esc(p.name)}, stop ${stopIdx} of ${PLACES.length}. Open the 10-stop journey map">${mapIco}<b>${esc(p.name)}</b><span class="map-stop-tag">${stopIdx}/${PLACES.length}</span><i aria-hidden="true">▾</i></button>
         <button class="home-pill paper time${away ? " away" : ""}" data-act="times" aria-label="${esc(T.name)}${ahead ? ", looking ahead" : away ? ", looking back" : ""}. Open the times of day"><span>${esc(T.name)}</span><i aria-hidden="true">▾</i></button>
       </div>
       <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper voice" data-act="voice" aria-label="My voice growth">∿</button><button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
@@ -172,7 +176,7 @@ export function renderHome(root) {
     ${special ? '<span class="home-special paper">New Year visit</span>' : ""}
     <section class="home-tray paper" aria-label="The three garments">
       ${ftueBanner}
-      ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : note ? `<p class="home-note">${esc(note)}</p>` : ""}
+      ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : noteHtml ? `<p class="home-note">${noteHtml}</p>` : ""}
       <div class="home-cells">${garmentCells(S, place, shown)}</div>
     </section>`;
   const singBtn = document.querySelector("#dock .dock-sing");
@@ -226,10 +230,9 @@ export function renderHome(root) {
   wireCells(root);
   /* the garment just put on (Wear this one, the picker): its cat hops once */
   if (app.props.picked) setTimeout(() => app.screen === "home" && hopCat(document.getElementById("home-scene"), app.props.picked), 250);
-  /* the chips at the top left say where the judge is and when: the first opens the places (the designer, 2026-11-15), the
-     second the times of day of this place (2026-11-25; they used to be behind the Places row that says Here) */
-  const pc = $("[data-act=places]", root);
-  if (pc) pc.onclick = () => openPlaces();
+  /* the chips at the top left say where the judge is and when: the first opens the 10-stop journey map, the
+     second the skies / times of day of this place */
+  $$("[data-act=places]", root).forEach((b) => (b.onclick = () => openPlaces()));
   const tc = $("[data-act=times]", root);
   if (tc) tc.onclick = () => openTimes();
   if (app.props.unlockedSky) {

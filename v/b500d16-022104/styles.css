@@ -1216,3 +1216,123 @@ body { background: var(--sky, var(--soft)); }
 @media (prefers-reduced-motion: reduce) {
   .ftue-spot { animation: none; box-shadow: 0 0 0 3px #e8aa25; }
 }
+
+/* ---------- 10-Stop Illustrated Journey Map (places.js & art/print/map.js) ---------- */
+.home-pill.map-pill { padding: 0 10px 0 11px; gap: 5px; }
+.home-map-ico { flex: none; color: var(--hred); }
+.map-stop-tag { flex: none; font-size: 11px; font-weight: 800; color: var(--hi); background: rgba(62, 42, 60, .1); padding: 1px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.home-pill.map-pill b { font-size: 15.5px; }
+
+.jmap-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.jmap-count { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.jmap-count b { font-family: var(--display); font-size: 19px; color: var(--brand); font-variant-numeric: tabular-nums; }
+.jmap-count span { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+.jmap-track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: -4px 0 2px; }
+.jmap-track i { height: 6px; border-radius: 99px; background: rgba(62, 42, 60, .14); }
+.jmap-track i.open { background: #d4961a; }
+.jmap-track i.here { background: var(--coral); box-shadow: 0 0 0 1.5px rgba(191, 69, 45, .32); }
+.jmap-track i.done { background: var(--leaf); }
+
+.jmap-next-card { width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 16px;
+  background: #fdf6e4; border: 1.8px solid #d4961a; box-shadow: 0 2.5px 0 rgba(166, 109, 8, .22); text-align: left; }
+.jmap-next-card.ready { background: #fff4ec; border-color: var(--coral); box-shadow: 0 2.5px 0 rgba(191, 69, 45, .24); }
+.jmap-next-card.complete { background: #edf5e8; border-color: var(--leaf); box-shadow: 0 2.5px 0 rgba(79, 112, 64, .22); }
+.jmap-mini-stamp { width: 40px; height: 47px; flex: none; border-radius: 6px; overflow: hidden; border: 1.5px solid var(--key); background: #fffdf6; box-shadow: 0 1.5px 0 rgba(62, 42, 60, .2); }
+.jmap-mini-stamp svg { width: 100%; height: 100%; display: block; }
+.jmap-next-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.jmap-next-info .eyebrow { font-size: 10px; color: #9c6b08; }
+.jmap-next-card.ready .eyebrow { color: var(--coral); }
+.jmap-next-card.complete .eyebrow { color: var(--leaf); }
+.jmap-next-info b { font-family: var(--display); font-size: 16.5px; color: var(--ink); line-height: 1.2; }
+.jmap-next-info small { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.jmap-chev { font-size: 20px; font-weight: 800; color: var(--muted); flex: none; }
+.jmap-bar { display: block; width: 100%; height: 6px; border-radius: 99px; background: rgba(62, 42, 60, .12); overflow: hidden; margin-top: 4px; }
+.jmap-bar i { display: block; height: 100%; border-radius: 99px; background: var(--coral); transition: width .3s ease; }
+
+/* The illustrated woodblock trail map container */
+.jmap { position: relative; width: 100%; aspect-ratio: 360 / 840; border-radius: 18px; overflow: hidden;
+  border: 1.8px solid var(--key); box-shadow: var(--flat); background: #f5ebd6; flex: none; }
+.jmap-bg, .jmap-nodes { position: absolute; inset: 0; }
+.jmap-bg svg { width: 100%; height: 100%; display: block; }
+
+.jmap-next-path { animation: jmap-dash 1.2s linear infinite; }
+@keyframes jmap-dash { to { stroke-dashoffset: -26; } }
+
+.jmap-node { position: absolute; transform: translate(-50%, -50%); z-index: 2; padding: 0; background: none; border: 0; cursor: pointer; }
+.jmap-node:focus-visible .jmap-pin { outline: 3px solid var(--brand); outline-offset: 3px; }
+.jmap-node:active .jmap-pin { transform: scale(.94); }
+
+.jmap-pin { position: relative; width: 52px; height: 58px; display: block; border-radius: 10px; padding: 3px;
+  background: #fffdf6; border: 2px solid var(--key); box-shadow: 0 3px 0 rgba(62, 42, 60, .3); transition: transform .15s ease; }
+.jmap-stamp { display: block; width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
+.jmap-stamp svg { width: 100%; height: 100%; display: block; }
+
+.jmap-node.is-locked .jmap-pin { background: #f3ead6; border-style: dashed; border-color: rgba(62, 42, 60, .48); box-shadow: 0 2px 0 rgba(62, 42, 60, .14); }
+.jmap-node.is-locked .jmap-stamp { filter: sepia(.65) saturate(.45) opacity(.58); }
+.jmap-node.is-next.is-locked .jmap-pin { background: #fff9e6; border: 2px dashed #c9862a; box-shadow: 0 0 0 4px rgba(232, 170, 37, .24), 0 3px 0 rgba(166, 109, 8, .28); }
+.jmap-node.is-next.is-locked .jmap-stamp { filter: sepia(.22) saturate(.82) opacity(.88); }
+.jmap-node.is-here .jmap-pin { border: 2.5px solid var(--coral); box-shadow: 0 0 0 4px rgba(191, 69, 45, .22), 0 3.5px 0 rgba(62, 42, 60, .35);
+  animation: jmap-here-pulse 1.9s ease-out infinite; }
+@keyframes jmap-here-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(191, 69, 45, .28), 0 3.5px 0 rgba(62, 42, 60, .35); }
+  55% { box-shadow: 0 0 0 9px rgba(191, 69, 45, 0), 0 3.5px 0 rgba(62, 42, 60, .35); }
+}
+.jmap-node.is-done .jmap-pin { border-color: var(--leaf); }
+
+.jmap-num { position: absolute; left: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--key); color: #fffdf6; font-family: var(--display); font-size: 11px; font-weight: 700;
+  display: grid; place-items: center; border: 1.5px solid #fffdf6; }
+.jmap-node.is-locked .jmap-num { background: #8d7a7e; }
+.jmap-node.is-next .jmap-num { background: #c9862a; }
+.jmap-node.is-here .jmap-num { background: var(--coral); }
+.jmap-node.is-done .jmap-num { background: var(--leaf); }
+
+.jmap-pawn { position: absolute; right: -12px; top: -15px; width: 32px; height: 32px; border-radius: 50%;
+  background: #fffdf6; border: 1.8px solid var(--coral); box-shadow: 0 2px 6px rgba(62, 42, 60, .28); overflow: hidden; }
+.jmap-pawn svg { width: 100%; height: 100%; display: block; }
+
+.jmap-check, .jmap-env { position: absolute; right: -7px; bottom: -7px; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px; font-weight: 900; border: 1.5px solid #fffdf6; }
+.jmap-check { background: var(--leaf); color: #fffdf6; }
+.jmap-env { background: var(--coral); color: #fffdf6; top: -7px; bottom: auto; }
+
+/* Inward signpost label card beside each pin */
+.jmap-card { position: absolute; top: 50%; transform: translateY(-50%); width: 164px; padding: 6px 9px; border-radius: 12px;
+  background: rgba(255, 253, 246, .95); border: 1.5px solid rgba(62, 42, 60, .28); box-shadow: 0 2px 0 rgba(62, 42, 60, .14);
+  display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.jmap-node.side-right .jmap-card { left: calc(100% + 10px); }
+.jmap-node.side-left .jmap-card { right: calc(100% + 10px); text-align: right; align-items: flex-end; }
+.jmap-node.is-here .jmap-card { border-color: var(--coral); background: #fffdf6; box-shadow: 0 2.5px 0 rgba(191, 69, 45, .24); }
+.jmap-node.is-next .jmap-card { border-color: #d4961a; background: #fffbf0; }
+.jmap-node.is-locked:not(.is-next) .jmap-card { background: rgba(249, 243, 229, .86); border-style: dashed; border-color: rgba(62, 42, 60, .24); box-shadow: none; }
+
+.jmap-card-top { display: flex; align-items: center; gap: 5px; }
+.jmap-node.side-left .jmap-card-top { flex-direction: row-reverse; }
+.jmap-stop-no { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.jmap-tag { font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; line-height: 1.35; }
+.jmap-tag.here { background: var(--coral); color: #fffdf6; }
+.jmap-tag.next { background: #f3c95c; color: #5c3b00; }
+.jmap-tag.done { background: #e3efd9; color: #2f5d1f; }
+
+.jmap-card b { font-family: var(--display); font-size: 14.5px; line-height: 1.18; color: var(--ink); }
+.jmap-node.is-locked:not(.is-next) .jmap-card b { color: #6c5965; }
+.jmap-card small { font-size: 11px; color: var(--muted); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.jmap-pips { display: inline-flex; gap: 3px; margin-top: 2px; }
+.jmap-pips i { width: 12px; height: 4px; border-radius: 99px; background: rgba(62, 42, 60, .15); }
+.jmap-pips i.on { background: var(--coral); }
+.jmap-node.is-done .jmap-pips i.on { background: var(--leaf); }
+
+/* Preview sheet for Next / future locked stops */
+.jmap-preview-stamp { width: 68px; height: 80px; flex: none; border-radius: 10px; overflow: hidden; border: 2px solid var(--key); background: #fffdf6; padding: 3px; box-shadow: var(--flat); }
+.jmap-preview-stamp svg { width: 100%; height: 100%; display: block; border-radius: 6px; }
+.jmap-unlock-box { background: var(--soft); border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+
+@media (max-width: 365px) {
+  .jmap-card { width: 144px; padding: 5px 7px; }
+  .jmap-pin { width: 46px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jmap-next-path, .jmap-node.is-here .jmap-pin { animation: none; }
+}

@@ -8,6 +8,7 @@ export { faceIconSvg } from "./print/judge.js";
 export { laneCatSvg, segmentSvg } from "./print/lane.js";
 export { yarnSwatchSvg, YARN_COLORS, YARN_TYPES } from "./print/yarn.js";
 export { postcardSvg, letterSvg, placeThumbSvg, wardrobeThumbSvg, catKindSvg, guestSvg, wrapCaption } from "./print/cards.js";
+export { journeyMapBgSvg, stampSvg, MAP_W, MAP_H, MAP_NODES } from "./print/map.js";
 export { ART_CSS } from "./css.js";
 
 /* For a page that lays the scene out itself (the full-screen home, src/ui/home-art.js), so the UI does not reach into
