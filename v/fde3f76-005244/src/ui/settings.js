@@ -60,6 +60,7 @@ function render(root) {
         <p class="muted small">Only a letter, never a daily reminder. Phone notifications aren’t built yet; for now the letter shows up in the game.</p>
       </div>
       <div class="card"><h4>Help</h4>
+        <div class="set"><span><b>Opening story</b><small>Replay the full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
         <div class="set"><span><b>Show the tips again</b></span><button class="btn small" data-a="tips">Reset</button></div>
         <div class="set"><span><b>Start over</b><small>Clears progress, postcards and range in this browser</small></span><button class="btn small danger-line" data-a="reset">Clear</button></div>
       </div>
@@ -81,6 +82,7 @@ function render(root) {
   $("[data-a=sound]", root).onchange = (e) => { S.settings.sound = e.target.checked; setMuted(!S.settings.sound); app.save(); };
   $("[data-a=music]", root).onchange = (e) => { S.settings.music = e.target.checked; app.save(); };
   $("[data-a=letters]", root).onchange = (e) => { S.settings.letterNotify = e.target.checked; app.save(); if (e.target.checked) toast("Noted. Notifications aren’t built yet; letters show up in the game."); };
+  $("[data-a=story]", root).onclick = () => { audioContext(); show("onboard", { step: "story", replay: true }); };
   $("[data-a=tips]", root).onclick = () => { resetTips(); toast("The tips will show again."); };
   $("[data-a=dev]", root).onclick = () => openDev();
   $("[data-a=reset]", root).onclick = () => confirmReset();

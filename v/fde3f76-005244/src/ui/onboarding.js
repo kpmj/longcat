@@ -69,6 +69,36 @@ function playEnvelopeSlide() {
   } catch { /* ignore */ }
 }
 
+/* The old lady (the Knitter) in warm storybook silhouette & hands only (never showing a face):
+   her silver bun, shawl shoulder, and knitted cream sweater cuffs clasping the bamboo needles.
+   In Beat 1 (winter), #st-knitter fades out like watercolor memory while the needles stay frozen mid-row. */
+function storyKnitterSvg() {
+  return `<g id="st-knitter" class="st-knitter">
+    <g class="st-knit-sway">
+      <!-- Soft warm shoulder & shawl silhouette on the left foreground -->
+      <path d="M-12 248 C18 242 54 258 72 296 L84 378 L-12 396 Z" fill="#8b4d3b" stroke="#262122" stroke-width="2" stroke-linejoin="round" opacity=".92"/>
+      <path d="M-8 258 C20 256 48 272 64 304 L72 346 C44 334 16 334 -8 340 Z" fill="#c77d58" opacity=".45"/>
+      <!-- Silver hair bun & gentle head silhouette (facing right toward the needles & Judge) -->
+      <circle cx="8" cy="216" r="15" fill="#d9d6cf" stroke="#262122" stroke-width="1.8"/>
+      <line x1="-2" y1="204" x2="20" y2="224" stroke="#bf452d" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M12 200 C36 196 54 214 52 238 C50 256 36 264 20 262 C4 260 0 242 2 224 C3 210 7 202 12 200 Z" fill="#e6e2da" stroke="#262122" stroke-width="1.9"/>
+      <path d="M18 205 C34 204 45 216 44 232" fill="none" stroke="#b9b3a7" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- Warm cream knit sleeves reaching gently toward the bamboo needles -->
+      <path d="M16 312 C38 334 52 356 76 374 L64 390 C38 372 18 352 0 330 Z" fill="#f3e6cf" stroke="#262122" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M48 310 C82 326 112 346 136 366 L124 382 C98 364 68 346 38 332 Z" fill="#f3e6cf" stroke="#262122" stroke-width="1.9" stroke-linejoin="round"/>
+      <!-- Gentle hands clasping the left & right needles -->
+      <g class="st-hand-l">
+        <ellipse cx="75" cy="382" rx="12" ry="9" transform="rotate(-16 75 382)" fill="#efc9a8" stroke="#262122" stroke-width="1.7"/>
+        <path d="M68 380 Q76 375 83 381" fill="none" stroke="#b58360" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+      <g class="st-hand-r">
+        <ellipse cx="131" cy="374" rx="12" ry="9" transform="rotate(18 131 374)" fill="#efc9a8" stroke="#262122" stroke-width="1.7"/>
+        <path d="M124 374 Q131 369 138 375" fill="none" stroke="#b58360" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>`;
+}
+
 function storyBasketSvg() {
   return `<g id="st-basket" class="st-knitting">
     <g class="st-strip">
@@ -109,7 +139,7 @@ function storyWindowSnowSvg() {
 
 const sliceSvg = (svg) => svg.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
 
-function storyStep(root, initialBeat = 0) {
+function storyStep(root, initialBeat = 0, replay = false) {
   stopStory();
   const S = app.S;
   const p = placeById("onsen");
@@ -126,56 +156,69 @@ function storyStep(root, initialBeat = 0) {
 
   const BEATS = [
     {
-      eyebrow: "Memory · The Living Room",
-      line: "She never knitted a row without singing it. One breath, one row.",
-      dur: 4500,
+      eyebrow: "Memory · Her Living Room",
+      line: "She never knitted a row without singing it. One breath, one row — while the cats slept in the wool.",
+      dur: 5000,
     },
     {
-      eyebrow: "Since Last Winter",
-      line: "Winter came. It woke up in the armchair — and did not get up.",
-      dur: 4400,
+      eyebrow: "Last Winter",
+      line: "Then winter came. The needles stopped mid-row, the chair grew quiet, and the Judge did not get up.",
+      dur: 5000,
     },
     {
       eyebrow: "The Doorstep",
-      line: "The cats were asleep in the wool. Then a letter came.",
+      line: "Until one cold morning, a letter slipped under the door.",
       dur: 0,
     },
     {
       eyebrow: "A Familiar Handwriting",
-      line: "It knew the handwriting. So it brought the cats and the needles.",
+      line: "It knew the handwriting at once. So it packed the cats, and whatever was left on the needles.",
       dur: 0,
     },
   ];
 
   root.innerHTML = `
-    <section class="st-theater" id="st-theater">
-      <div class="st-top">
-        <div class="st-dots" id="st-dots">${BEATS.map((_, i) => `<button type="button" class="st-dot" data-b="${i}" aria-label="Story part ${i + 1}"></button>`).join("")}</div>
-        <button type="button" class="st-skip" data-a="skip">Skip ›</button>
-      </div>
-      <div class="st-frame" id="st-frame">
+    <section class="st-theater" id="st-theater" data-beat="0">
+      <div class="st-stage" id="st-stage">
         <div class="st-scene warm" id="st-warm">${warmScene}</div>
         <div class="st-scene cold st-layer-off" id="st-cold">${coldScenes.sleep}</div>
+        <div class="st-warm-glow" id="st-warm-glow"></div>
         <svg class="st-overlay" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="st-door-grad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="#fff4cc" stop-opacity=".88"/>
+              <stop offset="45%" stop-color="#ffe299" stop-opacity=".32"/>
+              <stop offset="100%" stop-color="#ffe299" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
           ${storyWindowSnowSvg()}
           ${storyBasketSvg()}
-          <g id="st-notes" transform="translate(104 342)">
-            <g class="st-note"><text x="0" y="0" font-size="22" font-weight="800" fill="#bf452d" stroke="#fffdf6" stroke-width="0.9">♪</text></g>
-            <g class="st-note n2"><text x="26" y="-12" font-size="19" font-weight="800" fill="#1d3150">♫</text></g>
-            <g class="st-note n3"><text x="-18" y="-8" font-size="17" font-weight="800" fill="#d99526">♪</text></g>
+          ${storyKnitterSvg()}
+          <g id="st-notes" transform="translate(106 334)">
+            <g class="st-note"><text x="0" y="0" font-size="24" font-weight="800" fill="#bf452d" stroke="#fffdf6" stroke-width="1">♪</text></g>
+            <g class="st-note n2"><text x="28" y="-14" font-size="20" font-weight="800" fill="#1d3150" stroke="#fffdf6" stroke-width=".7">♫</text></g>
+            <g class="st-note n3"><text x="-18" y="-10" font-size="18" font-weight="800" fill="#d99526" stroke="#fffdf6" stroke-width=".7">♪</text></g>
           </g>
           <g id="st-cats"></g>
+          <g id="st-door-light" class="st-layer-off">
+            <rect x="60" y="458" width="280" height="44" fill="url(#st-door-grad)"/>
+            <line x1="90" y1="497" x2="310" y2="497" stroke="#fff7d6" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
           <g id="st-env-slot"></g>
         </svg>
-        <button type="button" class="st-open-pill" id="st-open-pill" hidden>✉ Tap to open the letter</button>
-        <div class="st-letter-card" id="st-letter-card" hidden>
-          <div class="st-let-pic">${letterSvg({ place: "onsen", special: false })}</div>
-          ${p.letter.map((l) => `<p>${esc(l)}</p>`).join("")}
-          <div class="st-let-ps">P.S. Bring the cats. Bring whatever is on the needles.</div>
-        </div>
+      </div>
+      <div class="st-top">
+        <div class="st-dots" id="st-dots">${BEATS.map((_, i) => `<button type="button" class="st-dot" data-b="${i}" aria-label="Story part ${i + 1}"></button>`).join("")}</div>
+        <button type="button" class="st-skip" data-a="skip">${replay ? "Close ✕" : "Skip ›"}</button>
+      </div>
+      <button type="button" class="st-open-pill" id="st-open-pill" hidden>✉ Tap the letter to open</button>
+      <div class="st-letter-card" id="st-letter-card" hidden>
+        <div class="st-let-pic">${letterSvg({ place: "onsen", special: false })}</div>
+        ${p.letter.map((l) => `<p>${esc(l)}</p>`).join("")}
+        <div class="st-let-ps">P.S. Bring the cats. Bring whatever is on the needles.</div>
       </div>
       <div class="st-caption">
-        <p class="eyebrow" id="st-eyebrow"></p>
+        <p class="st-eyebrow" id="st-eyebrow"></p>
         <p class="st-line" id="st-line"></p>
         <div class="st-actions">
           <button type="button" class="btn primary big" id="st-next">Next</button>
@@ -184,22 +227,23 @@ function storyStep(root, initialBeat = 0) {
     </section>`;
 
   ST = { beat: -1, timer: 0, nodes: [], coldKey: "sleep" };
-  const spots = [[288, 446], [334, 458], [258, 460]];
+  const spots = [[288, 434], [334, 446], [254, 448]];
   const renderCats = (awake, hop) => {
     const src = awake ? catsAwakeSvg : catsSleepSvg;
     const marks = !awake
-      ? `<g transform="translate(310 410)"><g class="st-zzz"><text font-size="14" font-weight="800" fill="#1d3150">z</text></g><g class="st-zzz z2"><text x="12" y="-10" font-size="18" font-weight="800" fill="#1d3150">Z</text></g></g>`
-      : hop ? `<g transform="translate(306 402)"><text font-size="21" font-weight="900" fill="#bf452d">!</text></g>` : "";
+      ? `<g transform="translate(310 398)"><g class="st-zzz"><text font-size="14" font-weight="800" fill="#1d3150">z</text></g><g class="st-zzz z2"><text x="12" y="-10" font-size="18" font-weight="800" fill="#1d3150">Z</text></g></g>`
+      : hop ? `<g transform="translate(306 390)"><text font-size="22" font-weight="900" fill="#bf452d">!</text></g>` : "";
     return spots.map(([x, y], i) => `<g transform="translate(${x} ${y})"><g class="${hop ? `st-cat-hop d${i + 1}` : ""}">${src[i]}</g></g>`).join("") + marks;
   };
 
-  const goToMic = () => { stopStory(); show("onboard", { step: "mic" }); };
+  const leaveStory = () => { stopStory(); show(replay ? "settings" : "onboard", replay ? {} : { step: "mic" }); };
 
   const applyBeat = (b, withSound = true) => {
     if (!ST) return;
     clearTimeout(ST.timer); ST.timer = 0;
     ST.beat = b;
     const info = BEATS[b];
+    $("#st-theater", root).dataset.beat = String(b);
     $("#st-eyebrow", root).textContent = info.eyebrow;
     $("#st-line", root).textContent = info.line;
     root.querySelectorAll(".st-dot").forEach((d, i) => d.classList.toggle("on", i === b));
@@ -212,17 +256,20 @@ function storyStep(root, initialBeat = 0) {
     }
     coldEl.classList.toggle("st-layer-off", b === 0);
     coldEl.classList.toggle("st-clock-spin", b === 1);
+    $("#st-warm-glow", root).classList.toggle("st-layer-off", b !== 0);
+    $("#st-knitter", root).classList.toggle("st-faded", b !== 0);
     $("#st-snow", root).classList.toggle("st-layer-off", b === 0);
     $("#st-basket", root).classList.toggle("st-knitting", b === 0);
     $("#st-notes", root).classList.toggle("st-layer-off", b !== 0);
+    $("#st-door-light", root).classList.toggle("st-layer-off", b !== 2);
 
     $("#st-cats", root).innerHTML = b === 0 ? renderCats(true, false) : b === 1 ? renderCats(false, false) : renderCats(true, true);
 
     const envSlot = $("#st-env-slot", root);
     if (b === 2) {
-      envSlot.innerHTML = `<g class="st-env" id="st-env-svg"><rect x="-38" y="-24" width="76" height="48" rx="5" fill="#fbf4e4" stroke="#262122" stroke-width="2.2"/><path d="M-36 -22 L0 5 L36 -22" fill="none" stroke="#262122" stroke-width="1.9" stroke-linejoin="round"/><rect x="16" y="-18" width="14" height="16" fill="#5d8ba3" stroke="#262122" stroke-width="1.3"/><circle cx="0" cy="4" r="6.5" fill="#bf452d" stroke="#262122" stroke-width="1.4"/></g>`;
+      envSlot.innerHTML = `<g class="st-env" id="st-env-svg"><rect x="-42" y="-26" width="84" height="52" rx="6" fill="#fbf4e4" stroke="#262122" stroke-width="2.2"/><path d="M-40 -24 L0 6 L40 -24" fill="none" stroke="#262122" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="-20" width="14" height="16" fill="#5d8ba3" stroke="#262122" stroke-width="1.3"/><circle cx="0" cy="5" r="7" fill="#bf452d" stroke="#262122" stroke-width="1.5"/></g>`;
       const envEl = $("#st-env-svg", root);
-      if (envEl) envEl.onclick = () => applyBeat(3, true);
+      if (envEl) envEl.onclick = (e) => { e.stopPropagation(); applyBeat(3, true); };
     } else {
       envSlot.innerHTML = "";
     }
@@ -233,12 +280,12 @@ function storyStep(root, initialBeat = 0) {
     const nextBtn = $("#st-next", root);
     if (b < 2) {
       nextBtn.textContent = "Next";
-      nextBtn.className = "btn ghost big";
+      nextBtn.className = "btn st-ghost-btn big";
     } else if (b === 2) {
       nextBtn.textContent = "Open the letter";
       nextBtn.className = "btn primary big";
     } else {
-      nextBtn.textContent = "Pack the needles & go →";
+      nextBtn.textContent = replay ? "Done" : "Pack the needles & go →";
       nextBtn.className = "btn primary big";
     }
 
@@ -255,11 +302,16 @@ function storyStep(root, initialBeat = 0) {
     }
   };
 
-  $("[data-a=skip]", root).onclick = goToMic;
+  $("[data-a=skip]", root).onclick = leaveStory;
   $("#st-open-pill", root).onclick = () => applyBeat(3, true);
+  $("#st-stage", root).onclick = () => {
+    if (!ST) return;
+    if (ST.beat < 2) applyBeat(ST.beat + 1, true);
+    else if (ST.beat === 2) applyBeat(3, true);
+  };
   $("#st-next", root).onclick = () => {
     if (ST.beat < 3) applyBeat(ST.beat + 1, true);
-    else goToMic();
+    else leaveStory();
   };
   root.querySelectorAll(".st-dot").forEach((d) => {
     d.onclick = () => applyBeat(Number(d.dataset.b), true);
@@ -332,9 +384,9 @@ function letterStep(root) {
   };
 }
 
-function render(root, { step = "welcome", beat = 0 } = {}) {
+function render(root, { step = "welcome", beat = 0, replay = false } = {}) {
   if (step !== "story") stopStory();
-  if (step === "story") return storyStep(root, beat);
+  if (step === "story") return storyStep(root, beat, replay);
   if (step === "letter") return letterStep(root);
   if (step === "mic") return micStep(root);
   welcome(root);
