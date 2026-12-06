@@ -305,7 +305,7 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
   const z = ZONES.find((x) => x.id === zone), name = garmentName(time, zone);
   const folds = steps.map((st, i) => (st?.tuft ? i + 1 : 0)).filter(Boolean);
   const others = ZONES.filter((x) => x.id !== zone && !St.garmentDone(S, place, time, x.id));
-  const inTutorial = !St.tutorialDone(S);
+  const lockedBeforeFirst = S.ftue === "pick" || S.ftue === "sing";
   const grid = ladderFor(zone, time).map((d, i) => {
     const k = i + 1, isGold = !!(steps[i]?.gold), st = k <= n ? (folds.includes(k) ? "fold" : isGold ? "done gold" : "done") : k === n + 1 && !done ? "next" : "todo";
     /* a step already sung can be sung again (the designer, 2026-11-14: "allow user to go back to the previous drills
@@ -326,9 +326,9 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
     note = "This time of day isn’t reached yet. It is open for looking only, in the dev tools.";
     buttons = `<button class="btn primary" data-a="close">OK</button>`;
   } else if (active) {
-    buttons = `<div class="row"><button class="btn primary" data-a="sing">Sing step ${n + 1}</button>${others.length && !inTutorial ? `<button class="btn" data-a="other">Wear another one</button>` : ""}</div>`;
-  } else if (inTutorial) {
-    note = "The first garment is the tutorial. Finish it first, then you can switch any time.";
+    buttons = `<div class="row"><button class="btn primary" data-a="sing">Sing step ${n + 1}</button>${others.length && !lockedBeforeFirst ? `<button class="btn" data-a="other">Wear another one</button>` : ""}</div>`;
+  } else if (lockedBeforeFirst) {
+    note = "Finish the first step with the Hat cat first, then you can switch to any cat anytime.";
     buttons = `<button class="btn primary" data-a="close">OK</button>`;
   } else {
     note = St.activeZone(S, place) ? `The ${garmentName(time, St.activeZone(S, place)).toLowerCase()} keeps its steps and waits for you.` : "";
