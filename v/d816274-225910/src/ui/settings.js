@@ -13,6 +13,7 @@ import { loadFile } from "../audio/files.js";
 import { DEMO_VOICES } from "../audio/demo-voices.js";
 import { MUSIC, setTune, startMusic, stopMusic, setTapSource, prepareTaps, tapSound, musicState } from "../audio/ambient.js";
 import { openMic, closeMic, readMic, micReady, MIC_MODES, setMicMode, micMode } from "../audio/mic.js";
+import { isNativeIos, nativeMicState } from "../native.js";
 import { resetTips } from "./tips.js";
 import { openVoiceCard } from "./voice-card.js";
 
@@ -25,13 +26,14 @@ function firstNote(S) {
 
 async function micState() {
   if (micReady()) return "allowed";
+  if (isNativeIos()) return nativeMicState();
   try { const p = await navigator.permissions?.query({ name: "microphone" }); if (p) return p.state === "granted" ? "allowed" : p.state === "denied" ? "blocked" : "ask"; } catch {}
   return "ask";
 }
 const MIC_LINE = {
   allowed: ["ok", "Allowed", "Pitch only. Nothing is recorded and nothing leaves this phone."],
   ask: ["", "Not asked yet", "The game asks the first time you sing. Pitch only, nothing is recorded."],
-  blocked: ["no", "Blocked", "In the address bar, tap the ᴀA or lock icon and set Microphone to Allow."],
+  blocked: ["no", "Blocked", isNativeIos() ? "Open iPhone Settings → Longcat and turn on Microphone." : "In the address bar, tap the ᴀA or lock icon and set Microphone to Allow."],
 };
 
 function render(root) {
@@ -87,9 +89,12 @@ function render(root) {
 /* Test the microphone: a moving level bar and the note it hears, so a player can tell what is wrong. */
 export async function openMicTest() {
   audioContext();
+  const help = isNativeIos()
+    ? "If the bar doesn’t move: check iPhone Settings → Longcat → Microphone, and that nothing covers the bottom microphone."
+    : "If the bar doesn’t move: check that this page may use the microphone (the ᴀA or lock icon in the address bar), and that nothing covers it.";
   const el = sheet(`<h3>Say “ahh”</h3><div class="meter"><i id="mt-bar"></i></div>
     <div class="heard"><b id="mt-note">–</b><span id="mt-say">Listening…</span></div>
-    <p class="muted small">If the bar doesn’t move: check that this page may use the microphone (the ᴀA or lock icon in the address bar), and that nothing covers it.</p>
+    <p class="muted small">${help}</p>
     <button class="btn primary" data-a="done">Done</button>`, { onClose: () => end() });
   let raf = 0, live = true;
   /* close the microphone again: on iPhone an open microphone keeps every sound quiet, like a call */

@@ -7,6 +7,7 @@ import { sceneSvg, letterSvg, judgeBustSvg, loaf } from "../art/index.js";
 import { createHold, feedHold, rangeFrom, HOLD_SECONDS } from "../drill/range.js";
 import { audioContext, wakeAudio, chime, demoNote, now } from "../audio/synth.js";
 import { closeMic } from "../audio/mic.js";
+import { isNativeIos, nativeOpenSettings } from "../native.js";
 import { noteName } from "../audio/pitch.js";
 import { ZONES, placeById } from "../content.js";
 import { warmTakeAudio } from "./take-screen.js";
@@ -297,10 +298,16 @@ function micStep(root) {
 
 /* The microphone was refused: say how to fix it, not why. */
 export function micBlocked(retry, away, awayLabel = "Home") {
-  const el = sheet(`<h3>Singing needs the microphone</h3><p class="muted">This page isn’t allowed to use it yet. Nothing is recorded and nothing leaves this phone.</p>
-    <ol class="fix"><li>Tap the <b>ᴀA</b> or lock icon in the address bar.</li><li>Set <b>Microphone</b> to <b>Allow</b>.</li><li>Come back and tap “Try again”.</li></ol>
-    <div class="row"><button class="btn primary" data-a="retry">Try again</button><button class="btn" data-a="away">${esc(awayLabel)}</button></div>
+  const native = isNativeIos();
+  const steps = native
+    ? `<ol class="fix"><li>Open iPhone <b>Settings → Longcat</b>.</li><li>Turn on <b>Microphone</b>.</li><li>Come back and tap “Try again”.</li></ol>`
+    : `<ol class="fix"><li>Tap the <b>ᴀA</b> or lock icon in the address bar.</li><li>Set <b>Microphone</b> to <b>Allow</b>.</li><li>Come back and tap “Try again”.</li></ol>`;
+  const el = sheet(`<h3>Singing needs the microphone</h3><p class="muted">${native ? "Microphone access is turned off in iPhone Settings." : "This page isn’t allowed to use it yet."} Nothing is recorded and nothing leaves this phone.</p>
+    ${steps}
+    <div class="row">${native ? `<button class="btn primary" data-a="settings">Open Settings</button><button class="btn" data-a="retry">Try again</button>` : `<button class="btn primary" data-a="retry">Try again</button>`}<button class="btn" data-a="away">${esc(awayLabel)}</button></div>
     ${app.S.dev.panel ? `<button class="btn ghost" data-a="touch">Use the touch voice (testing)</button>` : ""}`, { dismissable: false });
+  const sBtn = el.querySelector("[data-a=settings]");
+  if (sBtn) sBtn.onclick = () => nativeOpenSettings();
   el.querySelector("[data-a=retry]").onclick = () => { closeSheet(true); retry(); };
   el.querySelector("[data-a=away]").onclick = () => { closeSheet(true); away(); };
   const t = el.querySelector("[data-a=touch]");
