@@ -51,8 +51,8 @@ const HOP = 0.16; // the demo head leaves for the next note this long before it 
 /* The head moves like a soft spring: it starts gently and settles without overshooting (time based, so
    phones keep up). Within a note it follows the voice quickly; landing on another note it takes a little
    longer (the designer, 2026-11-14: "it feels a bit rushed ... add a very slight delay when landing on the next note"). */
-const FOLLOW = 0.075; // seconds: smooth, calm tracking within a steady note without twitching
-const LAND = 0.135; // seconds: graceful visible trajectory when gliding between notes
+const FOLLOW = 0.032; // seconds: responsive, silky tracking within a note without twitching
+const LAND = 0.068; // seconds: crisp, fluid glide between notes with visible trajectory
 let R = null;
 let keepMicNext = false; // keep mic & audio context warm across chained Next-step / Flow-run takes
 let flowTimer = 0;
@@ -1200,34 +1200,24 @@ function draw(v, dt = 1 / 60) {
     let displayMidi = null;
     if (hv != null) {
       R.dropT = 0;
-      /* 3-frame median filter rejects single-frame pitch blips/twitches without adding lag */
+      /* 3-frame median filter rejects single-frame pitch spikes/twitches without adding ramp lag */
       R.headBuf.push(seen.midi);
       if (R.headBuf.length > 3) R.headBuf.shift();
       const sorted = [...R.headBuf].sort((a, b) => a - b);
-      const med = sorted[sorted.length >> 1];
-      if (R.smoothMidi == null) {
-        R.smoothMidi = med;
-      } else {
-        /* Gentle deadband when singing steadily inside a reasonable range of the target note */
-        const nearTarget = activeNote && Math.abs(med - activeNote.midi) <= 0.48;
-        const delta = med - R.smoothMidi;
-        if (!nearTarget || Math.abs(delta) > 0.09) {
-          R.smoothMidi += delta * (nearTarget ? 0.35 : 0.65);
-        }
-      }
-      displayMidi = R.smoothMidi;
+      displayMidi = sorted[sorted.length >> 1];
+      R.smoothMidi = displayMidi;
     } else {
-      /* Brief dropout hold (< 0.14s) prevents snapping to guideY and back on 1-frame unvoiced dips */
+      /* Short dropout hold (< 0.08s) prevents 1-frame unvoiced dips from snapping to guideY */
       R.dropT += dt;
-      if (R.dropT < 0.14 && R.smoothMidi != null) displayMidi = R.smoothMidi;
+      if (R.dropT < 0.08 && R.smoothMidi != null) displayMidi = R.smoothMidi;
       else { R.headBuf.length = 0; R.smoothMidi = null; }
     }
     const want = displayMidi != null ? yOf(displayMidi) : guideY(tp);
     const semitone = Math.abs(yOf(61) - yOf(60));
-    springHead(want, displayMidi == null ? 0.12 : Math.abs(want - R.headY) > semitone * 0.75 ? LAND : FOLLOW, dt);
+    springHead(want, displayMidi == null ? 0.075 : Math.abs(want - R.headY) > semitone ? LAND : FOLLOW, dt);
     /* Record smooth visible trajectory trail behind the cat head */
     R.trail.push({ t: tp, y: R.headY });
-    while (R.trail.length > 16 || (R.trail.length && tp - R.trail[0].t > 0.28)) R.trail.shift();
+    while (R.trail.length > 14 || (R.trail.length && tp - R.trail[0].t > 0.22)) R.trail.shift();
     const trailEl = document.getElementById("lane-trail");
     if (trailEl) {
       const pts = R.trail.map((pt) => `${X(pt.t).toFixed(1)},${pt.y.toFixed(1)}`).join(" ");
