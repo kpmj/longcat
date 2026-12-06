@@ -62,7 +62,8 @@ function render(root) {
       <div class="card"><h4>Help</h4>
         <div class="set"><span><b>Opening story (V2)</b><small>Replay the 6-part full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
         <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
-        <div class="set"><span><b>Cheat code</b><small>Enter a secret code to unlock all 10 stops</small></span><button class="btn small" data-a="cheat">Enter</button></div>
+        <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all 10 locations &amp; Little Otter</span></label>
+        <label class="toggle"><input type="checkbox" data-a="free-treats" ${S.dev.freeTreats ? "checked" : ""}><span>Unlimited treats (9,999 in Store)</span></label>
         <div class="set"><span><b>Show the tips again</b></span><button class="btn small" data-a="tips">Reset</button></div>
         <div class="set"><span><b>Start over</b><small>Clears progress, postcards and range in this browser</small></span><button class="btn small danger-line" data-a="reset">Clear</button></div>
       </div>
@@ -86,7 +87,19 @@ function render(root) {
   $("[data-a=letters]", root).onchange = (e) => { S.settings.letterNotify = e.target.checked; app.save(); if (e.target.checked) toast("Noted. Notifications aren’t built yet; letters show up in the game."); };
   $("[data-a=story]", root).onclick = () => { audioContext(); show("onboard", { step: "story", replay: true }); };
   $("[data-a=ending]", root).onclick = () => { audioContext(); show("ending", { replay: true }); };
-  $("[data-a=cheat]", root).onclick = () => openCheatSheet();
+  $("[data-a=unlock-locations]", root).onchange = (e) => {
+    const on = e.target.checked;
+    St.setAllLocations(S, on);
+    app.save();
+    if (on && S.settings.sound !== false) { audioContext(); chime([523, 659, 784, 1046]); }
+    toast(on ? "✨ All 10 stops & Little Otter unlocked! Open the Map on Home." : "Normal location progression restored.");
+  };
+  $("[data-a=free-treats]", root).onchange = (e) => {
+    const on = e.target.checked;
+    St.setFreeTreats(S, on);
+    app.save();
+    toast(on ? "🐟 Unlimited treats on (9,999 in Store)." : "Unlimited treats off.");
+  };
   $("[data-a=tips]", root).onclick = () => { resetTips(); toast("The tips will show again."); };
   $("[data-a=dev]", root).onclick = () => openDev();
   $("[data-a=reset]", root).onclick = () => confirmReset();
@@ -118,37 +131,6 @@ export async function openMicTest() {
     raf = requestAnimationFrame(loop);
   };
   loop();
-}
-
-function openCheatSheet() {
-  const S = app.S;
-  const el = sheet(`
-    <h3>Cheat code</h3>
-    <p class="muted small">Enter <b>longcat</b> to unlock all 10 stops and Little Otter right away, or <b>treats</b> for +1,000 treats.</p>
-    <label class="cat-name"><span>Code</span><input id="cheat-in" type="text" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="longcat"></label>
-    <div class="row">
-      <button type="button" class="btn primary" data-a="apply">Unlock</button>
-      <button type="button" class="btn" data-a="close">Cancel</button>
-    </div>`);
-  const input = $("#cheat-in", el);
-  const submit = () => {
-    const res = St.applyCheatCode(S, input.value);
-    if (!res.ok) return toast("Unknown code. Try “longcat” or “treats”.");
-    app.save();
-    if (S.settings.sound !== false) { audioContext(); chime([523, 659, 784, 1046]); }
-    closeSheet(true);
-    if (res.kind === "locations") {
-      toast("✨ All 10 stops & Little Otter unlocked! Tap the map at top-left to travel.");
-      show("home", { noAutoPick: true });
-    } else {
-      toast(`🐟 +1,000 treats added! (Total: ${res.total.toLocaleString("en")})`);
-      show("store");
-    }
-  };
-  el.querySelector("[data-a=apply]").onclick = submit;
-  input.onkeydown = (e) => { if (e.key === "Enter") submit(); };
-  el.querySelector("[data-a=close]").onclick = () => closeSheet();
-  setTimeout(() => input.focus(), 120);
 }
 
 function confirmReset() {
@@ -239,8 +221,9 @@ export function openDev() {
     <div class="radio">
       <label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label>
       <label><input type="checkbox" name="fulljourney" ${S.fullJourney ? "checked" : ""}> Full Journey unlocked (Stops 2–10 + Otter)</label>
+      <label><input type="checkbox" name="alllocations" ${S.dev.allLocations ? "checked" : ""}> All 10 locations unlocked</label>
+      <label><input type="checkbox" name="freetreats" ${S.dev.freeTreats ? "checked" : ""}> Unlimited treats (9,999)</label>
     </div>
-    <button class="btn small" data-a="unlock-all-places">Unlock all 10 locations now</button>
     <h4>Progress (${esc(place)} · ${time ? timeById(time).name : "all nine"}${nt ? ` · ${garmentName(nt.time, nt.zone)}, step ${nt.step}` : ""})</h4>
     <div class="grid2">
       <button class="btn small" data-a="one" ${nt ? "" : "disabled"}>Count this step</button>
@@ -307,15 +290,10 @@ export function openDev() {
     app.save();
     toast(S.fullJourney ? "Full Journey unlocked (Stops 2–10 + Otter)." : "Switched to Free Trial mode (Stop 1 free).");
   };
-  const uap = el.querySelector("[data-a=unlock-all-places]");
-  if (uap) uap.onclick = () => {
-    St.unlockAllLocations(S);
-    app.save();
-    if (S.settings.sound !== false) { audioContext(); chime([523, 659, 784, 1046]); }
-    closeSheet(true);
-    toast("✨ All 10 stops & Little Otter unlocked!");
-    show("home", { noAutoPick: true });
-  };
+  const al = el.querySelector("input[name=alllocations]");
+  if (al) al.onchange = () => { St.setAllLocations(S, al.checked); app.save(); toast(al.checked ? "All 10 locations unlocked." : "Normal location progression restored."); };
+  const ft = el.querySelector("input[name=freetreats]");
+  if (ft) ft.onchange = () => { St.setFreeTreats(S, ft.checked); app.save(); toast(ft.checked ? "Unlimited treats on." : "Unlimited treats off."); };
   $$("input[name=view]", el).forEach((i) => (i.onchange = () => { S.dev.view = i.value; app.save(); toast(i.value === "scroll" ? "Note area: scroll" : "Note area: sweep"); }));
   $$("input[name=headdelay]", el).forEach((i) => (i.onchange = () => { S.dev.headDelay = i.value === "" ? null : Number(i.value); app.save(); toast(`Head delay: ${i.value === "" ? HEAD_DELAY : i.value} s`); }));
   $$("input[name=between]", el).forEach((i) => (i.onchange = () => { S.dev.between = i.value; app.save(); toast(`Between rounds: ${BETWEEN.find((v) => v.id === i.value).name}`); }));

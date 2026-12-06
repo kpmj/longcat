@@ -69,6 +69,6 @@ window.LC = {
   click: (sel) => { const el = $(sel); if (el) el.click(); return !!el; },
   combo: (n) => { if (n != null) app.combo = n; return app.combo || 0; },
   resetPlace: (place = app.S.here) => { const ok = St.devResetPlace(app.S, place); if (ok) { app.save(); show("home"); } return ok; },
-  cheat: (code = "longcat") => { const r = St.applyCheatCode(app.S, code); if (r.ok) { app.save(); show("home", { noAutoPick: true }); } return r; },
-  unlockAll: () => { const r = St.unlockAllLocations(app.S); app.save(); show("home", { noAutoPick: true }); return r; },
+  unlockAll: (on = true) => { const r = St.setAllLocations(app.S, on); app.save(); show("home", { noAutoPick: true }); return r; },
+  freeTreats: (on = true) => { const r = St.setFreeTreats(app.S, on); app.save(); return r; },
 };

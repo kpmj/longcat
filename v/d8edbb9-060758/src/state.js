@@ -61,7 +61,7 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false, unlockAll: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false },
   };
 }
 
@@ -159,6 +159,7 @@ function calendarKey(index) {
   return `${CALENDAR_LAUNCH.year + Math.floor(m0 / 12)}-${pad((m0 % 12) + 1)}-01`;
 }
 export function openedPlaces(S) {
+  if (S.dev?.allLocations) return [...PLACE_IDS];
   const kept = Array.isArray(S.opened) ? S.opened : [];
   return PLACE_IDS.filter((id, i) => i === 0 || kept.includes(id) || monthDone(S, PLACE_IDS[i - 1]));
 }
@@ -247,9 +248,9 @@ export function chooseZone(S, place, zone) {
 /* The judge learns one face per step of the first garment (the tutorial), so faces = steps sung, up to 12. */
 export const tutorialDone = (S) => S.faces >= STEPS;
 export const latestFace = (S) => (S.faces > 0 ? TUTORIAL_FACES[Math.min(S.faces, STEPS) - 1].id : "neutral");
-export const canTravel = (S) => tutorialDone(S);
+export const canTravel = (S) => tutorialDone(S) || !!S.dev?.allLocations;
 
-export const isPlacePaywalled = (S, place) => place !== "onsen" && !S.fullJourney && !S.dev?.unlockAll;
+export const isPlacePaywalled = (S, place) => place !== "onsen" && !S.fullJourney && !S.dev?.unlockAll && !S.dev?.allLocations;
 export function unlockFullJourney(S) {
   S.fullJourney = true;
   const hadOtter = ownsCat(S, "otter");
@@ -260,27 +261,25 @@ export function unlockFullJourney(S) {
   return { unlocked: true, gotOtter: !hadOtter };
 }
 
-/* Cheat / tester helper: opens all 10 stops immediately, unlocks Full Journey + Little Otter,
-   and allows traveling to any stop right away (even before finishing Stop 1's first garment). */
-export function unlockAllLocations(S) {
-  const fj = unlockFullJourney(S);
-  S.opened = [...PLACE_IDS.slice(1)];
-  if ((S.faces || 0) < STEPS) S.faces = STEPS;
-  S.ftue = "done";
-  return { ok: true, count: PLACE_IDS.length, gotOtter: fj.gotOtter };
+/* Reversible toggle: unlocks all 10 stops, free travel & Little Otter while ON,
+   and cleanly restores normal progression when turned OFF. */
+export function setAllLocations(S, on) {
+  S.dev = S.dev || {};
+  S.dev.allLocations = !!on;
+  if (on) {
+    unlockFullJourney(S);
+    S.ftue = "done";
+  } else {
+    const open = openedPlaces(S);
+    if (!open.includes(S.here)) S.here = "onsen";
+  }
+  return { on: S.dev.allLocations, count: openedPlaces(S).length };
 }
-
-export function applyCheatCode(S, raw) {
-  const code = String(raw || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
-  if (["longcat", "allplaces", "10stops", "castoff", "unlockall"].includes(code)) {
-    return { ...unlockAllLocations(S), kind: "locations" };
-  }
-  if (["treats", "fish", "moretreats"].includes(code)) {
-    S.treats = S.treats || { earned: 0, spent: 0, day: null, n: 0 };
-    S.treats.earned += 1000;
-    return { ok: true, kind: "treats", total: treatsOf(S) };
-  }
-  return { ok: false };
+export const unlockAllLocations = (S) => ({ ok: true, ...setAllLocations(S, true) });
+export function setFreeTreats(S, on) {
+  S.dev = S.dev || {};
+  S.dev.freeTreats = !!on;
+  return { on: S.dev.freeTreats, total: treatsOf(S) };
 }
 
 export function goTo(S, place) {
@@ -408,7 +407,10 @@ export function retakeStep(S, ctx, grade, real = new Date()) {
    Treats: every finished take that heard a voice earns the same, whatever the grade and whether it is a new step or
    one sung again, for the first TREATS.perDay takes of a day; after that singing goes on and earns nothing, so
    nobody sings their voice sore for them. No streaks: a day missed costs nothing. */
-export const treatsOf = (S) => Math.max(0, (S.treats?.earned || 0) - (S.treats?.spent || 0));
+export const treatsOf = (S) => {
+  const real = Math.max(0, (S.treats?.earned || 0) - (S.treats?.spent || 0));
+  return S.dev?.freeTreats ? Math.max(9999, real) : real;
+};
 export function earnTreats(S, real = new Date()) {
   const t = S.treats || (S.treats = { earned: 0, spent: 0, day: null, n: 0 }), today = todayKey(S, real);
   if (t.day !== today) { t.day = today; t.n = 0; }
@@ -433,7 +435,7 @@ export function canBuy(S, id, place = S.here) {
 }
 export function buyCat(S, id, place = S.here) {
   if (!canBuy(S, id, place)) return false;
-  S.treats.spent += priceOf(id);
+  if (!S.dev?.freeTreats) S.treats.spent += priceOf(id);
   S.cats.push(id);
   return true;
 }
