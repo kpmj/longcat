@@ -1,7 +1,7 @@
 /* The singing screen. The phrase is hummed once while its notes stream past the playhead; four beats; then the
    player sings it unaccompanied. The pitch draws the cat: the head rides the playhead, the body trails behind as
-   sung. At the end of every note the judge makes one of three faces (on the note, close, off the note), the
-   note block takes that colour and a sound says the same thing. Every "?" is on the cat, never on the singer.
+   sung. At the end of every note the judge makes one of three faces (on the note, close, off the note) and the
+   note block takes that colour quietly (no per-note sound, so speaker bleed never interferes with the next note). Every "?" is on the cat, never on the singer.
    Behind the lane, the note chart of the old drill: a line for every pitch in the phrase, named in the gutter.
    Notes that land in a row build a combo; the judge gets happier and the sky around it fills up (stars, music,
    a rainbow, confetti). An off note ends the run quietly; nothing is lost. */
@@ -16,12 +16,12 @@ import { steadiness, steadyLine } from "../drill/steady.js";
 import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg } from "../art/index.js";
 import { burstOver, makeFx, puff, comboSky, paperBurst, lessMotion } from "../art/fx.js";
 import { laneShape, laneInside, onChart, sweepSeconds, sweepView, FAR_DRAW, OUTLIER_SECONDS, lagToDraw, easeLag, LAG_GUESS } from "./lane-body.js";
-import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, noteCue, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill } from "../audio/synth.js";
+import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill } from "../audio/synth.js";
 import { notesNear } from "../audio/self.js";
 import { keepTake } from "../drill/pitchlog.js";
 import { musicQuiet } from "../audio/ambient.js";
 import { demoVoice } from "../audio/demo-voices.js";
-import { comboTier, nextCombo, COMBO_TIERS } from "./combo.js";
+import { comboTier, nextCombo } from "./combo.js";
 import { TUTORIAL_FACES, NOTE_FACE, NOTE_WORD, NOTE_GLYPH, garmentName, placeById, STEPS, ZONES, drillCard, drillKey, timeById } from "../content.js";
 import { noteName } from "../audio/pitch.js";
 import { tip, hideTip } from "./tips.js";
@@ -433,9 +433,9 @@ export function warmTakeAudio(ctxs) {
       const demoMidis = plan.notes.slice(0, plan.demoCount).map((n) => n.midi);
       const cueMidis = plan.cues.map((c) => c.midi).filter((m) => m != null);
       prepareDemo(S.dev.demoVoice, plan.syl, [...demoMidis, ...cueMidis]).catch(() => {});
-      const chordMidis = ctx.finale && plan.harmony ? plan.harmony.flatMap((h) => h.midis) : plan.cues.flatMap((c) => c.midis);
+      const chordMidis = plan.cues.flatMap((c) => c.midis);
       if (chordMidis.length) preparePiano(chordMidis).catch(() => {});
-      if (S.dev.drillSounds !== "page") prepareDrill(plan.notes.map((n) => n.midi)).catch(() => {});
+      if (S.dev.drillSounds !== "page") prepareDrill([]).catch(() => {});
     } catch { /* ignore */ }
   }
 }
@@ -451,12 +451,10 @@ async function start() {
   const demoP = prepareDemo(app.S.dev.demoVoice, R.plan.syl, demoMidis);
   if (cueMidis.length) prepareDemo(app.S.dev.demoVoice, R.plan.syl, cueMidis).catch(() => {});
   const between = app.S.dev.between || "chords";
-  const chordMidis = R.isFinale && R.plan.harmony
-    ? R.plan.harmony.flatMap((h) => h.midis)
-    : R.plan.cues.flatMap((c) => c.midis);
-  const pianoP = (R.isFinale || between !== "sung") && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
+  const chordMidis = R.plan.cues.flatMap((c) => c.midis);
+  const pianoP = between !== "sung" && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
   setDrillFiles(app.S.dev.drillSounds !== "page");
-  const drillP = prepareDrill(R.plan.notes.map((n) => n.midi));
+  const drillP = prepareDrill([]);
 
   /* The microphone is opened here, before the demo, and closed when the take ends (see MIC_BOOST above for why). */
   const mic = app.S.dev.voice === "mic";
@@ -883,10 +881,8 @@ function showCombo(n, live = true) {
       /* the trial: a small handful of paper from the judge's head instead of the ring */
       const j = document.getElementById("judge"), r = j && j.getBoundingClientRect();
       if (r && r.width) R.fx.add(paperBurst({ x: r.left + r.width / 2, y: r.top + r.height * 0.22, count: 22 }));
-      chime(COMBO_TIERS[tier - 1].chime);
     } else if (live && fx) {
       fx.classList.remove("burst"); void fx.offsetWidth; fx.classList.add("burst");
-      chime(COMBO_TIERS[tier - 1].chime); // high, above the pitch tracker's range, so the mic ignores it
     }
   } else if (tier < R.tier) {
     R.tier = tier;
@@ -915,7 +911,7 @@ function takeFace(mood, learnedAll, learned) {
 }
 
 function onNoteEnd(i, r) {
-  const n = R.plan.notes[i], v = r.verdict, last = i === R.plan.notes.length - 1;
+  const n = R.plan.notes[i], v = r.verdict;
   const before = app.combo || 0;
   app.combo = nextCombo(before, v);
   R.maxCombo = Math.max(R.maxCombo || 0, app.combo);
@@ -925,11 +921,8 @@ function onNoteEnd(i, r) {
   R.mood = v === "good" ? "smug" : v === "off" ? "wide" : "squint";
   R.moodUntil = R.T.t + 0.75;
   R.marks.push({ t: (n.s + n.e) / 2, midi: n.midi, type: v === "good" ? "ok" : v === "off" ? "?" : "~" });
-  noteCue(v, n.midi, last ? 1 : 0.6); // quieter while more notes are still to be sung
-  /* Finale melody: bloom a gentle piano harmony triad whenever a note lands cleanly */
-  if (R.isFinale && R.chords && v === "good" && R.plan.harmony?.[i]) {
-    R.nodes.push(pianoChord(R.plan.harmony[i].midis, clock() + 0.02, 0.85));
-  }
+  /* No feedback sound is played when a note ends: visual block fill + Judge reactions carry the feedback so
+     singing without headphones stays clean and the mic never picks up speaker effects on the next note. */
   /* Deadpan capybara comedy reactions in gaze + bottom stage + zone celebrations */
   if (v === "good") {
     buzz(app.combo >= 8 ? "medium" : "light");
