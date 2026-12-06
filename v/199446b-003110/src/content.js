@@ -252,13 +252,13 @@ export function applyDrillEdits(e) {
   return c;
 }
 
-/* Each cat has its own sound, the same shapes sung three ways. A mouth is what the lane cat's face shows:
-   mm (closed), oo (small and round), ee (wide), ah (open), ay (half open). The game listens to pitch only, so
-   it cannot tell which sound was sung; the sound is a suggestion, never graded. */
+/* Three times of day use three different vowels across the same drills:
+   Morning = "mm" (warm-up hum), Golden = "oo" (focused rounded vowel), Night = "ah" (open relaxed vowel).
+   A mouth is what the lane cat's face shows; the game listens to pitch only. */
 export const SOUNDS = {
-  scarf: { cat: "Hum cat", syl: { morning: "mm", golden: "mm", night: "mm" } },
-  top: { cat: "Oo cat", syl: { morning: "oo", golden: "noo", night: "oo" } },
-  bottom: { cat: "Ah cat", syl: { morning: "ah", golden: "yah", night: "ah" } },
+  scarf: { cat: "Scarf cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
+  top: { cat: "Top cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
+  bottom: { cat: "Hat cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
 };
 export const MOUTH = { mm: "mm", oo: "oo", noo: "oo", woo: "oo", ee: "ee", wee: "ee", ah: "ah", yah: "ah", nah: "ah", la: "ah", nay: "ay" };
 export const sylFor = (zoneId, timeId) => (SOUNDS[zoneId] || SOUNDS.bottom).syl[timeId] || "ah";

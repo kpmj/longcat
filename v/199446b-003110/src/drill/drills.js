@@ -161,13 +161,13 @@ export function roundsFor(range, span, base, { n = 1, way = "up", nudge = 0, rea
   const floor = Math.ceil(lo) + nudge, top = Math.floor(hi) + nudge - span; // where the phrase's lowest note may sit
   const room = Math.max(0, top - floor);
   const want = way === "wave" ? Math.floor(n / 2) : n - 1; // a wave of five goes up two and comes down two
-  const by = Math.floor(room / 2) >= Math.min(want, 2) ? 2 : room >= 1 ? 1 : 0;
-  const up = by ? Math.min(want, Math.floor(room / by)) : 0;
-  const start = !up ? base : !reach ? Math.max(floor, Math.min(base, top - up * by)) : way === "down" ? floor : top - up * by;
+  /* Never repeat the same pitch on consecutive sets: step by whole tone when room allows, else at least a semitone */
+  const by = Math.floor(room / 2) >= Math.min(want, 2) ? 2 : 1;
+  const up = Math.max(1, Math.min(want, Math.floor(room / by)));
+  const start = room < 1 ? base : !reach ? Math.max(floor, Math.min(base, top - up * by)) : way === "down" ? floor : top - up * by;
   const shifts = [];
   for (let k = 0, pos = 0, dir = 1; k < n; k++) {
     shifts.push(pos * by);
-    if (!up) continue;
     if (pos + dir > up || pos + dir < 0) dir = -dir;
     pos += dir;
   }
