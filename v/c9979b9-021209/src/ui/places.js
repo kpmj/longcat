@@ -23,21 +23,21 @@ export function openPlaces() {
     </button>`;
   const rows = opened.map((place) => {
     const p = placeById(place), n = St.garmentsDone(S, place), here = S.here === place;
-    const status = !St.takesAt(S, place) ? "Not visited yet" : n >= 9 ? "All nine" : `${n} / 9 garments`;
+    const status = !St.takesAt(S, place) ? "Not visited yet" : n >= 3 ? "Done · 3 / 3" : `${n} / 3 garments`;
     const locked = place !== "onsen" && !St.canTravel(S);
     return `<button class="place-row${here ? " here" : ""}" data-place="${place}" ${locked ? 'data-locked="1"' : ""}>
-      <span class="thumb">${placeThumbSvg(place, St.currentTime(S, place) || "night")}</span>
-      <span class="pinfo"><b>${esc(p.name)}</b><span>${here ? `${n >= 9 ? "All nine" : `${n} / 9`} · times of day ›` : `${esc(p.seat)} · ${status}`}</span></span>
+      <span class="thumb">${placeThumbSvg(place, St.skyOf(S, place))}</span>
+      <span class="pinfo"><b>${esc(p.name)}</b><span>${here ? `${n >= 3 ? "All three" : `${n} / 3`} · skies ›` : `${esc(p.friend || p.seat)} · ${status}`}</span></span>
       ${here ? '<span class="badge">Here</span>' : unread.includes(place) ? '<span class="badge env">✉</span>' : ""}
     </button>`;
   }).join("");
   const root = sheet(`
-    <h3>Places</h3>
+    <h3>Places (${opened.length} / ${PLACES.length})</h3>
     <section class="places">
       ${visit}
       ${rows}
-      ${nx ? `<div class="place-row future"><span class="thumb ghost"></span><span class="pinfo"><b>Next place</b><span>Opens when the three morning garments are on ${esc(placeById(nx.after).at)}: ${nx.left} ${nx.left === 1 ? "step" : "steps"} to go.</span></span></div>` : ""}
-      ${!St.canTravel(S) ? `<p class="sub">Finish your first garment at the hot spring, then you can go anywhere that’s open.</p>` : `<p class="sub">Any open place, any time. Unfinished garments wait for you.</p>`}
+      ${nx ? `<div class="place-row future"><span class="thumb ghost"></span><span class="pinfo"><b>Stop ${PLACES.findIndex((x) => x.id === nx.place) + 1}: ${esc(placeById(nx.place).name)}</b><span>Opens when all 3 garments are on ${esc(placeById(nx.after).at)}: ${nx.left} ${nx.left === 1 ? "step" : "steps"} to go.</span></span></div>` : ""}
+      ${!St.canTravel(S) ? `<p class="sub">Finish your first garment at the hot spring, then you can go anywhere that’s open.</p>` : `<p class="sub">10 stops along her line. Unfinished garments wait for you.</p>`}
     </section>
     <button class="btn" data-a="close">Close</button>`, { tall: true });
   $("[data-a=close]", root).onclick = () => closeSheet();
@@ -55,14 +55,14 @@ export function openPlaces() {
 function openPlace(place) {
   const S = app.S, p = placeById(place), here = S.here === place;
   const canGo = place === "onsen" || St.canTravel(S), visited = St.takesAt(S, place) > 0;
-  const nine = TIMES.map((t) => `<span class="wlab">${esc(t.name)}</span>${ZONES.map((z) => {
-    const n = St.progress(S, place, t.id, z.id);
+  const row = `<span class="wlab">Knits</span>${ZONES.map((z) => {
+    const n = St.progress(S, place, "morning", z.id);
     return `<i class="${n >= STEPS ? "done" : n > 0 ? "part" : ""}">${n >= STEPS ? "✓" : n > 0 ? `${n}/${STEPS}` : ""}</i>`;
-  }).join("")}`).join("");
+  }).join("")}`;
   const el = sheet(`
-    <div class="phead"><span class="thumb">${placeThumbSvg(place, St.currentTime(S, place) || "night")}</span><div><p class="eyebrow">Place ${PLACES.findIndex((x) => x.id === place) + 1}</p><h3>${esc(p.name)}</h3><p class="muted small">${esc(p.seat[0].toUpperCase() + p.seat.slice(1))}.</p></div></div>
-    <div class="nine"><span></span>${ZONES.map((z) => `<b>${z.name}</b>`).join("")}${nine}</div>
-    <p class="muted small">${here ? "The judge is sitting here now." : !visited ? `Nothing sung here yet. ${esc(placeById(S.here).name)} keeps everything while you’re away.` : `${St.garmentsDone(S, place)} of 9 garments. Everything here waits for you.`}</p>
+    <div class="phead"><span class="thumb">${placeThumbSvg(place, St.skyOf(S, place))}</span><div><p class="eyebrow">Stop ${PLACES.findIndex((x) => x.id === place) + 1} of ${PLACES.length}${p.friend ? ` · ${esc(p.friend)}` : ""}</p><h3>${esc(p.name)}</h3><p class="muted small">${esc(p.seat[0].toUpperCase() + p.seat.slice(1))}.</p></div></div>
+    <div class="nine"><span></span>${ZONES.map((z) => `<b>${z.name}</b>`).join("")}${row}</div>
+    <p class="muted small">${here ? "The judge is sitting here now." : !visited ? `Nothing sung here yet. ${esc(placeById(S.here).name)} keeps everything while you’re away.` : `${St.garmentsDone(S, place)} of 3 garments. Everything here waits for you.`}</p>
     ${!canGo ? `<p class="muted small">Finish your first garment at the hot spring, then you can go.</p>` : ""}
     <div class="row">${here ? `<button class="btn primary" data-a="stay">OK</button>` : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>Go there</button><button class="btn" data-a="stay">Stay here</button>`}</div>`);
   const go = el.querySelector("[data-a=go]");

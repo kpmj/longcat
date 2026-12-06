@@ -1,0 +1,84 @@
+/* The reset beat (design doc section 3): when the third garment of a time is finished, five things happen in
+   order, each one putting something away rather than taking it: the postcard is taken, the sky changes, the
+   three cats climb down into a basket, the judge looks down at itself and raises a brow, and the three are back
+   (since 2026-11-15 a place has three singers all day long, so it is the same three after a nap, not new ones).
+   Since 2026-11-14 the middle of it moves (the scene options leaving / react / paws / arriving, see
+   docs/art-style.md): the cats let go one by one and run to the basket; the judge, with nothing on, feels a
+   breeze, holds its tummy and raises one eyebrow as if that was the plan. Cute, never rude: it is a capybara
+   without its hat. */
+import { app, show, esc, $ } from "./app.js";
+import * as St from "../state.js";
+import { sceneSvg, postcardSvg } from "../art/index.js";
+import { TIME_IDS, ZONE_IDS, PLACE_IDS, OPEN_AFTER, timeById, placeById } from "../content.js";
+import { chime } from "../audio/synth.js";
+import { openCard } from "./album.js";
+import { revealItem, itemLine } from "./prize.js";
+
+function render(root, { place, time }) {
+  const S = app.S, real = app.real();
+  St.ensureTimeCards(S, place, real);
+  app.save();
+  const sky = time || St.skyOf(S, place);
+  const card = St.monthOf(S, place).cards.find((c) => c.kind === "time") || St.monthOf(S, place).cards[0];
+  const p = placeById(place);
+  const done = ZONE_IDS.map((z) => St.garmentSpec(S, place, sky, z));
+  const special = St.visiting(S);
+  const base = { place, special, animate: true, cushion: null, landscape: true, headItem: true };
+  const reveal = !St.itemSeen(S, place);
+  const nextPlace = PLACE_IDS[PLACE_IDS.indexOf(place) + 1] || null;
+  const isEnd = !nextPlace;
+  const beats = [
+    {
+      cap: `${p.name} complete — all three garments are on, and a postcard is tucked into your album.`,
+      html: card ? postcardSvg({ ...St.cardScene(S, card), caption: card.caption, title: p.name, dateLabel: St.monthLabel(card.date) }) : sceneSvg({ ...base, time: sky, garments: done, baskets: [] }),
+      card: !!card,
+    },
+    {
+      cap: isEnd ? "All ten stops complete." : `All three are on ${p.at}.`,
+      scene: { ...base, time: sky, garments: done, baskets: [], face: St.tutorialDone(S) ? "content-sleep" : "pleased", headItem: true },
+      end: true,
+      reveal,
+    },
+  ];
+  let k = 0;
+  const paint = () => {
+    const b = beats[k];
+    root.innerHTML = `
+      <div class="beat-stage${b.card ? " is-card" : ""}">${b.html || sceneSvg(b.scene)}</div>
+      <div class="beat-foot">
+        <p class="beat-cap">${esc(b.cap)}</p>
+        ${b.end && p.nextHook ? `<p class="muted">${esc(p.nextHook)}</p>` : ""}
+        ${b.end && nextPlace ? `<p class="muted">✉ A letter has arrived: <b>${esc(placeById(nextPlace).name)}</b> is now open!</p>` : ""}
+        <div class="dots">${beats.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div>
+        ${b.card ? `<button class="btn ghost tight" data-a="share">Share or save this postcard</button>` : ""}
+        ${b.end
+          ? `<div class="row">${nextPlace ? `<button class="btn primary" data-a="travel">Go to ${esc(placeById(nextPlace).name)} →</button>` : `<button class="btn primary" data-a="finale">🎵 Sing Her Final Row</button>`}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
+             <button class="linkish stop-here" data-a="home">Stay at ${esc(p.name)}</button>`
+          : `<button class="btn primary" data-a="next">Next</button>`}
+      </div>`;
+    if (b.reveal) {
+      b.reveal = false;
+      St.seeItem(S, place);
+      app.save();
+      const stage = $(".beat-stage", root);
+      if (revealItem(stage)) setTimeout(() => { const c = $(".beat-cap", root); if (c && stage.isConnected) c.textContent = `All three are on. ${itemLine(stage)}`; }, 1150);
+    }
+    const finishBeat = () => { St.markBeatSeen(S, place, sky); app.save(); };
+    const n = $("[data-a=next]", root);
+    if (n) n.onclick = () => { k++; paint(); };
+    const sh = $("[data-a=share]", root);
+    if (sh && card) sh.onclick = () => openCard(card);
+    const tr = $("[data-a=travel]", root);
+    if (tr && nextPlace) tr.onclick = () => { finishBeat(); St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); show("home"); };
+    const fin = $("[data-a=finale]", root);
+    if (fin) fin.onclick = () => { finishBeat(); show("take", { ctx: { place, time: sky, zone: "scarf", step: 12, finale: true, seed: `${place}.scarf` }, carded: true }); };
+    const w = $("[data-a=wardrobe]", root);
+    if (w) w.onclick = () => { finishBeat(); show("wardrobe", { tab: "dress" }); };
+    const h = $("[data-a=home]", root);
+    if (h) h.onclick = () => { finishBeat(); show("home"); };
+  };
+  chime([523, 659, 784, 1046]);
+  paint();
+}
+
+app.screens.beat = { render, fullscreen: true };

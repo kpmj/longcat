@@ -1,6 +1,6 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, currentTime, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
+import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, currentTime, skyOf, reachedTimes, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
 import { nativeSave, nativeRestoreSave } from "../native.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
@@ -120,12 +120,12 @@ export function paintDock() {
 /* The time of day Home shows: the one being sung, or one the player has gone back to. Only a time already reached
    can be gone back to (the dev tools can open all three: visitableTimes); a visit that no longer fits (another
    place, a place started again, the dev switch turned off) is dropped. */
+/* The cosmetic sky Home shows (Morning / Golden hour / Night). Any unlocked sky can be worn while singing;
+   only dev-tools peeking at an unreached sky counts as `visiting` (look-only). */
 export function shownTime(S = app.S, place = S.here) {
-  const cur = currentTime(S, place), v = app.visit;
-  if (v && (v.place !== place || v.time === cur || !visitableTimes(S, place).includes(v.time))) app.visit = null;
-  return app.visit ? app.visit.time : cur || "night";
+  return skyOf(S, place);
 }
-export const visiting = (S = app.S, place = S.here) => { shownTime(S, place); return !!app.visit; };
+export const visiting = (S = app.S, place = S.here) => !reachedTimes(S, place).includes(skyOf(S, place));
 
 function singButton() {
   const S = app.S, place = S.here;

@@ -345,7 +345,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   const isFinale = !!ctx.finale;
   const plan = isFinale
     ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
-    : planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+    : planTake({ step: ctx.step, place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
   /* a drill met for the first time shows its card before anything sounds; skip during the very first FTUE guided step so singing feels effortless */
   const ftueFirst = S.ftue === "sing" && ctx.step === 1 && !retake;
   const withCard = !isFinale && !ftueFirst && (card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake));
@@ -1680,18 +1680,18 @@ function finish(grade) {
   if (grade.counts.off > 0) setTimeout(() => tip("fold", el.querySelector(".seg"), { at: "below", x: 0.6 }), 380);
 }
 
-/* After "Keep it": a finished time plays the reset beat; a finished garment asks for the next one. */
+/* After "Keep it": a finished place plays the completion beat; a finished garment asks for the next one. */
 function accept(ctx, outcome) {
   if (outcome?.timeDone) return show("beat", { place: ctx.place, time: outcome.timeDone });
   if (outcome?.garmentDone) {
-    show("home", { glow: { zone: ctx.zone, step: ctx.step }, noAutoPick: true });
+    show("home", { glow: { zone: ctx.zone, step: ctx.step }, noAutoPick: true, unlockedSky: outcome.unlockedSky || null });
     const nm = garmentName(ctx.time, ctx.zone).toLowerCase();
-    return setTimeout(() => app.screens.home.openPicker?.({ after: `The ${nm} is on.`, tipText: `The ${nm} is in the Wardrobe now. Other places are open too.` }), 600);
+    const skyMsg = outcome.unlockedSky === "golden" ? " Golden hour & 3 patterned yarns unlocked!" : outcome.unlockedSky === "night" ? " Night sky & 3 Nordic yarns unlocked!" : "";
+    return setTimeout(() => app.screens.home.openPicker?.({ after: `The ${nm} is on.${skyMsg}`, tipText: `The ${nm} is in the Wardrobe now.` }), 600);
   }
-  /* a step sung again from the Wardrobe goes back there; one of another time of day doesn't glow on home */
+  /* a step sung again from the Wardrobe goes back there */
   if (!outcome && ctx.back === "wardrobe") return show("wardrobe");
-  if (ctx.time !== St.currentTime(app.S, ctx.place)) return show("home");
-  show("home", { glow: { zone: ctx.zone, step: ctx.step } });
+  show("home", { glow: { zone: ctx.zone, step: ctx.step }, unlockedSky: outcome?.unlockedSky || null });
 }
 
 app.screens.take = { render, fullscreen: true, leave: () => stop() };

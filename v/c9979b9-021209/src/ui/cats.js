@@ -170,7 +170,7 @@ export function paintDress(body, zone, t, { which = null, changed = () => {}, pa
   const gname = garmentName(t, z.id).toLowerCase();
   const said = lastSaid && lastSaid.zone === z.id ? lastSaid.text : "";
   lastSaid = null;
-  const own = St.yarnKey(t, z.id), worn = St.yarnKeyOf(S, place, t, z.id);
+  const own = St.yarnKey("morning", z.id), worn = St.yarnKeyOf(S, place, t, z.id);
   /* none at all first (the designer: "can you have no yarn to be the first option"), then its own, then the collected */
   const yarns = [{ key: St.NO_YARN, label: "No yarn", yarn: null }, { key: own, label: "Its own", yarn: St.yarnAt(place, own) }, ...St.collectedYarns(S, place).filter((c) => c.key !== own).map((c) => ({ key: c.key, label: yarnLabel(c.yarn), yarn: c.yarn }))];
   body.innerHTML = `${which ? `

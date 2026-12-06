@@ -5,9 +5,9 @@
 export const STEPS = 12;
 
 export const ZONES = [
-  { id: "scarf", name: "Scarf", where: "neck", aim: "Agility", how: "quick notes, from low to high" },
-  { id: "top", name: "Top", where: "chest to belly", aim: "Breath", how: "few notes, held long" },
-  { id: "bottom", name: "Hat", where: "head", aim: "Range", how: "wide skips and leaps, to the edges of your voice" },
+  { id: "scarf", name: "Scarf", where: "neck", aim: "Agility", how: "crisp hopping steps and arpeggios" },
+  { id: "top", name: "Top", where: "chest to belly", aim: "Breath", how: "long sustained notes and silky connected glides" },
+  { id: "bottom", name: "Hat", where: "head", aim: "Range", how: "gentle fifth & octave sirens and high descending sighs" },
 ];
 export const ZONE_IDS = ZONES.map((z) => z.id);
 
@@ -117,7 +117,7 @@ export const GUESTS = {
    Until 2026-11-28 there were nine ladders of twelve different drills, 108 in all, one ladder for each garment at
    each time of day (git history; their board is docs/design/longcat-drill-ladder.md). */
 export const DRILL = {
-  /* the scarf */
+  /* Scarf (Agility): crisp stepped & arpeggiated hops */
   scarf1: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 0.67 },
   scarf2: { name: "Two skips up and back", shape: "arpud", rel: [0, 4, 7, 4, 0], dur: 0.63 },
   scarf3: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 0.59 },
@@ -126,11 +126,11 @@ export const DRILL = {
   scarf6: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.66 },
   scarf7: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.58 },
   scarf8: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.57 },
-  scarf9: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.7 },
-  scarf10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.69 },
+  scarf9: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.62 },
+  scarf10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.6 },
   scarf11: { name: "Skips to the top, three on top", shape: "arptop", rel: [0, 4, 7, 12, 12, 12, 7, 7, 4, 0], dur: 0.55 },
   scarf12: { name: "Skips to the top and back, twice", shape: "arp8twice", rel: [0, 4, 7, 12, 7, 4, 0, 4, 7, 12, 7, 4, 0], dur: 0.55, sets: 4 },
-  /* the top */
+  /* Top (Breath / Sustain): long steady holds & smooth legato waves */
   top1: { name: "One long note", shape: "long", rel: [0], dur: 2.27 },
   top2: { name: "One long note", shape: "long", rel: [0], dur: 2.83 },
   top3: { name: "One long note", shape: "long", rel: [0], dur: 3.15 },
@@ -142,26 +142,30 @@ export const DRILL = {
   top9: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.97, sets: 3 },
   top10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 1.04, sets: 4 },
   top11: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.92, sets: 3 },
-  top12: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.99, sets: 4 }, // not quicker: the rest between sets would pass 4.6 s
-  /* the hat */
-  bottom1: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 0.67 },
-  bottom2: { name: "Two skips up and back", shape: "arpud", rel: [0, 4, 7, 4, 0], dur: 0.63 },
-  bottom3: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 0.59 },
-  bottom4: { name: "Two skips up and back", shape: "arpud", rel: [0, 4, 7, 4, 0], dur: 0.55 },
-  bottom5: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.64 },
-  bottom6: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.66 },
-  bottom7: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.58 },
-  bottom8: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.57 },
-  bottom9: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.7 },
-  bottom10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.69 },
-  bottom11: { name: "Skips to the top, three on top", shape: "arptop", rel: [0, 4, 7, 12, 12, 12, 7, 7, 4, 0], dur: 0.55 },
-  bottom12: { name: "Skips to the top and back, twice", shape: "arp8twice", rel: [0, 4, 7, 12, 7, 4, 0, 4, 7, 12, 7, 4, 0], dur: 0.55, sets: 4 },
+  top12: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.99, sets: 4 },
+  /* Hat (Range): distinct from Scarf — wide leaps, high descending sighs, light top-note touches (plain names, no music jargon) */
+  bottom1: { name: "Gentle leap up and back", shape: "siren5", rel: [0, 7, 0], dur: 0.86 },
+  bottom2: { name: "Easy sigh down", shape: "desc5", rel: [7, 5, 4, 2, 0], dur: 0.68 },
+  bottom3: { name: "Gentle leap up and back", shape: "siren5", rel: [0, 7, 0], dur: 0.8 },
+  bottom4: { name: "Easy sigh down", shape: "desc5", rel: [7, 5, 4, 2, 0], dur: 0.62 },
+  bottom5: { name: "Leap up and step home", shape: "umbrella5", rel: [0, 7, 5, 4, 2, 0], dur: 0.7 },
+  bottom6: { name: "Light touch at the top", shape: "siren8", rel: [0, 7, 12, 7, 0], dur: 0.8 },
+  bottom7: { name: "Easy sigh down", shape: "desc5", rel: [7, 5, 4, 2, 0], dur: 0.76 },
+  bottom8: { name: "Light touch at the top", shape: "siren8", rel: [0, 7, 12, 7, 0], dur: 0.78 },
+  bottom9: { name: "Leap up and step home", shape: "umbrella5", rel: [0, 7, 5, 4, 2, 0], dur: 0.72 },
+  bottom10: { name: "Spring to the top and back", shape: "echo8", rel: [0, 12, 7, 4, 0], dur: 0.78 },
+  bottom11: { name: "Skips to the top, three on top", shape: "arptop", rel: [0, 4, 7, 12, 12, 12, 7, 7, 4, 0], dur: 0.58 },
+  bottom12: { name: "Spring to the top and back", shape: "echo8", rel: [0, 12, 7, 4, 0], dur: 0.76 },
+  /* Stage 3 & 4 expressive progression drills (Beach waves, Rainy Rooftop colour, Her Song motifs) */
+  tide_scarf: { name: "Sea-wave turn", shape: "tide", rel: [0, 2, 4, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.58 },
+  tide_top: { name: "Sea-wave turn", shape: "tide", rel: [0, 2, 4, 5, 4, 2, 0], dur: 0.96, sets: 3 },
+  minor_scarf: { name: "Raindrop shade", shape: "minor5", rel: [0, 3, 5, 7, 5, 3, 0], dur: 0.62 },
+  minor_top: { name: "Raindrop shade", shape: "minor5", rel: [0, 3, 5, 7, 5, 3, 0], dur: 0.96, sets: 3 },
+  minor_hat: { name: "Raindrop wide reach", shape: "minorHigh", rel: [0, 3, 7, 10, 7, 3, 0], dur: 0.72 },
+  her_scarf: { name: "Her humming phrase", shape: "hersong", rel: [0, 2, 4, 7, 4, 2, 0], dur: 0.6 },
+  her_top: { name: "Her humming phrase", shape: "hersong", rel: [4, 0, 2, 4, 7, 4, 0], dur: 0.94, sets: 3 },
+  her_hat: { name: "Her humming phrase", shape: "hersong", rel: [7, 4, 2, 0, 2, 4, 7, 0], dur: 0.72, sets: 3 },
 };
-/* What the card of a drill says (the designer, 2026-11-24, after Vocalista's intro card): a goal in a few words and one line
-   of how, about the body and the breath as much as the notes. Kept apart from DRILL so a drill edited in the dev
-   tools keeps its card; a drill made there has none. Keyed by the drill's shape (`drillKey`). DRAFT: written by the agent, to be read by the designer or by someone
-   who teaches singing before the web test (docs/later.md). The names above say what the singer does ("Step down
-   and back"), not what a musician calls it ("Neighbour down"); the sound is the cat's, so it is not in the name. */
 export const DRILL_CARD = {
   long: ["Find the note and stay.", "Breathe in low, start gently, and let the sound run to the end without pushing."],
   arc: ["One smooth curve.", "Sing it on one breath, up and back, like drawing a small hill."],
@@ -170,34 +174,97 @@ export const DRILL_CARD = {
   arp8: ["The whole height in one go.", "Four notes up and the same way down. Let the top one be the lightest."],
   arptop: ["Land on the top and stay a moment.", "Sing the high note three times, lightly, without pushing. Then come home the way you went up."],
   arp8twice: ["Twice to the top without a stop.", "The same arch two times on one breath. Keep the second one as light as the first."],
+  siren5: ["A gentle five-step lift.", "Float up to the fifth like a soft yawn, then glide right back down."],
+  desc5: ["Start high, sigh down.", "Begin lightly on the top note and let your voice cascade downhill effortlessly."],
+  umbrella5: ["Lift up, then coast home.", "Jump lightly to the fifth, then step gently down each note on one smooth breath."],
+  siren8: ["Touch the top lightly.", "Rise through the fifth to the octave like a floating feather, then glide back."],
+  echo8: ["Leap to the summit.", "Spring straight up to the octave without pushing, then float back through the chord."],
+  tide: ["Ride the rising wave.", "Let the phrase swell forward like a tide and settle gently back to shore."],
+  minor5: ["A rainy minor colour.", "Listen for the softer third step — warm, unhurried, like rain on an eave."],
+  minorHigh: ["A rainy wide reach.", "Float up the minor chord with a light head voice, then drift gently down."],
+  hersong: ["One of her own phrases.", "The exact little tune she used to hum while knitting — sing it easy, like remembering."],
 };
 /* the drill's card and whether it has been met go by its shape: a shape met once is met (2026-11-28) */
 export const drillKey = (d) => (d && (d.shape || d.id)) || null;
 export const drillCard = (id) => { const c = DRILL_CARD[id]; return c ? { goal: c[0], how: c[1] } : null; };
 for (const [id, d] of Object.entries(DRILL)) d.id = id;
 
-/* One ladder of twelve steps per garment, the same at every time of day and in every place (the designer's 甲 on the
-   simpler-drills board, 2026-11-28). The keys stay "time.zone", nine of them, for the drill editor and the seeds
-   ("place.time.zone"); the three times of day of a garment have the same twelve drills.
-   The garment says what the drills are for (the designer, 2026-11-25: "drills designed for hat is to increase your range,
-   for top is to increase your breath support, so more sustained notes, for scarf is to increase agility, so
-   having notes go from low to high in a quick tempo"); the step says how long a take is (drills.js STEP_RULE).
-   Steps 1 to 4 the two short shapes, 5 to 8 the designer's two middle ones, 9 to 12 those again and then the two long ones;
-   the top: four held notes, the short shapes slowly, then the middle ones slowly.
-   From 2026-11-25 to 2026-11-28 each time of day had other drills (the designer: 「不同練習」), 108 in all; taken back by the
-   board's 甲. */
 const LADDER_OF = { scarf: [...Array(12)].map((_, i) => `scarf${i + 1}`), top: [...Array(12)].map((_, i) => `top${i + 1}`), bottom: [...Array(12)].map((_, i) => `bottom${i + 1}`) };
 export const LADDERS = Object.fromEntries(["morning", "golden", "night"].flatMap((t) => ["scarf", "top", "bottom"].map((z) => [`${t}.${z}`, [...LADDER_OF[z]]])));
 export const LADDER_KEYS = Object.keys(LADDERS);
 export const ladderKey = (zoneId, timeId) => { const k = `${timeId}.${zoneId}`; return LADDERS[k] ? k : LADDERS[`golden.${zoneId}`] ? `golden.${zoneId}` : "golden.scarf"; };
-/* what a garment's drills are, for the garment's sheet: "Morning: the same few shapes, quick." DRAFT */
 export const LADDER_HOW = Object.fromEntries(["morning", "golden", "night"].flatMap((t) => [
-  [`${t}.scarf`, "a few shapes, sung quick"],
-  [`${t}.top`, "one long note, then the same shapes slowly"],
-  [`${t}.bottom`, "the same shapes, each set going up to the top of your voice"],
+  [`${t}.scarf`, "crisp hopping patterns, light and nimble"],
+  [`${t}.top`, "steady long notes and smooth legato waves"],
+  [`${t}.bottom`, "fifth & octave sirens and light descending sighs"],
 ]));
-export const ladderFor = (zoneId, timeId) => LADDERS[ladderKey(zoneId, timeId)].map((id) => DRILL[id]);
-export const drillAt = (zoneId, timeId, step) => ladderFor(zoneId, timeId)[Math.max(1, Math.min(STEPS, step)) - 1];
+
+/* 10-Place 4-Act Vocal Progression:
+   Act 1 (Places 1-2: onsen, jungle)           -> gentle 1-2 set foundation
+   Act 2 (Places 3-5: camping, bus, library)   -> 3-set climbs & descending sighs
+   Act 3 (Places 6-8: beach, rooftop, nightmarket) -> waves, minor color, top repeats (3-4 sets)
+   Act 4 (Places 9-10: skilift, station)       -> wide octave resonance & Her Song motifs (4 sets) */
+export const PLACE_STAGE = {
+  onsen: 1, jungle: 1,
+  camping: 2, bus: 2, library: 2,
+  beach: 3, rooftop: 3, nightmarket: 3,
+  skilift: 4, station: 4,
+};
+export const stageOf = (placeId) => PLACE_STAGE[placeId] || 1;
+
+const PLACE_LADDERS = {
+  /* Stage 1 (Onsen, Jungle): approachable short shapes, building confidence */
+  1: {
+    scarf: ["scarf1", "scarf2", "scarf1", "scarf2", "scarf3", "scarf4", "scarf3", "scarf4", "scarf5", "scarf2", "scarf5", "scarf6"],
+    top: ["top1", "top2", "top2", "top3", "top3", "top4", "top5", "top6", "top5", "top6", "top7", "top8"],
+    bottom: ["bottom1", "bottom2", "bottom1", "bottom2", "bottom3", "bottom4", "bottom3", "bottom5", "bottom4", "bottom5", "bottom6", "bottom6"],
+  },
+  /* Stage 2 (Campsite, Bus, Library): introducing full 5-note climbs, descending sighs, octave arpeggios */
+  2: {
+    scarf: ["scarf1", "scarf2", "scarf3", "scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "scarf5", "scarf6", "scarf7", "scarf8"],
+    top: ["top2", "top3", "top4", "top5", "top5", "top6", "top7", "top8", "top9", "top10", "top9", "top10"],
+    bottom: ["bottom1", "bottom2", "bottom3", "bottom4", "bottom5", "bottom6", "bottom7", "bottom8", "bottom9", "bottom10", "bottom9", "bottom10"],
+  },
+  /* Stage 3 (Beach, Rainy Rooftop, Night Market): waves, minor colors, top-note agility */
+  beach: {
+    scarf: ["scarf2", "scarf4", "scarf5", "tide_scarf", "scarf6", "tide_scarf", "scarf7", "scarf8", "tide_scarf", "scarf10", "scarf11", "tide_scarf"],
+    top: ["top3", "top4", "top5", "tide_top", "top6", "tide_top", "top7", "top8", "tide_top", "top10", "tide_top", "top12"],
+    bottom: ["bottom2", "bottom4", "bottom5", "bottom6", "bottom7", "bottom8", "bottom9", "bottom10", "bottom8", "bottom10", "bottom11", "bottom12"],
+  },
+  rooftop: {
+    scarf: ["scarf2", "minor_scarf", "scarf4", "minor_scarf", "scarf5", "minor_scarf", "scarf7", "minor_scarf", "scarf9", "minor_scarf", "scarf11", "minor_scarf"],
+    top: ["top3", "top4", "minor_top", "top6", "minor_top", "top7", "minor_top", "top9", "minor_top", "top10", "minor_top", "top12"],
+    bottom: ["bottom2", "minor_hat", "bottom4", "minor_hat", "bottom6", "minor_hat", "bottom8", "minor_hat", "bottom10", "minor_hat", "bottom11", "minor_hat"],
+  },
+  nightmarket: {
+    scarf: ["scarf3", "scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "scarf9", "scarf10", "scarf11", "scarf10", "scarf11", "scarf12"],
+    top: ["top4", "top5", "top6", "top7", "top8", "tide_top", "top9", "top10", "top11", "top10", "top11", "top12"],
+    bottom: ["bottom3", "bottom4", "bottom5", "bottom6", "bottom8", "bottom9", "bottom10", "bottom11", "bottom10", "bottom11", "bottom12", "bottom11"],
+  },
+  /* Stage 4 (Snowy Cable Car, Train Station): wide resonance & Her Song motifs */
+  skilift: {
+    scarf: ["scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "tide_scarf", "scarf9", "scarf10", "scarf11", "scarf12", "scarf11", "scarf12"],
+    top: ["top4", "top6", "top7", "top8", "tide_top", "top9", "top10", "minor_top", "top11", "top12", "her_top", "top12"],
+    bottom: ["bottom4", "bottom6", "bottom8", "bottom9", "bottom10", "minor_hat", "bottom10", "bottom11", "bottom12", "her_hat", "bottom12", "her_hat"],
+  },
+  station: {
+    scarf: ["scarf4", "her_scarf", "scarf6", "her_scarf", "scarf8", "minor_scarf", "scarf10", "her_scarf", "scarf11", "her_scarf", "scarf12", "her_scarf"],
+    top: ["top4", "her_top", "top6", "her_top", "top8", "minor_top", "top10", "her_top", "top11", "her_top", "top12", "her_top"],
+    bottom: ["bottom4", "her_hat", "bottom6", "her_hat", "bottom8", "minor_hat", "bottom10", "her_hat", "bottom11", "her_hat", "bottom12", "her_hat"],
+  },
+};
+
+export function ladderFor(zoneId, timeId = "morning", placeId = null) {
+  const z = ZONE_IDS.includes(zoneId) ? zoneId : "scarf";
+  /* Honour custom dev drill editor overrides when present */
+  const key = ladderKey(zoneId, timeId);
+  const baseDefault = BUILT_IN?.ladders?.[key];
+  const edited = baseDefault && JSON.stringify(LADDERS[key]) !== JSON.stringify(baseDefault);
+  if (edited || !placeId) return LADDERS[key].map((id) => DRILL[id]);
+  const spec = PLACE_LADDERS[placeId] || PLACE_LADDERS[stageOf(placeId)] || PLACE_LADDERS[2];
+  return (spec[z] || LADDER_OF[z]).map((id) => DRILL[id] || DRILL.scarf1);
+}
+export const drillAt = (zoneId, timeId, step, placeId = null) => ladderFor(zoneId, timeId, placeId)[Math.max(1, Math.min(STEPS, step)) - 1];
 
 /* The drill editor (dev tools, the designer 2026-11-14): the designer moves and edits drills on the phone. The edits live in the
    save (S.dev.drillEdits) and are laid over the tables above when the game starts and after every change, so
@@ -252,16 +319,19 @@ export function applyDrillEdits(e) {
   return c;
 }
 
-/* Three times of day use three different vowels across the same drills:
-   Morning = "mm" (warm-up hum), Golden = "oo" (focused rounded vowel), Night = "ah" (open relaxed vowel).
-   A mouth is what the lane cat's face shows; the game listens to pitch only. */
+/* Natural vocal warm-up vowel progression within each 12-step garment:
+   Steps 1–4 = "mm" (gentle closed hum), Steps 5–8 = "oo" (focused placement), Steps 9–12 = "ah" (open resonance).
+   When step is omitted, falls back cleanly to the time-of-day vowel (morning: mm, golden: oo, night: ah). */
 export const SOUNDS = {
   scarf: { cat: "Scarf cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
   top: { cat: "Top cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
   bottom: { cat: "Hat cat", syl: { morning: "mm", golden: "oo", night: "ah" } },
 };
 export const MOUTH = { mm: "mm", oo: "oo", noo: "oo", woo: "oo", ee: "ee", wee: "ee", ah: "ah", yah: "ah", nah: "ah", la: "ah", nay: "ay" };
-export const sylFor = (zoneId, timeId) => (SOUNDS[zoneId] || SOUNDS.bottom).syl[timeId] || "ah";
+export function sylFor(zoneId, timeId = "morning", step = null) {
+  if (Number.isFinite(step) && step >= 1) return step <= 4 ? "mm" : step <= 8 ? "oo" : "ah";
+  return (SOUNDS[zoneId] || SOUNDS.bottom).syl[timeId] || "mm";
+}
 
 /* The judge: the twelve faces it learns in the first garment (design doc section 2). */
 export const TUTORIAL_FACES = [
@@ -296,62 +366,65 @@ export const VISITORS = { newyear: ["dachshund", "otter", "ferret", "dragon"] };
 
 /* lines: one postcard sentence per time. The design doc gave one line per place; the other two are DRAFT.
    letter: the two-line invitation that arrives when the place opens (DRAFT except the doc's example format). */
+/* The 10-Stop Canon Story Order (The Knitter's Line):
+   Hot Spring -> Jungle -> Campsite -> Back of the Bus -> Library -> Beach -> Rainy Rooftop -> Night Market -> Snowy Cable Car -> Train Station.
+   Each stop has a friend who knew the Old Lady and hands the story baton forward to the next stop. */
 export const PLACES = [
   { id: "onsen", name: "Hot spring", at: "at the hot spring", seat: "the stone rim, feet in the water", hit: "a water drop, plink", miss: "a plop",
+    friend: "Snow Monkey Elder",
     lines: { morning: "The mist hasn't lifted. It's already soaking.", golden: "It didn't say the water was too hot. It soaked.", night: "It didn't say the water was too hot. It fell asleep." },
-    letter: ["The hot-spring monkeys invite the judge to soak its feet.", "They say the stone rim is warm."] },
-  /* The jungle (the designer, 2026-11-23: "create the next location as jungle"; where the idea came from is in docs/later.md).
-     It is the second place, so the others open a month later than they did. The brief: birds in a tree that sing a
-     short tune when pressed, cats that meow differently here, an acorn on the capybara's head that makes a sound,
-     trees and monkeys that can be pressed, and a capybara with hands that holds a heart, which turns from red to
-     pink and back. Every word below is DRAFT, written by the art session to go with it. */
+    letter: ["The hot-spring monkeys invite the judge to soak its feet.", "They say the stone rim is warm, and the birds up the path still hum her chorus."],
+    nextHook: "The snow monkey points up the bamboo path: “Those birds still sing the chorus she taught them.”" },
   { id: "jungle", name: "Jungle", at: "in the jungle", seat: "a mossy log", hit: "a bird's chirp", miss: "a monkey's hoot",
-    lines: { morning: "The birds were up first. It let them sing.", golden: "It's wearing an acorn. Nobody asked why.", night: "The jungle is loud at night. It is not." },
-    letter: ["The jungle birds invite the judge to sit on their log.", "They say there's an acorn in it for the judge."] },
-  /* The train station, 驛之里 (the designer, 2026-11-28: "Replace the judges living room with the station"; the place is in
-     art/print/places/station.js, its picks in docs/later.md). It takes the living room's month, and the living
-     room's slot in DEAL_ORDER, so its three cats, their coats and the garments' looks are the ones the living room
-     had and no other place moves. Every word below is DRAFT, written by the art session to go with it. */
-  { id: "station", name: "Train station", at: "at the train station", seat: "a platform bench", hit: "the conductor's bell", miss: "a sigh of steam",
-    lines: { morning: "The first train is in. It isn't getting on.", golden: "It has a ticket. It hasn't asked where to.", night: "The last train left. It kept the bench." },
-    letter: ["The station master invites the judge to wait on the platform.", "The bench by the tracks is kept for it. No ticket needed."] },
-  { id: "nightmarket", name: "Night market", at: "at the night market", seat: "a red plastic stool", hit: "a spatula on the wok", miss: "a balloon going down",
-    lines: { morning: "The stalls aren't open yet. It sat down first.", golden: "It ordered one. It didn't eat it. It watched it.", night: "The stalls have packed up. It's still sitting." },
-    letter: ["The egg-cake auntie invites the judge to the night market.", "She's keeping a red stool for it."] },
-  { id: "train", name: "Train carriage", at: "on the train", seat: "the window seat", hit: "a ding", miss: "the whistle",
-    lines: { morning: "First train. The window seat is its seat.", golden: "It watched the window the whole way. The window showed itself.", night: "Its stop came. It stayed on." },
-    letter: ["The conductor invites the judge on a slow train.", "The window seat is saved for it."] },
-  { id: "beach", name: "Beach", at: "at the beach", seat: "an upright beach chair", hit: "a small wave", miss: "a seagull laughing",
-    lines: { morning: "The waves are small. So is it.", golden: "It didn't go in. Its job is watching the sea.", night: "The tide went out. It didn't." },
-    letter: ["A hermit crab invites the judge to the beach.", "The chair has a straight back. No lying down."] },
-  { id: "library", name: "Library", at: "at the library", seat: "an armchair by the window", hit: "a page turning", miss: "a long shhh",
-    lines: { morning: "The library just opened. It was first in.", golden: "It borrowed a book. It hasn't opened it.", night: "The closing music is playing. It's still on page one." },
-    letter: ["The librarian invites the judge to the seat by the window.", "Quiet, please. Singing excepted."] },
+    friend: "Canopy Songbirds",
+    lines: { morning: "The birds were up first. It let them sing.", golden: "Sunlight through the leaves. It stayed on the log.", night: "The jungle is loud at night. It is not." },
+    letter: ["The jungle birds invite the judge to sit on their mossy log.", "They still remember the second line she used to hum while knitting."],
+    nextHook: "The songbirds nod toward woodsmoke in the valley: “The old squirrel lit a fire — it has something of hers.”" },
   { id: "camping", name: "Campsite", at: "at the campsite", seat: "a folding chair", hit: "the fire crackling", miss: "a mosquito",
+    friend: "Old Squirrel Guide",
     lines: { morning: "Mist outside the tent. It woke up first.", golden: "Before sunset it moved the chair a little closer.", night: "It stares at the fire. The fire stares back." },
-    letter: ["A squirrel invites the judge camping.", "It says it will bring a folding chair."] },
-  { id: "cinema", name: "Cinema", at: "at the cinema", seat: "a red velvet seat", hit: "one piece of popcorn", miss: "someone's phone ringing",
-    lines: { morning: "The first showing. Just the judge.", golden: "The trailers are long. It is patient.", night: "It didn't watch the credits. It is the credits." },
-    letter: ["The usher invites the judge to a film.", "Middle row, middle seat."] },
+    letter: ["The old squirrel who chased her stray yarn balls invites the judge to the fire.", "It says dropped stitches are just breaths, and a folding chair is ready."],
+    nextHook: "The squirrel points down the hill: “Catch the first bus at dawn — the driver saved the middle of the back row.”" },
   { id: "bus", name: "Back of the bus", at: "on the back seat of the bus", seat: "the middle of the back row", hit: "the stop bell", miss: "brakes squealing",
+    friend: "Quiet Bus Driver",
     lines: { morning: "The early bus. Back row.", golden: "It missed its stop. It doesn't mind.", night: "The last bus. The driver glanced at it in the mirror." },
-    letter: ["The bus driver invites the judge to ride to the end of the line.", "The middle of the back row is saved for it."] },
-  { id: "museum", name: "Art museum", at: "at the art museum", seat: "a gallery bench", hit: "a camera shutter", miss: "the guard coughing",
-    lines: { morning: "Not open yet. The guard nodded to it.", golden: "Someone thought it was an exhibit. It didn't deny it.", night: "The museum closed. It stayed with the paintings." },
-    letter: ["The museum guard invites the judge to sit in the gallery.", "The bench is long. That's fine."] },
+    letter: ["The Thursday bus driver invites the judge to ride to the coast.", "She left a pouch of coins last winter — your fare is already paid."],
+    nextHook: "The bus doors hiss open by the sea: “Next stop is her quiet library — the only one that lets you sing.”" },
+  { id: "library", name: "Library", at: "at the library", seat: "an armchair by the window", hit: "a page turning", miss: "a long shhh",
+    friend: "Librarian by the Window",
+    lines: { morning: "The library just opened. It was first in.", golden: "It borrowed a book. It hasn't opened it.", night: "The closing music is playing. It's still on page one." },
+    letter: ["The librarian invites the judge to her armchair by the window.", "Quiet, please. Singing excepted."],
+    nextHook: "Inside her overdue book ‘How to Cast Off’ — bookmark still on page one — sits a salt-dusted letter from the beach." },
+  { id: "beach", name: "Beach", at: "at the beach", seat: "an upright beach chair", hit: "a small wave", miss: "a seagull laughing",
+    friend: "Spool-Shell Hermit Crab",
+    lines: { morning: "The waves are small. So is it.", golden: "It didn't go in. Its job is watching the sea.", night: "The tide went out. It didn't." },
+    letter: ["A hermit crab wearing her empty wooden yarn spool invites the judge to the sea.", "She used to hold long notes against the tide here."],
+    nextHook: "Low tide uncovers stone stairs to the harbour roofs, where an old grey carrier pigeon waits out of the rain." },
   { id: "rooftop", name: "Rainy rooftop", at: "on the rainy rooftop", seat: "a crate under the eaves", hit: "a raindrop", miss: "a pigeon cooing",
+    friend: "Retired Carrier Pigeon",
     lines: { morning: "Still raining. It's in no hurry.", golden: "It counts raindrops. It forgot halfway.", night: "The rain stopped. It didn't notice." },
-    letter: ["The rooftop pigeons invite the judge in out of the rain.", "The crate is dry."] },
+    letter: ["The old carrier pigeon invites the judge under the dry eaves.", "It has carried every letter along this line — and kept something in its pouch."],
+    nextHook: "The pigeon hesitates over your postcards home, then points to the warm lights below: “Ask the egg-cake auntie. She knew her thirty years.”" },
+  { id: "nightmarket", name: "Night market", at: "at the night market", seat: "a red plastic stool", hit: "a spatula on the wok", miss: "a balloon going down",
+    friend: "Egg-Cake Auntie",
+    lines: { morning: "The stalls aren't open yet. It sat down first.", golden: "It ordered one. It didn't eat it. It watched it.", night: "The stalls have packed up. It's still sitting." },
+    letter: ["The egg-cake auntie invites the judge to her warm red stool.", "She recognized those unfinished rows from across the lantern-lit street."],
+    nextHook: "The auntie smiles through wet eyes: “Her hands could barely hold the needles last winter. Ride the cable car up — the station master is waiting.”" },
   { id: "skilift", name: "Snowy cable car", at: "in the snowy cable car", seat: "a cable car cabin with no bar", hit: "a bell", miss: "snow sliding off a branch",
+    friend: "Cable-Car Attendant",
     lines: { morning: "The first cabin up. Frost on the window.", golden: "The sun is low on the summit. It sits up straight.", night: "It went up. It came down. It said nothing." },
-    letter: ["The snowman at the station invites the judge up the mountain.", "No bar across the cabin. Nothing in the way of the view."] },
+    letter: ["The mountain attendant invites the judge into the wooden cabin.", "She used to sing her highest notes out over the valley from here."],
+    nextHook: "Over the snowy ridge below sits a quiet wooden platform and a red postbox — the end of the line." },
+  { id: "station", name: "Train station", at: "at the train station", seat: "a platform bench", hit: "the conductor's bell", miss: "a sigh of steam",
+    friend: "The Station Master",
+    lines: { morning: "The first train is in. It isn't getting on.", golden: "A quiet bench by the tracks. It waits without asking.", night: "The last train left. It kept the bench." },
+    letter: ["The station master invites the judge to the bench by the tracks.", "He has kept one last letter for you since last winter."],
+    nextHook: "The station master sits beside the bench and opens his pouch — every postcard you sent home is inside, along with her final letter." },
 ];
 export const PLACE_IDS = PLACES.map((p) => p.id);
-/* the thing on the judge's head at a place, its reward for all nine garments there (ui/prize.js), by the art's word
-   for it (art/print/judge.js ITEMS); a place that names none has the yuzu */
 export const HEAD_ITEMS = {
   yuzu: "a yuzu", acorn: "an acorn", egg: "an onsen egg", towel: "a folded towel", oke: "a tiny bath bucket",
-  ticket: "a train ticket", ekiben: "a station lunch box", toyloco: "a toy steam engine",
+  ticket: "a return train ticket", ekiben: "a station lunch box", toyloco: "a toy steam engine",
 };
 /* the judge's living room, out of the calendar since 2026-11-28 (the station took its month). Kept with its drawing
    (art/print/places/all.js), its sounds and its yarns, should it come back */
@@ -533,29 +606,17 @@ export function garmentName(timeId, zoneId) {
   return (ZONES.find((z) => z.id === zoneId) || ZONES[0]).name;
 }
 
-/* Closing melody phrases sung as a joyful encore when a garment is finished (or from a finished garment's sheet).
-   Each place has its own short, singable 7-note motif that fits comfortably inside a singer's range. */
+/* Closing melody phrases for all 10 stops ("Her Row" fragments culminating in the full melody at Train Station). */
 export const FINALE_MELODIES = {
-  onsen: {
-    id: "finale-onsen",
-    title: "Yuzu Bath Hum",
-    note: "A warm hot-spring melody to finish your knit.",
-    rel: [4, -5, -3, 0, 2, 4, 0],
-    dur: 0.78,
-  },
-  jungle: {
-    id: "finale-jungle",
-    title: "Sunlit Canopy Call",
-    note: "A bright bird-song cadence from the branches.",
-    rel: [0, 4, 7, 9, 7, 4, 0],
-    dur: 0.72,
-  },
-  station: {
-    id: "finale-station",
-    title: "Platform Departure Chime",
-    note: "A gentle station melody as the train pulls out.",
-    rel: [7, 4, 2, 0, 2, 4, 7, 0],
-    dur: 0.74,
-  },
+  onsen: { id: "finale-onsen", title: "Yuzu Bath Hum", note: "Her warm opening hum at the hot spring.", rel: [4, -5, -3, 0, 2, 4, 0], dur: 0.78 },
+  jungle: { id: "finale-jungle", title: "Sunlit Canopy Call", note: "The four-note chorus the songbirds kept for her.", rel: [0, 4, 7, 9, 7, 4, 0], dur: 0.72 },
+  camping: { id: "finale-camping", title: "Ember Lullaby", note: "A slow firelight phrase for dropped stitches and breaths.", rel: [0, 2, 4, 7, 5, 4, 2, 0], dur: 0.76 },
+  bus: { id: "finale-bus", title: "Coastline Hum", note: "The Thursday window-seat tune from the back row.", rel: [0, 4, 5, 7, 5, 4, 2, 0], dur: 0.74 },
+  library: { id: "finale-library", title: "Page-One Whisper", note: "Quiet, please. Singing excepted.", rel: [4, 2, 0, 2, 4, 7, 4], dur: 0.78 },
+  beach: { id: "finale-beach", title: "Low-Tide Swell", note: "A gentle sea-breath melody for the hermit crab.", rel: [0, 2, 4, 5, 7, 5, 4, 0], dur: 0.8 },
+  rooftop: { id: "finale-rooftop", title: "Eaves in the Rain", note: "A wistful minor tune under the rainy rooftop.", rel: [0, 3, 5, 7, 5, 3, 2, 0], dur: 0.78 },
+  nightmarket: { id: "finale-nightmarket", title: "Lantern Street Tune", note: "Warm and bright beside the egg-cake stall.", rel: [0, 4, 7, 9, 7, 5, 4, 2, 0], dur: 0.68 },
+  skilift: { id: "finale-skilift", title: "Snow-Ridge Echo", note: "High and clear over the valley she loved.", rel: [0, 4, 7, 12, 9, 7, 4, 0], dur: 0.74 },
+  station: { id: "finale-station", title: "Her Final Row", note: "The complete station melody to cast off the last stitch.", rel: [7, 4, 2, 0, 2, 4, 7, 0], dur: 0.76 },
 };
 export const finaleMelody = (placeId) => FINALE_MELODIES[placeId] || FINALE_MELODIES.onsen;

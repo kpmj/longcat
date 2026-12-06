@@ -146,12 +146,11 @@ export function renderHome(root) {
   St.keepVisit(S, real);
   const unread = St.unreadLetters(S).filter((x) => x !== "onsen" || !S.onboarded);
   const special = St.visiting(S);
-  /* all nine on: the row says so; the middle button of the bottom row turns into Mix outfits */
+  /* all three on: the place is done; the middle button of the bottom row turns into Mix outfits */
   let note = "";
   if (!time && !away) {
-    /* the next place opened long ago, when the morning here was finished */
     const more = St.placeWaiting(S, place);
-    note = more ? `All nine are on. ${placeById(more).name} is waiting.` : "All nine are on, in every place.";
+    note = more ? `All three are on. ${placeById(more).name} is waiting.` : "All ten stops are complete!";
   }
   const T = timeById(shown), nowName = timeById(time || "night").name.toLowerCase();
   const ftue = !away && S.ftue && S.ftue !== "done" ? S.ftue : null;
@@ -233,8 +232,12 @@ export function renderHome(root) {
   if (pc) pc.onclick = () => openPlaces();
   const tc = $("[data-act=times]", root);
   if (tc) tc.onclick = () => openTimes();
+  if (app.props.unlockedSky) {
+    const sk = app.props.unlockedSky;
+    setTimeout(() => app.screen === "home" && toast(sk === "golden" ? "✨ Golden hour sky & 3 patterned yarns unlocked!" : "🌙 Night sky & 3 Nordic yarns unlocked!"), 400);
+  }
   const nb = $("[data-act=now]", root);
-  if (nb) nb.onclick = () => { app.visit = null; show("home", { noAutoPick: true }); };
+  if (nb) nb.onclick = () => { const r = St.reachedTimes(S, place); St.setSky(S, place, r[r.length - 1] || "morning"); app.save(); show("home", { noAutoPick: true }); };
   const lb = $("[data-act=letter]", root);
   if (lb) lb.onclick = () => openLetter(unread[0]);
   const vb = $("[data-act=voice]", root);
@@ -306,10 +309,8 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
   const folds = steps.map((st, i) => (st?.tuft ? i + 1 : 0)).filter(Boolean);
   const others = ZONES.filter((x) => x.id !== zone && !St.garmentDone(S, place, time, x.id));
   const lockedBeforeFirst = S.ftue === "pick" || S.ftue === "sing";
-  const grid = ladderFor(zone, time).map((d, i) => {
+  const grid = ladderFor(zone, time, place).map((d, i) => {
     const k = i + 1, isGold = !!(steps[i]?.gold), st = k <= n ? (folds.includes(k) ? "fold" : isGold ? "done gold" : "done") : k === n + 1 && !done ? "next" : "todo";
-    /* a step already sung can be sung again (the designer, 2026-11-14: "allow user to go back to the previous drills
-       to redo them"); it never moves anything forward */
     return k <= n
       ? `<button class="gstep ${st}" data-step="${k}" aria-label="Sing step ${k}, ${esc(d.name)}, again"><b>${k}${isGold ? ' <i class="gstar" aria-hidden="true">★</i>' : ""} <i aria-hidden="true">↻</i></b><span>${esc(d.name)}</span></button>`
       : `<div class="gstep ${st}"><b>${k}</b><span>${esc(d.name)}</span></div>`;
@@ -334,20 +335,21 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
     note = St.activeZone(S, place) ? `The ${garmentName(time, St.activeZone(S, place)).toLowerCase()} keeps its steps and waits for you.` : "";
     buttons = `<div class="row"><button class="btn primary" data-a="wear">Wear this one</button><button class="btn" data-a="close">Not now</button></div>`;
   }
-  const ownKey = St.yarnKey(time, zone), wornKey = St.yarnKeyOf(S, place, time, zone);
+  const ownKey = St.yarnKey("morning", zone), wornKey = St.yarnKeyOf(S, place, time, zone);
   const quickYarns = [
     { key: St.NO_YARN, label: "Bare fur", yarn: null },
     { key: ownKey, label: yarnLabel(St.yarnAt(place, ownKey)), yarn: St.yarnAt(place, ownKey) },
     ...St.collectedYarns(S, place).filter((c) => c.key !== ownKey).map((c) => ({ key: c.key, label: yarnLabel(c.yarn), yarn: c.yarn })),
   ];
   const isFtueDress = S.ftue === "dress" && active;
+  const nextStep = Math.min(STEPS, n + 1);
   const el = sheet(`
-    <div class="ghead">${wardrobeThumbSvg({ ...g, steps: done ? STEPS : g.steps })}<div><p class="eyebrow">${esc(timeById(time).name)} · ${esc(z.aim.toLowerCase())} · ${esc(SOUNDS[zone].cat)}, “${sylFor(zone, time)}”</p><h3>${esc(name)} · ${n} / ${STEPS}</h3><p class="muted small">${g.yarn ? `${esc(upper(yarnName(g.yarn)))}, ${KNIT[g.look.fur] || ""}` : `Bare fur: ${esc((PATTERN_NAME[g.look.pattern] || "").toLowerCase())} on ${esc(g.look.palette)}`}.</p><button class="who-btn" data-a="cat">${esc(singerLabel(S, g.singer))} · change cat ›</button></div></div>
+    <div class="ghead">${wardrobeThumbSvg({ ...g, steps: done ? STEPS : g.steps })}<div><p class="eyebrow">${esc(z.aim)} · ${esc(SOUNDS[zone].cat)} · next “${sylFor(zone, time, nextStep)}”</p><h3>${esc(name)} · ${n} / ${STEPS}</h3><p class="muted small">${g.yarn ? `${esc(upper(yarnName(g.yarn)))}, ${KNIT[g.look.fur] || ""}` : `Bare fur: ${esc((PATTERN_NAME[g.look.pattern] || "").toLowerCase())} on ${esc(g.look.palette)}`}.</p><button class="who-btn" data-a="cat">${esc(singerLabel(S, g.singer))} · change cat ›</button></div></div>
     ${!ahead ? `<div class="g-yarn-box${isFtueDress ? " is-ftue" : ""}">
-      <div class="g-yarn-head"><b>Material</b><span>${isFtueDress ? "She left wool on the needles — tap to dress your cat!" : "Bare fur or knitted yarn"}</span></div>
+      <div class="g-yarn-head"><b>Material</b><span>${isFtueDress ? "She left wool on the needles — tap to dress your cat!" : "Bare fur or unlocked yarns"}</span></div>
       <div class="dress-yarns">${quickYarns.map((c) => `<button class="coat${wornKey === c.key ? " on" : ""}${isFtueDress && c.key === ownKey && wornKey === St.NO_YARN ? " ftue-spot" : ""}" data-qyarn="${c.key}" aria-pressed="${wornKey === c.key}">${yarnSwatch(c.yarn, time)}<span>${esc(c.label)}</span></button>`).join("")}</div>
     </div>` : ""}
-    <p class="muted small"><b>${esc(z.aim)}:</b> ${esc(z.how)}. <b>${esc(timeById(time).name)}:</b> ${esc(LADDER_HOW[ladderKey(zone, time)] || "")}. Steps 1 to 4 are sung once, 5 to 8 in three sets, 9 to 12 in up to five.</p>
+    <p class="muted small"><b>${esc(z.aim)}:</b> ${esc(z.how)}. Steps 1–4 hum “mm”, 5–8 “oo”, 9–12 “ah”.</p>
     <div class="gsteps">${grid}</div>
     ${n ? `<p class="muted small">Tap a step you’ve sung to sing it again.</p>` : ""}
     ${folds.length ? `<p class="muted small">${folds.length === 1 ? `Step ${folds[0]} has a fold: one note got away there.` : `Steps ${folds.join(", ")} have folds: a note got away there.`} It’s part of the ${esc(name.toLowerCase())} now.</p>` : ""}
@@ -391,44 +393,46 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
    steps can be sung again from their sheets. A time not reached yet is shown and cannot be opened, unless the dev
    tools' switch is on (the designer, 2026-11-28, for testing only): then it opens for looking. Nothing here moves progress. */
 function openTimes() {
-  const S = app.S, place = S.here, reached = St.reachedTimes(S, place), open = St.visitableTimes(S, place), cur = St.currentTime(S, place), shown = shownTime(S, place);
+  const S = app.S, place = S.here, reached = St.reachedTimes(S, place), open = St.visitableTimes(S, place), shown = shownTime(S, place);
+  const doneCount = St.garmentsDone(S, place), totalSteps = St.takesAt(S, place);
+  const unlockHint = [
+    "Unlocked from the start · 3 plain yarns",
+    doneCount >= 1 || totalSteps >= STEPS ? "Unlocked · +3 patterned yarns" : `Unlocks after 1 garment (${Math.max(1, STEPS - totalSteps)} steps to go) · +3 patterned yarns`,
+    doneCount >= 2 || totalSteps >= STEPS * 2 ? "Unlocked · +3 Nordic yarns" : `Unlocks after 2 garments (${Math.max(1, STEPS * 2 - totalSteps)} steps to go) · +3 Nordic yarns`,
+  ];
   const cards = TIMES.map((t, i) => {
     const ok = open.includes(t.id), early = ok && !reached.includes(t.id), here = t.id === shown;
-    const done = ZONES.filter((z) => St.garmentDone(S, place, t.id, z.id)).length;
-    const steps = ZONES.reduce((a, z) => a + St.progress(S, place, t.id, z.id), 0);
-    const line = !ok ? `Opens when the three ${TIMES[i - 1].name.toLowerCase()} garments are on.`
-      : early ? "Not reached yet. Open for looking (dev tools)."
-      : done >= ZONES.length ? "All three garments are on." : `${done} of 3 garments · ${steps} of ${STEPS * ZONES.length} steps`;
-    const badge = here ? '<span class="badge">Here</span>' : !ok ? '<span class="badge quiet">Not yet</span>' : `<span class="tod-go" aria-hidden="true">${t.id === cur ? "Back ›" : "Go ›"}</span>`;
-    return `<button class="place-row tod${here ? " here" : ""}${ok ? "" : " future"}" data-time="${t.id}" ${ok && !here ? "" : "disabled"} aria-label="${esc(t.name)}. ${esc(here ? "You are here." : ok ? "Go there." : "Not yet.")}">
+    const line = early ? "Preview only (dev tools)." : unlockHint[i];
+    const badge = here ? '<span class="badge">Active</span>' : !ok ? '<span class="badge quiet">Locked</span>' : '<span class="tod-go" aria-hidden="true">Switch ›</span>';
+    return `<button class="place-row tod${here ? " here" : ""}${ok ? "" : " future"}" data-time="${t.id}" ${ok && !here ? "" : "disabled"} aria-label="${esc(t.name)}. ${esc(here ? "Active sky." : ok ? "Switch sky." : "Locked.")}">
       <span class="thumb">${placeThumbSvg(place, t.id)}</span>
-      <span class="pinfo"><b>${esc(t.name)}${t.id === cur ? ' <i class="tod-now">singing now</i>' : ""}</b><span>${esc(t.weather)}</span><span>${esc(line)}</span></span>
+      <span class="pinfo"><b>${esc(t.name)}</b><span>${esc(t.weather)}</span><span>${esc(line)}</span></span>
       ${badge}</button>`;
   }).join("");
   const el = sheet(`
-    <h3>Times of day</h3>
-    <p class="muted small">Go to any time of day you have reached ${esc(placeById(place).at)}. The judge is there as you left it; tap a garment to sing a step again. Nothing moves forward or back.${S.dev.allTimes ? " Dev tools: the times not reached yet are open too, for looking only." : ""}</p>
+    <h3>Sky &amp; time of day</h3>
+    <p class="muted small">Switch the sky and music ${esc(placeById(place).at)} anytime — purely cosmetic, and your 3 garments keep growing right where you are.${S.dev.allTimes ? " Dev tools: locked skies are open to preview." : ""}</p>
     <section class="places">${cards}</section>
     <button class="btn" data-a="close">Close</button>`, { tall: true });
   el.querySelector("[data-a=close]").onclick = () => closeSheet();
   el.querySelectorAll(".tod:not([disabled])").forEach((b) => (b.onclick = () => {
-    app.visit = b.dataset.time === cur ? null : { place, time: b.dataset.time };
+    St.setSky(S, place, b.dataset.time);
+    app.save();
     closeSheet(true);
     show("home", { noAutoPick: true });
   }));
 }
 
 function askRedo(place, time, zone, step) {
-  const d = ladderFor(zone, time)[step - 1], name = garmentName(time, zone);
+  const d = ladderFor(zone, time, place)[step - 1], name = garmentName(time, zone);
   const el = sheet(`
     <h3>Sing step ${step} again?</h3>
     <p class="muted">${esc(name)} · ${esc(d.name)}. What you sing now takes the place of this step, folds and all. Nothing moves forward or back.</p>
     <div class="row"><button class="btn primary" data-a="go">Sing it again</button><button class="btn" data-a="no">Not now</button></div>`);
   el.querySelector("[data-a=go]").onclick = () => {
     closeSheet(true);
-    /* after singing, go back to where this was asked from (home or the Wardrobe) */
     const back = app.screen === "wardrobe" ? "wardrobe" : "home";
-    show("take", { ctx: { place, time, zone, step, drill: drillForStep(step, zone, time), seed: `${place}.${time}.${zone}`, back }, retake: true, outcome: null });
+    show("take", { ctx: { place, time, zone, step, drill: drillForStep(step, zone, time, place), seed: `${place}.${zone}`, back }, retake: true, outcome: null });
   };
   el.querySelector("[data-a=no]").onclick = () => { closeSheet(true); openGarment(zone, time); };
 }

@@ -22,20 +22,19 @@ export function renderAlbum(root, topbar, segs, wireSegs) {
   const cells = opened.map((place) => {
     const p = placeById(place), m = S.months[place];
     const done = St.garmentsDone(S, place), cards = m?.cards || [];
-    const status = !m || !St.takesAt(S, place) ? "Not visited yet" : done >= 9 ? "All nine" : `${done} / 9 garments`;
-    const timeCards = TIMES.map((t) => cards.find((c) => c.kind === "time" && c.bg === t.id));
+    const status = !m || !St.takesAt(S, place) ? "Not visited yet" : done >= 3 ? "All three" : `${done} / 3 garments`;
+    const mainCard = cards.find((c) => c.kind === "time");
     const mixes = cards.filter((c) => c.kind === "mix");
     return `<article class="month">
       <header><b>${esc(p.name)}</b><span>${status}</span></header>
-      <div class="cards">${timeCards.map((c, i) => c
-        ? `<button class="pc" data-card="${c.id}" aria-label="${esc(TIMES[i].name)} postcard">${cardSvg(c, true)}</button>`
-        : `<div class="pc empty"><span>${esc(TIMES[i].name)}</span></div>`).join("")}</div>
-      ${mixes.length ? `<div class="mixes">${mixes.map((c) => `<button class="pc mini" data-card="${c.id}" aria-label="Mixed postcard">${cardSvg(c, true)}</button>`).join("")}</div>` : ""}
+      <div class="cards">${mainCard
+        ? `<button class="pc" data-card="${mainCard.id}" aria-label="${esc(p.name)} postcard">${cardSvg(mainCard, true)}</button>`
+        : `<div class="pc empty"><span>${done} / 3</span></div>`}${mixes.map((c) => `<button class="pc" data-card="${c.id}" aria-label="Mixed postcard">${cardSvg(c, true)}</button>`).join("")}</div>
     </article>`;
   }).join("");
-  const cur = St.currentTime(S, S.here), tn = cur ? TIMES.find((t) => t.id === cur).name.toLowerCase() : "";
+  const cur = St.currentTime(S, S.here);
   root.innerHTML = `${topbar}${segs}
-    <section class="album"><p class="days">Sung on ${n} day${n === 1 ? "" : "s"}</p>${cells}<p class="sub">${cur ? `The ${tn} postcard is taken when all three ${tn} garments are on.` : "Places you haven’t been say “not visited yet”. Their doors stay open."}</p></section>`;
+    <section class="album"><p class="days">Sung on ${n} day${n === 1 ? "" : "s"}</p>${cells}<p class="sub">${cur ? "Finish all 3 garments at a place to take its postcard, or mix custom postcards under any unlocked sky in Dress up." : "Places you haven’t been say “not visited yet”. Their doors stay open."}</p></section>`;
   $$("[data-card]", root).forEach((b) => (b.onclick = () => openCard(St.allCards(S).find((c) => c.id === b.dataset.card))));
   wireSegs(root);
 }

@@ -2,7 +2,7 @@
    Key (decision 1, 2026-11-12): the player sings their lowest and highest note once; every drill's root is
    placed inside that range. Each garment has a ladder of drills for each time of day (content.js LADDERS); the
    step says how many sets a take has (STEP_RULE below). */
-import { drillAt, sylFor, MOUTH, finaleMelody } from "../content.js";
+import { drillAt, sylFor, MOUTH, finaleMelody, stageOf } from "../content.js";
 
 export const DEFAULT_RANGE = { low: 48, high: 67 }; // C3–G4: used until the range finder has run
 const EDGE = 2; // keep this many semitones away from the edges the singer reached
@@ -63,12 +63,25 @@ export const STEP_RULE = [
   { to: 8, rounds: 3, take: [24, 30] },
   { to: 12, rounds: 5, take: [40, 50] },
 ];
-export const ruleOf = (step) => STEP_RULE.find((r) => step <= r.to) || STEP_RULE[STEP_RULE.length - 1];
+/* 4-Act Place Progression for sets per step:
+   Stage 1 (Onsen, Jungle): 1 set for steps 1-6, 2 sets for steps 7-12
+   Stage 2 (Campsite, Bus, Library): 1 set for steps 1-4, 3 sets for steps 5-12
+   Stage 3 (Beach, Rooftop, Night Market): 2 sets for steps 1-3, 3 sets for steps 4-8, 4 sets for steps 9-12
+   Stage 4 (Snowy Cable Car, Train Station): 2 sets for steps 1-3, 4 sets for steps 4-12 */
+export function ruleOf(step, place = null) {
+  const s = Math.max(1, step || 1);
+  if (!place) return STEP_RULE.find((r) => s <= r.to) || STEP_RULE[STEP_RULE.length - 1];
+  const st = stageOf(place);
+  if (st === 1) return s <= 6 ? { to: 6, rounds: 1 } : { to: 12, rounds: 2 };
+  if (st === 2) return s <= 4 ? { to: 4, rounds: 1 } : { to: 12, rounds: 3 };
+  if (st === 3) return s <= 3 ? { to: 3, rounds: 2 } : s <= 8 ? { to: 8, rounds: 3 } : { to: 12, rounds: 4 };
+  return s <= 3 ? { to: 3, rounds: 2 } : { to: 12, rounds: 4 };
+}
 const DEMO_TAIL = 0.45; // as in take.js: the demo ends on the first beat this long after its last note
 
-/* The drill of a step: each garment (scarf, top, hat) has a ladder for each time of day (content.js). */
-export function drillForStep(step, zone = "scarf", time = "golden") {
-  return drillAt(zone, time, step);
+/* The drill of a step: each garment (scarf, top, hat) progresses across the 10 places (content.js). */
+export function drillForStep(step, zone = "scarf", time = "golden", place = null) {
+  return drillAt(zone, time, step, place);
 }
 
 
@@ -197,34 +210,29 @@ export const takeSeconds = (P) => Math.ceil(((P.demoTotal ?? P.total) + DEMO_TAI
    the microphone opened; the microphone now opens before the demo (take-screen.js). The empty beat was the designer's, so
    that nobody starts on a starting gun; Go stands on that beat now, still a whole beat before the note. */
 export const COUNT_BEATS = 4;
-export function planTake({ step, time = "golden", zone = "", range, nudge = 0, seed = "", drill: given = null, rounds = null }) {
-  const zoneId = zone || String(seed).split(".")[2] || "scarf";
-  const drill = given || drillForStep(step, zoneId, time); // `drill` is for the dev drill editor: hear a drill before it is saved
+export function planTake({ step, place = null, time = "golden", zone = "", range, nudge = 0, seed = "", drill: given = null, rounds = null }) {
+  const parts = String(seed || "").split(".");
+  const placeId = place || (parts.length >= 2 ? parts[0] : null);
+  const zoneId = zone || parts[parts.length - 1] || "scarf";
+  const drill = given || drillForStep(step, zoneId, time, placeId); // `drill` is for the dev drill editor: hear a drill before it is saved
   const fl = FLAVOURS[time] || FLAVOURS.golden;
   const rel = drill.rel;
   const low = Math.min(...rel), span = Math.max(...rel) - low;
   /* rootFor places the lowest note of the phrase; a phrase that dips below its first note is lifted to fit */
   const base = rootFor(range, span, { centred: fl.centred, nudge });
-  /* the cat's sound: from the zone, or from the seed "place.time.zone" when no zone is given */
-  const syl = sylFor(zone || String(seed).split(".")[2], time);
+  /* Warm-up vowel progression across the 12 steps of a garment: 1-4 "mm", 5-8 "oo", 9-12 "ah" */
+  const syl = sylFor(zoneId, time, step);
   /* a note's place and the part of it that sounds: the rest of the place is the gap before the next note */
   const slot = drill.dur, every = slot, len = slot - gapOf(slot);
   /* The metronome: every note starts on a beat. Notes up to about a second apart get one beat each; slower
      drills get two or more beats to a note. The count-in runs at the same beat, so the tempo never changes
      within a take. A round and the rest after it are a whole number of beats, so the beat runs through the rest. */
   const perNote = Math.max(1, Math.round(every / BEAT_AIM)), beat = every / perNote;
-  /* A round and its rest are whole bars of four beats (the designer, 2026-11-25, of a night step 1: the cue "comes in off
-     beat. it's really not helping player to sing on the right beat. please make sure it's on the beat and gives it
-     a proper gap between two sets"). The cue was on a metronome beat already, but a round of nine, ten or eleven
-     beats has no bar to it: a held note of five beats and a rest of four brought the cue on beat 7 and the next
-     round on beat 9. The recording's round is twelve beats, three bars, with the cue on the third beat of the last
-     one. Now every round is 8, 12, 16 ... beats: the notes, then a rest of three beats or more that fills the bar;
-     the cue on the third beat of the last bar, a beat to think, and the round on the bar line. */
   const noteBeats = rel.length * perNote;
   const roundBeats = Math.ceil((noteBeats + REST_BEATS) / BAR - 1e-9) * BAR, restBeats = roundBeats - noteBeats;
-  /* how many sets: the step's (STEP_RULE), or fewer where the drill says so: a shape too long for its step's seconds
-     (the designer's a on the simpler-drills board, 2026-11-28: the take keeps its length and the long shape is sung fewer times) */
-  const n = rounds || drill.sets || ruleOf(step || 1).rounds;
+  /* how many sets: from the 4-Act place progression (capped by drill.sets when a long phrase needs fewer sets) */
+  const stageRounds = ruleOf(step || 1, placeId).rounds;
+  const n = rounds || (drill.sets ? Math.min(drill.sets, stageRounds) : stageRounds);
   const climb = roundsFor(range, span, base, { n, nudge, ...wayOf(zoneId, rel, n) });
   const root = climb.start - low;
   const notes = [], reps = [], cues = [], lift = chordLift(root);

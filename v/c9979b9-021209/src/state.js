@@ -146,22 +146,22 @@ export function writeSave(storage, S) {
   try { storage?.setItem(SAVE_KEY, JSON.stringify(S)); return true; } catch { return false; }
 }
 
-/* ---------- places: the next one opens when the morning before it is finished ---------- */
-/* the old rule, a new place on the 1st of each month: read by migrate only */
+/* ---------- places: each place is 1 pass (3 garments = 36 steps); finishing all 3 opens the next stop ---------- */
+const SLOT = "morning";
 function calendarKey(index) {
   const m0 = CALENDAR_LAUNCH.month - 1 + index;
   return `${CALENDAR_LAUNCH.year + Math.floor(m0 / 12)}-${pad((m0 % 12) + 1)}-01`;
 }
 export function openedPlaces(S) {
   const kept = Array.isArray(S.opened) ? S.opened : [];
-  return PLACE_IDS.filter((id, i) => i === 0 || kept.includes(id) || timeDone(S, PLACE_IDS[i - 1], OPEN_AFTER));
+  return PLACE_IDS.filter((id, i) => i === 0 || kept.includes(id) || monthDone(S, PLACE_IDS[i - 1]));
 }
-/* the next place to open, the place whose morning opens it, and how many steps of that morning are left */
+/* the next place to open, the place before it, and how many steps are left to finish its 3 garments */
 export function nextOpening(S) {
   const open = openedPlaces(S), i = PLACE_IDS.findIndex((id) => !open.includes(id));
   if (i < 0) return null;
   const after = PLACE_IDS[i - 1];
-  return { place: PLACE_IDS[i], after, left: ZONE_IDS.reduce((n, z) => n + STEPS - Math.min(STEPS, progress(S, after, OPEN_AFTER, z)), 0) };
+  return { place: PLACE_IDS[i], after, left: ZONE_IDS.reduce((n, z) => n + STEPS - Math.min(STEPS, progress(S, after, SLOT, z)), 0) };
 }
 /* an open place with something left to sing, other than `but` */
 export const placeWaiting = (S, but = null) => openedPlaces(S).find((p) => p !== but && !monthDone(S, p)) || null;
@@ -179,52 +179,62 @@ export const visiting = (S) => (S.visit ? String(S.visit).split("-")[0] : false)
 export const visitors = (S) => VISITORS[visiting(S)] || [];
 export const isVisitLetter = (id) => !PLACE_IDS.includes(id);
 
-/* ---------- one month (one place) ---------- */
+/* ---------- one place (1 pass = 3 garments; Morning / Golden / Night are pure cosmetic sky & yarn unlocks) ---------- */
 export function monthOf(S, place) {
-  if (!S.months[place]) S.months[place] = { active: {}, g: {}, cards: [], seen: {}, first: null };
+  if (!S.months[place]) S.months[place] = { active: {}, g: {}, cards: [], seen: {}, first: null, sky: "morning" };
   return S.months[place];
 }
-const peek = (S, place) => S.months[place] || { active: {}, g: {}, cards: [], seen: {}, first: null };
+const peek = (S, place) => S.months[place] || { active: {}, g: {}, cards: [], seen: {}, first: null, sky: "morning" };
 const gkey = (time, zone) => `${time}.${zone}`;
 
-export const stepsOf = (S, place, time, zone) => peek(S, place).g[gkey(time, zone)] || [];
-export const progress = (S, place, time, zone) => stepsOf(S, place, time, zone).length;
-export const garmentDone = (S, place, time, zone) => progress(S, place, time, zone) >= STEPS;
-export const timeDone = (S, place, time) => ZONE_IDS.every((z) => garmentDone(S, place, time, z));
-export const currentTime = (S, place) => TIME_IDS.find((t) => !timeDone(S, place, t)) || null;
-export const monthDone = (S, place) => currentTime(S, place) === null;
-/* The thing on the judge's head (the hot spring's egg, the jungle's acorn, the station's ticket) is the place's
-   reward: worn only once all nine garments there are on (the designer, 2026-11-28: 「水豚頭上的小物只有在同一個地點全部都做完
-   才會出現 … 所以如果還沒做完就不要放在頭上」). The first time after that, it falls onto the head with a burst
-   (ui/prize.js: the last picture after the night, or Home); `item` in the month says that show has been seen, and
-   from then on every picture of the place has it. */
+export const stepsOf = (S, place, _time, zone) => peek(S, place).g[gkey(SLOT, zone)] || [];
+export const progress = (S, place, _time, zone) => stepsOf(S, place, SLOT, zone).length;
+export const garmentDone = (S, place, _time, zone) => progress(S, place, SLOT, zone) >= STEPS;
+export const garmentsDone = (S, place) => ZONE_IDS.filter((z) => garmentDone(S, place, SLOT, z)).length;
+export const takesAt = (S, place) => ZONE_IDS.reduce((n, z) => n + progress(S, place, SLOT, z), 0);
+export const monthDone = (S, place) => garmentsDone(S, place) >= ZONE_IDS.length;
+export const timeDone = (S, place) => monthDone(S, place);
+
+/* Cosmetic time-of-day skies unlock as you progress through a place's 3 garments:
+   Start -> Morning; 1 garment (or 12 total steps) -> Golden hour; 2 garments (or 24 total steps) -> Night. */
+export function reachedTimes(S, place) {
+  const done = garmentsDone(S, place), steps = takesAt(S, place);
+  const out = ["morning"];
+  if (done >= 1 || steps >= STEPS) out.push("golden");
+  if (done >= 2 || steps >= STEPS * 2) out.push("night");
+  return out;
+}
+export const visitableTimes = (S, place) => (S.dev && S.dev.allTimes ? [...TIME_IDS] : reachedTimes(S, place));
+export function skyOf(S, place) {
+  const ok = visitableTimes(S, place), stored = peek(S, place).sky;
+  if (stored && ok.includes(stored)) return stored;
+  const reached = reachedTimes(S, place);
+  return reached[reached.length - 1] || "morning";
+}
+export function setSky(S, place, time) {
+  if (!TIME_IDS.includes(time) || !visitableTimes(S, place).includes(time)) return false;
+  monthOf(S, place).sky = time;
+  return true;
+}
+export const currentTime = (S, place) => (monthDone(S, place) ? null : skyOf(S, place));
+
+/* Head item unlocks as soon as all 3 garments of this place are complete! */
 export const itemWon = (S, place) => monthDone(S, place);
 export const itemSeen = (S, place) => !!peek(S, place).item;
 export const wearsItem = (S, place) => itemWon(S, place) && itemSeen(S, place);
 export function seeItem(S, place) { monthOf(S, place).item = true; }
-export const garmentsDone = (S, place) => TIME_IDS.reduce((n, t) => n + ZONE_IDS.filter((z) => garmentDone(S, place, t, z)).length, 0);
-export const takesAt = (S, place) => TIME_IDS.reduce((n, t) => n + ZONE_IDS.reduce((m, z) => m + progress(S, place, t, z), 0), 0);
-export const reachedTimes = (S, place) => {
-  const cur = currentTime(S, place);
-  return cur ? TIME_IDS.slice(0, TIME_IDS.indexOf(cur) + 1) : [...TIME_IDS];
-};
-/* The times of day Home can go to: those reached (the designer, 2026-11-25: 「只開到過的」). A switch in the dev tools opens
-   all three in every place, for looking only, on the phone it is set on (the designer, 2026-11-28: 「可以開放火車站所有場景嗎」,
-   then 「只有我測試用」). Nothing can be sung or counted in a time not reached. */
-export const visitableTimes = (S, place) => (S.dev && S.dev.allTimes ? [...TIME_IDS] : reachedTimes(S, place));
 
 export function activeZone(S, place) {
-  const t = currentTime(S, place);
-  if (!t) return null;
-  const z = peek(S, place).active[t];
-  return z && !garmentDone(S, place, t, z) ? z : null;
+  if (monthDone(S, place)) return null;
+  const act = peek(S, place).active || {};
+  const z = act[SLOT] || act.golden || act.night || null;
+  return z && !garmentDone(S, place, SLOT, z) ? z : null;
 }
-export const needsPick = (S, place) => currentTime(S, place) !== null && activeZone(S, place) === null;
+export const needsPick = (S, place) => !monthDone(S, place) && activeZone(S, place) === null;
 
 export function chooseZone(S, place, zone) {
-  const t = currentTime(S, place);
-  if (!t || !ZONE_IDS.includes(zone) || garmentDone(S, place, t, zone)) return false;
-  monthOf(S, place).active[t] = zone;
+  if (monthDone(S, place) || !ZONE_IDS.includes(zone) || garmentDone(S, place, SLOT, zone)) return false;
+  monthOf(S, place).active[SLOT] = zone;
   return true;
 }
 
@@ -240,12 +250,13 @@ export function goTo(S, place) {
   return true;
 }
 
-/* The next take: where, which garment, which step, which drill. */
+/* The next take: where, which garment, which step, which drill (using the 10-place 4-Act progression). */
 export function nextTake(S, place = S.here) {
-  const time = currentTime(S, place), zone = activeZone(S, place);
-  if (!time || !zone) return null;
-  const step = progress(S, place, time, zone) + 1;
-  return { place, time, zone, step, drill: drillForStep(step, zone, time), seed: `${place}.${time}.${zone}` };
+  const zone = activeZone(S, place);
+  if (!zone || monthDone(S, place)) return null;
+  const time = skyOf(S, place);
+  const step = progress(S, place, SLOT, zone) + 1;
+  return { place, time, zone, step, drill: drillForStep(step, zone, time, place), seed: `${place}.${zone}` };
 }
 
 /* ---------- how far behind the beat the voice is heard ----------
@@ -289,7 +300,7 @@ export function pat(S, who) {
 function logTake(S, ctx, grade, retake, real) {
   S.takes.push({
     date: todayKey(S, real), at: nowFor(S, real).toISOString(), place: ctx.place, time: ctx.time, zone: ctx.zone,
-    step: ctx.step, drill: drillForStep(ctx.step, ctx.zone, ctx.time).id, retake, counted: !!grade.counted, voiced: grade.voicedRatio ?? null,
+    step: ctx.step, drill: drillForStep(ctx.step, ctx.zone, ctx.time, ctx.place).id, retake, counted: !!grade.counted, voiced: grade.voicedRatio ?? null,
   });
   if (S.takes.length > MAX_TAKES) S.takes.splice(0, S.takes.length - MAX_TAKES);
 }
@@ -305,9 +316,10 @@ export function recordTake(S, ctx, grade, real = new Date()) {
   logTake(S, ctx, grade, false, real);
   if (!grade.counted) return { counted: false };
   const m = monthOf(S, ctx.place);
-  const k = gkey(ctx.time, ctx.zone);
+  const k = gkey(SLOT, ctx.zone);
   const list = m.g[k] || (m.g[k] = []);
   if (list.length >= STEPS || list.length !== ctx.step - 1) return { counted: false, stale: true };
+  const beforeTimes = reachedTimes(S, ctx.place);
   list.push(stepRecord(grade, S, real));
   if (!m.first) m.first = todayKey(S, real);
   const today = todayKey(S, real);
@@ -315,13 +327,16 @@ export function recordTake(S, ctx, grade, real = new Date()) {
   S.here = ctx.place;
   let learned = null;
   if (S.faces < STEPS) { S.faces++; learned = TUTORIAL_FACES[S.faces - 1]; }
-  const out = { counted: true, step: list.length, learned, garmentDone: false, timeDone: null, monthDone: false, treats: earnTreats(S, real) };
+  const afterTimes = reachedTimes(S, ctx.place);
+  const unlockedSky = afterTimes.find((t) => !beforeTimes.includes(t)) || null;
+  if (unlockedSky) m.sky = unlockedSky;
+  const out = { counted: true, step: list.length, learned, garmentDone: false, timeDone: null, monthDone: false, unlockedSky, treats: earnTreats(S, real) };
   if (list.length >= STEPS) {
     out.garmentDone = true;
-    if (m.active[ctx.time] === ctx.zone) m.active[ctx.time] = null;
-    if (timeDone(S, ctx.place, ctx.time)) {
-      out.timeDone = ctx.time;
-      out.monthDone = monthDone(S, ctx.place);
+    if (m.active[SLOT] === ctx.zone) m.active[SLOT] = null;
+    if (monthDone(S, ctx.place)) {
+      out.timeDone = skyOf(S, ctx.place);
+      out.monthDone = true;
     }
   }
   return out;
@@ -331,7 +346,7 @@ export function recordTake(S, ctx, grade, real = new Date()) {
 export function retakeStep(S, ctx, grade, real = new Date()) {
   logTake(S, ctx, grade, true, real);
   if (!grade.counted) return { counted: false };
-  const list = stepsOf(S, ctx.place, ctx.time, ctx.zone);
+  const list = stepsOf(S, ctx.place, SLOT, ctx.zone);
   if (!list[ctx.step - 1]) return { counted: false, stale: true };
   list[ctx.step - 1] = stepRecord(grade, S, real);
   return { counted: true, step: ctx.step, retake: true, treats: earnTreats(S, real) };
@@ -450,43 +465,46 @@ function cleanWrap(w) {
   return out.length ? out : null;
 }
 /* a finished garment's own wrap, or null for the game's */
-export function wrapOf(S, place, time, zone) {
-  const w = peek(S, place).wraps?.[gkey(time, zone)];
-  return w && garmentDone(S, place, time, zone) ? cleanWrap(w) : null;
+export function wrapOf(S, place, _time, zone) {
+  const w = peek(S, place).wraps?.[gkey(SLOT, zone)];
+  return w && garmentDone(S, place, SLOT, zone) ? cleanWrap(w) : null;
 }
 /* keep a wrap for a finished garment; nothing (or nothing drawable) puts the game's wrap back. False when the
    garment is not finished */
-export function setWrap(S, place, time, zone, strokes) {
-  if (!TIME_IDS.includes(time) || !ZONE_IDS.includes(zone) || !garmentDone(S, place, time, zone)) return false;
+export function setWrap(S, place, _time, zone, strokes) {
+  if (!ZONE_IDS.includes(zone) || !garmentDone(S, place, SLOT, zone)) return false;
   const m = monthOf(S, place), w = cleanWrap(strokes);
   if (!m.wraps || typeof m.wraps !== "object") m.wraps = {};
-  if (w) m.wraps[gkey(time, zone)] = w; else delete m.wraps[gkey(time, zone)];
+  if (w) m.wraps[gkey(SLOT, zone)] = w; else delete m.wraps[gkey(SLOT, zone)];
   return true;
 }
-/* this month's finished garments, the ones that can be wrapped by hand: [{ time, zone }], newest time first */
+/* this place's finished garments, the ones that can be wrapped by hand */
 export function wrappable(S, place) {
-  return [...TIME_IDS].reverse().flatMap((t) => ZONE_IDS.filter((z) => garmentDone(S, place, t, z)).map((z) => ({ time: t, zone: z })));
+  const sky = skyOf(S, place);
+  return ZONE_IDS.filter((z) => garmentDone(S, place, SLOT, z)).map((z) => ({ time: sky, zone: z }));
 }
 
-/* ---------- yarn (the designer, 2026-11-14) ----------
-   A garment is a cat in a knitted sleeve. The cat keeps its own coat (content.js garmentLook); the sleeve's yarn is
-   what the player collects and moves about. Every garment of a month has its own designed yarn (content.js yarnFor).
-   Finishing a garment collects its yarn ("織完那一件，就收到那一件的毛線"); a collected yarn can then go on any
-   garment of that month, as often as you like, and come off again ("收到的毛線可以換到當月任何一件上"). How thick
-   the knitting is stays with the time of day. Yarn belongs to its month (place): the next month's box starts empty.
-   Stored per month as yarns[garment] = the garment the yarn is borrowed from; a garment in its own yarn is not stored.
-   A garment can also go without any yarn (the designer, 2026-11-15: "cat can choose no yarn at all too"): stored as NO_YARN,
-   always allowed, nothing to collect. Then it is the cat itself with no sleeve, in its own coat and its own short fur.
-   This replaces the coats of earlier the same day, which worked the same way on the cats' fur: with the sleeve, the
-   fur is the cat's and stays put. Old saves' `coats` are dropped (migrate). */
 export const yarnKey = (time, zone) => gkey(time, zone);
 export const NO_YARN = "none";
 const yarnParts = (key) => { const [t, z] = String(key).split("."); return TIME_IDS.includes(t) && ZONE_IDS.includes(z) ? { time: t, zone: z } : null; };
-/* the yarn a key stands for at this place: the designed yarn of the garment it comes from */
+/* the yarn a key stands for at this place: the designed yarn of that sky & zone */
 export const yarnAt = (place, key) => { const src = yarnParts(key); return src ? yarnFor(place, src.time, src.zone) : null; };
-/* the yarns collected at this place, in the order the garments are listed: [{ key, time, zone, yarn }] */
+/* Cosmetic yarns unlocked at this place:
+   - Each finished garment collects its Morning plain yarn;
+   - Unlocking Golden hour (1 garment or 12 steps) unlocks all 3 Golden patterned yarns;
+   - Unlocking Night (2 garments or 24 steps) unlocks all 3 Night Nordic yarns! */
 export function collectedYarns(S, place) {
-  return TIME_IDS.flatMap((t) => ZONE_IDS.filter((z) => garmentDone(S, place, t, z)).map((z) => ({ key: gkey(t, z), time: t, zone: z, yarn: yarnFor(place, t, z) })));
+  const reached = reachedTimes(S, place), out = [];
+  for (const z of ZONE_IDS) {
+    if (garmentDone(S, place, SLOT, z)) out.push({ key: gkey("morning", z), time: "morning", zone: z, yarn: yarnFor(place, "morning", z) });
+  }
+  if (reached.includes("golden")) {
+    for (const z of ZONE_IDS) out.push({ key: gkey("golden", z), time: "golden", zone: z, yarn: yarnFor(place, "golden", z) });
+  }
+  if (reached.includes("night")) {
+    for (const z of ZONE_IDS) out.push({ key: gkey("night", z), time: "night", zone: z, yarn: yarnFor(place, "night", z) });
+  }
+  return out;
 }
 export const FTUE_STEPS = ["pick", "sing", "dress", "done"];
 export function setFtue(S, step) {
@@ -494,20 +512,18 @@ export function setFtue(S, step) {
   return S.ftue;
 }
 
-/* which yarn a garment is in, as a key: every new garment starts bare (NO_YARN) until the player dresses it
-   in its own yarn or a collected yarn. */
-export function yarnKeyOf(S, place, time, zone) {
-  const own = gkey(time, zone), k = peek(S, place).yarns?.[own];
+/* which yarn a garment is in, as a key: every new garment starts bare (NO_YARN) until dressed in its own
+   Morning yarn or any unlocked cosmetic yarn at this place. */
+export function yarnKeyOf(S, place, _time, zone) {
+  const own = gkey(SLOT, zone), k = peek(S, place).yarns?.[own];
   if (!k || k === NO_YARN) return NO_YARN;
   if (k === own) return own;
-  const src = yarnParts(k);
-  return src && garmentDone(S, place, src.time, src.zone) ? k : NO_YARN;
+  return collectedYarns(S, place).some((c) => c.key === k) ? k : NO_YARN;
 }
 export const yarnOf = (S, place, time, zone) => yarnAt(place, yarnKeyOf(S, place, time, zone));
-/* put a yarn on a garment (NO_YARN: bare fur; null or its own key: its own yarn; collected key: borrowed yarn).
-   False when a borrowed yarn is not collected yet. */
-export function setYarn(S, place, time, zone, key) {
-  const own = gkey(time, zone), m = monthOf(S, place);
+/* put a yarn on a garment (NO_YARN: bare fur; null or its own key: its own Morning yarn; unlocked key: cosmetic yarn). */
+export function setYarn(S, place, _time, zone, key) {
+  const own = gkey(SLOT, zone), m = monthOf(S, place);
   if (!m.yarns || typeof m.yarns !== "object") m.yarns = {};
   if (key === NO_YARN) { delete m.yarns[own]; return true; }
   if (!key || key === own) { m.yarns[own] = own; return true; }
@@ -516,25 +532,15 @@ export function setYarn(S, place, time, zone, key) {
   return true;
 }
 
-/* No cats stay asleep in baskets any more (2026-11-15): a place has three singers, and the three that finish a time
-   of day are the three that sing the next. They still nap in a basket during the reset beat (ui/beat.js builds
-   that basket itself). Kept so that callers need not change. */
 export function basketsFor() { return []; }
 
 export function homeScene(S, place = S.here, real, extra = {}) {
-  /* `extra.time`: the picture of a time of day gone back to (ui/app.js shownTime) */
-  const cur = extra.time || currentTime(S, place) || "night";
+  const cur = extra.time || skyOf(S, place);
   const garments = ZONE_IDS.map((z) => garmentSpec(S, place, cur, z));
   return {
-    /* no baskets of sleeping cats here: with them the home page was too full (the designer, 2026-11-14). The cats still run to
-       their basket in the reset beat (ui/beat.js), which asks basketsFor itself; after that they are out of sight */
     place, time: cur, face: extra.face || "neutral", garments, baskets: [],
-    /* no daily cushion on the next step any more: a red block with a number on the judge read as a puzzle, and the
-       bottom row already says which step is next (the designer, 2026-11-14: "把它完全拿掉"). The art can still draw one. */
     cushion: null, special: visiting(S), animate: true, seed: takesAt(S, place),
-    landscape: true, // the place's full landscape, as on the postcards (the designer, 2026-11-14)
-    /* the thing on the head once the place is done (Home shows it arriving, ui/prize.js); until then a square under
-       the time's seal shows what finishing here gives (ui/home-art.js) */
+    landscape: true,
     headItem: itemWon(S, place), prize: !itemWon(S, place),
     ...extra,
   };
@@ -562,42 +568,33 @@ function newCard(S, place, kind, bg, set, real) {
     caption: cardCaption(place, bg, set, Object.fromEntries(ZONE_IDS.map((z) => [z, singerAt(S, place, set[z], z)]))), date: todayKey(S, real),
     /* whether the judge had the thing on its head when the card was taken; a card from before 2026-11-28 has no
        word for it and shows it, as it was drawn then */
-    item: wearsItem(S, place),
+    item: itemWon(S, place),
   };
   m.cards.push(card);
   return card;
 }
 export function ensureTimeCards(S, place, real) {
-  const made = [];
-  for (const t of TIME_IDS) {
-    if (!timeDone(S, place, t)) continue;
-    const m = monthOf(S, place);
-    if (!m.cards.some((c) => c.kind === "time" && c.bg === t)) made.push(newCard(S, place, "time", t, { scarf: t, top: t, bottom: t }, real));
-  }
-  return made;
+  if (!monthDone(S, place)) return [];
+  const m = monthOf(S, place);
+  if (m.cards.some((c) => c.kind === "time")) return [];
+  const bg = skyOf(S, place);
+  return [newCard(S, place, "time", bg, { scarf: bg, top: bg, bottom: bg }, real)];
 }
-/* What a mixed postcard can be made of at a place: for each garment the times of day whose one is finished, and the
-   skies reached. `any` says there is something to mix: every garment has a finished one, and more than one picture
-   is possible. */
 export function mixable(S, place) {
   const zones = {};
-  for (const z of ZONE_IDS) zones[z] = TIME_IDS.filter((t) => garmentDone(S, place, t, z));
   const skies = reachedTimes(S, place);
-  const n = ZONE_IDS.reduce((k, z) => k * zones[z].length, 1) * skies.length;
-  return { zones, skies, any: n > 1 };
+  for (const z of ZONE_IDS) zones[z] = garmentDone(S, place, SLOT, z) ? [SLOT] : [];
+  const allDone = ZONE_IDS.every((z) => zones[z].length > 0);
+  return { zones, skies, any: allDone && skies.length > 1 };
 }
-/* What the Wardrobe's Dress up page opens on: of each garment the newest finished one, or the one of the time of day
-   being knitted while none is finished; under the newest sky reached. So the judge is dressed as soon as there is
-   something to wear, and the first morning shows what Home shows. */
 export function dressStart(S, place) {
-  const mx = mixable(S, place), cur = currentTime(S, place) || TIME_IDS[TIME_IDS.length - 1], set = {};
-  for (const z of ZONE_IDS) set[z] = mx.zones[z].length ? mx.zones[z][mx.zones[z].length - 1] : cur;
-  return { bg: mx.skies[mx.skies.length - 1], set };
+  const bg = skyOf(S, place);
+  return { bg, set: { scarf: bg, top: bg, bottom: bg } };
 }
 export function addMixCard(S, place, set, bg, real) {
   if (!reachedTimes(S, place).includes(bg)) return null;
-  if (!ZONE_IDS.every((z) => garmentDone(S, place, set[z], z))) return null;
-  return newCard(S, place, "mix", bg, set, real);
+  if (!monthDone(S, place)) return null;
+  return newCard(S, place, "mix", bg, { scarf: bg, top: bg, bottom: bg }, real);
 }
 export function cardScene(S, card, extra = {}) {
   const garments = ZONE_IDS.map((z) => {
@@ -631,9 +628,9 @@ export function seeTip(S, id) { if (!S.tips.includes(id)) S.tips.push(id); }
 
 export const allCards = (S) => PLACE_IDS.flatMap((p) => peek(S, p).cards || []);
 
-/* The reset beat plays once per finished time. */
-export const beatPending = (S, place) => TIME_IDS.find((t) => timeDone(S, place, t) && !peek(S, place).seen[t]) || null;
-export function markBeatSeen(S, place, time) { monthOf(S, place).seen[time] = true; }
+/* The place-completion beat plays once when all 3 garments of a place are finished. */
+export const beatPending = (S, place) => (monthDone(S, place) && !peek(S, place).seen?.place ? skyOf(S, place) : null);
+export function markBeatSeen(S, place, time) { const seen = monthOf(S, place).seen; seen.place = true; if (time) seen[time] = true; }
 
 /* ---------- letters ---------- */
 /* a letter per open place, and one for the visit while it lasts */

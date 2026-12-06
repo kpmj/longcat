@@ -126,9 +126,9 @@ function dressUp(root) {
   const again = () => { const page = document.scrollingElement, y = page ? page.scrollTop : 0; render(root); if (page) page.scrollTop = y; };
   const panel = $(".dress-panel", root);
   if (sel === "sky") {
-    panel.innerHTML = `<h4>Which time of day <i>for this picture only</i></h4>
-      <p class="dress-say">The judge wears what was knitted then.</p>
-      <div class="dress-which">${TIMES.map((t) => { const ok = reached.includes(t.id); return `<button class="wcell sky${t.id === p.bg ? " on" : ""}${ok ? "" : " locked"}" data-time="${t.id}" aria-pressed="${t.id === p.bg}" ${ok ? "" : "disabled"} aria-label="${esc(t.name)}${ok ? "" : ", not yet"}"><i class="dress-sky">${placeThumbSvg(place, t.id)}</i><span>${ok ? esc(t.name) : "Not yet"}</span></button>`; }).join("")}</div>`;
+    panel.innerHTML = `<h4>Cosmetic sky <i>for this picture</i></h4>
+      <p class="dress-say">Morning is open from the start; finish 1 garment (or 12 steps) for Golden hour, and 2 garments (or 24 steps) for Night.</p>
+      <div class="dress-which">${TIMES.map((t) => { const ok = reached.includes(t.id); return `<button class="wcell sky${t.id === p.bg ? " on" : ""}${ok ? "" : " locked"}" data-time="${t.id}" aria-pressed="${t.id === p.bg}" ${ok ? "" : "disabled"} aria-label="${esc(t.name)}${ok ? "" : ", not yet"}"><i class="dress-sky">${placeThumbSvg(place, t.id)}</i><span>${ok ? esc(t.name) : "Locked"}</span></button>`; }).join("")}</div>`;
     $$(".wcell[data-time]", panel).forEach((b) => (b.onclick = () => { if (b.dataset.time === p.bg) return; p.bg = b.dataset.time; again(); }));
   } else {
     paintDress(panel, sel, p.set[sel], { changed: again, page: true });
