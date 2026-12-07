@@ -500,128 +500,72 @@ function triangle(ctx, img, s0, s1, s2, d0, d1, d2) {
   ctx.restore();
 }
 
-/* ---------- New 7 places woodblock Canvas VFX (flat shapes, key line, zero glow, 30 fps) ---------- */
+/* ---------- 7 Zero-Reuse Bespoke Woodblock Canvas VFX Systems (2026-12-06 V2) ----------
+   Each of the 7 handcrafted stops has its own unmistakable signature visual phenomenon —
+   zero shared generic motes/leaves across stops, all flat woodblock shapes at 30fps. */
 
-/* RAIN SHOWERS (Hydrangea Rainy Eaves): delicate diagonal flat rain streaks + soft concentric surface ripples */
-export function rainShowers({ width, from = 72, to = 520, colour = "#cfe1ee", rippleY = 510, rate = 26, scale = 1 }) {
-  const P = particles(), R = particles(); let due = 0, rDue = 0;
-  const spawnDrop = () => P.list.push({
-    x: rnd(-10, width + 40), y: from + rnd(-16, 16),
-    vx: -58 * scale, vy: rnd(260, 340) * scale,
-    len: rnd(12, 22) * scale, age: 0, life: 3, fadeIn: .05, fadeOut: .15,
-  });
-  const spawnRipple = (x, y) => R.list.push({
-    x, y, vx: 0, vy: 0, r: rnd(2, 4) * scale, maxR: rnd(10, 17) * scale,
-    age: 0, life: rnd(.55, .85), fadeIn: .08, fadeOut: .55,
-  });
-  const step = dt => {
-    due += dt * rate;
-    while (due >= 1) { due -= 1; spawnDrop(); }
-    rDue += dt * 4.5;
-    while (rDue >= 1) { rDue -= 1; spawnRipple(rnd(16, width - 16), rippleY + rnd(-10, 16) * scale); }
-    P.step(dt); R.step(dt);
-    for (const p of P.list) if (p.y > to) { if (Math.random() < .18) spawnRipple(p.x, to); p.age = p.life; }
+/* 1. TEA TERRACES: pouring bamboo water-spout stream + stone basin ripples + horizontal valley mist ribbons + aroma spirals */
+export function teaTerraceFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(), R = particles(); let rDue = 0, sDue = 0, mDue = 0;
+  const mistCol = time === "night" ? "#a9c5d4" : time === "golden" ? "#fce3c6" : "#f6f5ee";
+  const waterCol = time === "night" ? "#9cc3d8" : time === "golden" ? "#f6e6cf" : "#e6f5fa";
+  const steamCol = time === "night" ? "#cfe2ec" : "#faf7ef";
+  const spawnMist = (initX = null) => {
+    const p = at(initX ?? -50, rnd(255, 395));
+    P.list.push({ kind: "mist", x: p.x, y: p.y, vx: rnd(7, 14) * scale, vy: 0, w: rnd(56, 102) * scale, h: rnd(9, 16) * scale, age: 0, life: rnd(12, 18), fadeIn: .25, fadeOut: .3 });
   };
-  for (let t = 0; t < 2; t += .08) step(.08);
+  const spawnAroma = (tx, ty) => {
+    const p = at(tx + rnd(-5, 5), ty);
+    P.list.push({ kind: "aroma", x: p.x, y: p.y, vx: rnd(-2, 2) * scale, vy: rnd(-20, -13) * scale, wob: rnd(6, 10) * scale, wobW: rnd(2.2, 3.4), ph: rnd(0, 6.3), r: rnd(3.2, 5.2) * scale, age: 0, life: rnd(2.2, 3.2), fadeIn: .2, fadeOut: .5 });
+  };
+  const spawnRipple = () => {
+    const b = at(44 + rnd(-4, 4), 514 + rnd(-2, 2));
+    R.list.push({ x: b.x, y: b.y, vx: 0, vy: 0, r: 2 * scale, maxR: rnd(14, 21) * scale, age: 0, life: rnd(.9, 1.3), fadeIn: .1, fadeOut: .6 });
+  };
+  for (let i = 0; i < 4; i++) spawnMist(rnd(10, 340));
+  const step = dt => {
+    rDue += dt * 1.9; while (rDue >= 1) { rDue -= 1; spawnRipple(); }
+    sDue += dt * 1.8; while (sDue >= 1) { sDue -= 1; spawnAroma(Math.random() < .5 ? 42 : 354, Math.random() < .5 ? 366 : 410); }
+    mDue += dt * .28; while (mDue >= 1) { mDue -= 1; spawnMist(); }
+    P.step(dt); R.step(dt);
+  };
+  for (let t = 0; t < 2.5; t += .1) step(.1);
   return {
     step,
-    splash(x, y) { for (let i = 0; i < 6; i++) spawnRipple(x + rnd(-22, 22) * scale, y + rnd(-6, 12) * scale); },
-    draw(ctx) {
-      ctx.strokeStyle = colour; ctx.lineCap = "round"; ctx.lineWidth = 1.25 * scale;
-      for (const p of P.list) {
-        const a = Math.min(alphaOf(p), (to - p.y) / 28, (p.y - from + 10) / 24);
-        if (a <= 0) continue;
-        ctx.globalAlpha = a * .65;
-        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.len * .2, p.y + p.len); ctx.stroke();
-      }
-      ctx.lineWidth = 1.1 * scale;
+    pour(x, y) {
+      for (let i = 0; i < 16; i++) P.list.push({ kind: "drop", x: x + rnd(-4, 6) * scale, y: y + rnd(-4, 4) * scale, vx: rnd(24, 58) * scale, vy: rnd(-38, -8) * scale, g: 260 * scale, r: rnd(1.8, 3.2) * scale, age: 0, life: rnd(.5, .85), fadeIn: .05, fadeOut: .35 });
+      for (let i = 0; i < 6; i++) P.list.push({ kind: "aroma", x: x + rnd(-10, 10) * scale, y: y - 4 * scale, vx: rnd(-8, 8) * scale, vy: rnd(-32, -20) * scale, wob: 8 * scale, wobW: 3.5, ph: rnd(0, 6.3), r: rnd(4, 6.5) * scale, age: 0, life: rnd(1.4, 2.2), fadeIn: .12, fadeOut: .55 });
+    },
+    sip(x, y) {
+      for (let i = 0; i < 8; i++) P.list.push({ kind: "aroma", x: x + rnd(-14, 14) * scale, y: y + rnd(-6, 6) * scale, vx: rnd(-10, 10) * scale, vy: rnd(-30, -18) * scale, wob: 9 * scale, wobW: 3, ph: rnd(0, 6.3), r: rnd(4, 6) * scale, age: 0, life: rnd(1.4, 2.2), fadeIn: .1, fadeOut: .55 });
+    },
+    draw(ctx, t) {
+      /* Continuous flowing water arc out of the left bamboo spout into the mossy stone basin */
+      const sp0 = at(44, 495), sp1 = at(44, 514);
+      ctx.save();
+      ctx.strokeStyle = waterCol; ctx.lineWidth = (2.8 + Math.sin(t * 14) * .45) * scale; ctx.lineCap = "round"; ctx.globalAlpha = .82;
+      ctx.beginPath(); ctx.moveTo(sp0.x, sp0.y); ctx.quadraticCurveTo(sp0.x + 2 * scale, (sp0.y + sp1.y) / 2, sp1.x, sp1.y); ctx.stroke();
+      ctx.restore();
+      /* Basin ripples */
+      ctx.strokeStyle = waterCol; ctx.lineWidth = 1.2 * scale;
       for (const r of R.list) {
         const a = alphaOf(r); if (a <= 0) continue;
         const rad = r.r + (r.maxR - r.r) * ease(r.age / r.life);
-        ctx.globalAlpha = a * .55;
-        ctx.beginPath(); ctx.ellipse(r.x, r.y, rad, rad * .36, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = a * .68; ctx.beginPath(); ctx.ellipse(r.x, r.y, rad, rad * .32, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.globalAlpha = 1;
-    },
-  };
-}
-
-/* GLOW MOTES (fireflies, golden pollen, lantern embers, cozy sunbeam dust motes): flat pulsing dots on free side strips */
-export function glowMotes({ strips, from = 75, to = 480, colours = ["#f6e18b", "#fff6d1"], rate = 3.2, driftY = -12, scale = 1 }) {
-  const P = particles(); let due = 0, side = 0;
-  const spawn = () => {
-    const [x0, x1] = strips[side++ % strips.length];
-    P.list.push({
-      x: rnd(x0, x1), y: rnd(from, to),
-      vx: rnd(-7, 7) * scale, vy: (driftY + rnd(-5, 5)) * scale,
-      wob: rnd(7, 15) * scale, wobW: rnd(.7, 1.5), ph: rnd(0, 6.3),
-      r: rnd(1.8, 3.4) * scale, c: pick(colours), age: 0, life: rnd(3.2, 5.6), fadeIn: .28, fadeOut: .38,
-    });
-  };
-  const step = dt => { due += dt * rate; while (due >= 1) { due -= 1; spawn(); } P.step(dt); };
-  for (let t = 0; t < 4; t += .1) step(.1);
-  return {
-    step,
-    burst(x, y, n = 10) {
-      for (let i = 0; i < n; i++) {
-        const a = rnd(0, Math.PI * 2), sp = rnd(24, 64) * scale;
-        P.list.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 18 * scale, drag: 1.8, wob: 4 * scale, wobW: 2, ph: rnd(0, 6.3), r: rnd(2.2, 3.8) * scale, c: pick(colours), age: 0, life: rnd(.7, 1.3), fadeIn: .08, fadeOut: .5 });
-      }
-    },
-    draw(ctx, time) {
-      for (const p of P.list) {
-        const pulse = .65 + .35 * Math.sin(time * 3.1 + p.ph);
-        const a = alphaOf(p) * pulse; if (a <= 0) continue;
-        ctx.globalAlpha = a * .85; ctx.fillStyle = p.c;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = INK; ctx.lineWidth = .6; ctx.globalAlpha = a * .32; ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    },
-  };
-}
-
-/* WIND RIBBONS & CLOUD WISPS (Cloud Suspension Bridge): airy alpine wind curves + drifting cloud puffs */
-export function windClouds({ width, from = 90, to = 460, colour = "#f8f4ea", line = "#ffffff", rate = 1.6, scale = 1 }) {
-  const P = particles(); let due = 0;
-  const spawn = () => {
-    const ribbon = Math.random() < .45;
-    P.list.push({
-      kind: ribbon ? "ribbon" : "cloud",
-      x: -40 * scale, y: rnd(from, to),
-      vx: (ribbon ? rnd(70, 115) : rnd(18, 32)) * scale, vy: rnd(-2, 2) * scale,
-      w: (ribbon ? rnd(46, 84) : rnd(26, 46)) * scale,
-      h: (ribbon ? rnd(4, 9) : rnd(9, 15)) * scale,
-      ph: rnd(0, 6.3), age: 0, life: ribbon ? rnd(3.5, 5.2) : rnd(9, 14), fadeIn: .18, fadeOut: .28,
-    });
-  };
-  const step = dt => {
-    due += dt * rate;
-    while (due >= 1) { due -= 1; spawn(); }
-    P.step(dt);
-    for (const p of P.list) if (p.x > width + 80 * scale) p.age = p.life;
-  };
-  for (let t = 0; t < 5; t += .12) step(.12);
-  return {
-    step,
-    gust(y) {
-      for (let i = 0; i < 4; i++) P.list.push({ kind: "ribbon", x: rnd(-10, width * .3), y: y + rnd(-35, 35) * scale, vx: rnd(130, 180) * scale, vy: rnd(-8, 4) * scale, w: rnd(56, 92) * scale, h: rnd(5, 10) * scale, ph: rnd(0, 6.3), age: 0, life: 2.2, fadeIn: .1, fadeOut: .35 });
-    },
-    draw(ctx) {
+      /* Mist bands, aroma wisps, tea drops */
       for (const p of P.list) {
         const a = alphaOf(p); if (a <= 0) continue;
-        if (p.kind === "ribbon") {
-          ctx.globalAlpha = a * .58; ctx.strokeStyle = line; ctx.lineWidth = 1.6 * scale; ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.bezierCurveTo(p.x + p.w * .35, p.y - p.h, p.x + p.w * .68, p.y + p.h, p.x + p.w, p.y - p.h * .3);
-          ctx.stroke();
+        if (p.kind === "mist") {
+          ctx.globalAlpha = a * .22; ctx.fillStyle = mistCol;
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.w * .5, p.h * .5, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === "aroma") {
+          ctx.globalAlpha = a * .52; ctx.strokeStyle = steamCol; ctx.lineWidth = 1.7 * scale; ctx.lineCap = "round";
+          const sw = Math.sin(p.age * 4 + p.ph) * 4 * scale;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y + p.r); ctx.quadraticCurveTo(p.x + sw, p.y, p.x - sw * .6, p.y - p.r * 1.4); ctx.stroke();
         } else {
-          ctx.globalAlpha = a * .36; ctx.fillStyle = colour;
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, p.w * .5, p.h * .5, 0, 0, Math.PI * 2);
-          ctx.ellipse(p.x + p.w * .28, p.y - p.h * .25, p.w * .34, p.h * .42, 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = a * .9; ctx.fillStyle = "#c9d98c"; ctx.strokeStyle = INK; ctx.lineWidth = .7;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
       ctx.globalAlpha = 1;
@@ -629,23 +573,402 @@ export function windClouds({ width, from = 90, to = 460, colour = "#f8f4ea", lin
   };
 }
 
-/* WATER SHIMMER (Lantern Night Market Pier & Seaside Arch Bookshop): crisp horizontal flat woodblock glints */
-export function waterShimmer({ x, y, w, h, colours = ["#f5c869", "#f8e4a8"], rate = 4.5, scale = 1 }) {
-  const P = particles(); let due = 0;
-  const spawn = () => P.list.push({
-    x: x + rnd(0, w), y: y + rnd(0, h), vx: rnd(-4, 4) * scale, vy: 0,
-    len: rnd(10, 24) * scale, c: pick(colours), age: 0, life: rnd(1.4, 2.6), fadeIn: .35, fadeOut: .45,
-  });
-  const step = dt => { due += dt * rate; while (due >= 1) { due -= 1; spawn(); } P.step(dt); };
+/* 2. TORII SHRINE: real 5-point crimson maple (momiji) & fan-shaped golden ginkgo (ichou) + lantern aura + sacred bell rings */
+export function shrineFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(), RINGS = particles(); let due = .4, side = 0;
+  let MAPLE = null, GINKGO = null;
+  const cols = time === "night"
+    ? { maple: ["#8f2b22", "#b33b2a"], ginkgo: ["#c7922e", "#dfb54e"] }
+    : { maple: ["#bf3724", "#dc542e"], ginkgo: ["#e3a222", "#f5c742"] };
+  const strips = [[12, 98], [304, 390]];
+  const spawn = (initY = null) => {
+    const [x0, x1] = strips[side++ % 2], isMaple = side % 2 === 1;
+    const p = at(rnd(x0, x1), initY ?? rnd(125, 165));
+    P.list.push({
+      kind: isMaple ? "maple" : "ginkgo", x: p.x, y: p.y,
+      vx: rnd(-6, 6) * scale, vy: rnd(18, 28) * scale,
+      wob: rnd(20, 34) * scale, wobW: rnd(1.0, 1.7), ph: rnd(0, 6.3),
+      rot: rnd(0, 6.3), spin: rnd(-1.1, 1.1), flip: rnd(0, 6.3), flipW: rnd(1.8, 3.0),
+      s: rnd(.68, .98) * scale, c: pick(isMaple ? cols.maple : cols.ginkgo), age: 0, life: 99,
+    });
+  };
+  const endY = at(0, 545).y;
+  for (let i = 0; i < 4; i++) spawn(rnd(160, 440));
+  const step = dt => {
+    due -= dt; if (due <= 0) { spawn(); due = rnd(1.8, 3.2); }
+    P.step(dt); RINGS.step(dt);
+    for (const p of P.list) if (p.y > endY) p.age = p.life;
+  };
+  return {
+    step,
+    ring(x, y) {
+      for (let i = 0; i < 3; i++) RINGS.list.push({ x, y, vx: 0, vy: 0, r: (8 + i * 5) * scale, maxR: (42 + i * 16) * scale, age: -i * .1, life: .85, fadeIn: .1, fadeOut: .55 });
+      for (let i = 0; i < 10; i++) {
+        const a = rnd(0, Math.PI * 2), sp = rnd(28, 72) * scale, isMaple = i % 2 === 0;
+        P.list.push({ kind: isMaple ? "maple" : "ginkgo", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24 * scale, g: 75 * scale, wob: 12 * scale, wobW: 2.2, ph: rnd(0, 6.3), rot: rnd(0, 6.3), spin: rnd(-3, 3), flip: rnd(0, 6.3), flipW: 4, s: rnd(.55, .82) * scale, c: pick(isMaple ? cols.maple : cols.ginkgo), age: 0, life: rnd(.9, 1.5), fadeOut: .4 });
+      }
+    },
+    draw(ctx, t) {
+      /* Subtle breathing warm lantern glow halos at dusk/night */
+      if (time !== "morning") {
+        const pulse = .22 + .08 * Math.sin(t * 2.6);
+        for (const [lx, ly] of [[38, 492], [364, 502]]) {
+          const lp = at(lx, ly);
+          ctx.globalAlpha = pulse; ctx.fillStyle = "#f8d264";
+          ctx.beginPath(); ctx.arc(lp.x, lp.y, 18 * scale, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      /* Sacred golden shrine-bell soundwave rings */
+      ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 1.8 * scale;
+      for (const r of RINGS.list) {
+        if (r.age < 0) continue;
+        const a = alphaOf(r); if (a <= 0) continue;
+        const rad = r.r + (r.maxR - r.r) * ease(r.age / r.life);
+        ctx.globalAlpha = a * .75; ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+      /* Real 5-point maple & fan-shaped ginkgo silhouettes */
+      MAPLE = MAPLE || new Path2D("M0 -10L2 -3L9 -5L4 0L8 6L2 4L0 10L-2 4L-8 6L-4 0L-9 -5L-2 -3Z");
+      GINKGO = GINKGO || new Path2D("M0 8L-1 2C-7 1 -10 -5 -7 -9C-3 -10 -1 -7 0 -5C1 -7 3 -10 7 -9C10 -5 7 1 1 2Z");
+      for (const p of P.list) {
+        const fade = p.life < 50 ? alphaOf(p) : Math.min(1, (endY - p.y) / 36);
+        if (fade <= 0) continue;
+        const turn = Math.cos(p.flip);
+        ctx.save(); ctx.globalAlpha = fade * .95;
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.scale(p.s, p.s * (Math.abs(turn) < .18 ? .18 * Math.sign(turn || 1) : turn));
+        const path = p.kind === "maple" ? MAPLE : GINKGO;
+        ctx.fillStyle = p.c; ctx.strokeStyle = INK; ctx.lineWidth = .9 / p.s;
+        ctx.fill(path); ctx.stroke(path);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* 3. KITE VALLEY: scrolling multi-layered cloud-sea billows + sweeping S-curve alpine wind streams */
+export function kiteValleyFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(); let cDue = 0, wDue = 0;
+  const cloudCol = time === "night" ? "#c2d4e8" : time === "golden" ? "#fde0c2" : "#fbf8f2";
+  const lineCol = time === "night" ? "#cfe2f7" : time === "golden" ? "#fff0d6" : "#ffffff";
+  const spawnCloud = (initX = null) => {
+    const p = at(initX ?? -50, rnd(368, 452));
+    P.list.push({ kind: "cloud", x: p.x, y: p.y, vx: rnd(10, 20) * scale, vy: 0, w: rnd(42, 72) * scale, h: rnd(16, 24) * scale, age: 0, life: rnd(16, 24), fadeIn: .18, fadeOut: .22 });
+  };
+  const spawnWind = (yTall = null, fast = false) => {
+    const p = at(fast ? rnd(-20, 90) : -60, yTall ?? rnd(135, 360));
+    P.list.push({ kind: "wind", x: p.x, y: p.y, vx: (fast ? rnd(155, 220) : rnd(78, 124)) * scale, vy: rnd(-5, 3) * scale, w: (fast ? rnd(76, 122) : rnd(58, 94)) * scale, amp: rnd(6, 12) * scale, age: 0, life: fast ? 2.1 : rnd(3.4, 5.0), fadeIn: .16, fadeOut: .3 });
+  };
+  for (let i = 0; i < 6; i++) spawnCloud(rnd(0, 360));
+  const maxX = at(450, 0).x;
+  const step = dt => {
+    cDue += dt * .55; while (cDue >= 1) { cDue -= 1; spawnCloud(); }
+    wDue += dt * 1.15; while (wDue >= 1) { wDue -= 1; spawnWind(); }
+    P.step(dt);
+    for (const p of P.list) if (p.x > maxX) p.age = p.life;
+  };
+  for (let t = 0; t < 3; t += .1) step(.1);
+  return {
+    step,
+    gust(x, y) {
+      for (let i = 0; i < 6; i++) spawnWind(rnd(140, 420), true);
+      for (let i = 0; i < 8; i++) P.list.push({ kind: "tail", x: x + rnd(-12, 12) * scale, y: y + rnd(-12, 12) * scale, vx: rnd(50, 120) * scale, vy: rnd(-45, -10) * scale, c: pick(["#bf452d", "#ebb229", "#33517a", "#f6efe0"]), r: rnd(2.2, 3.6) * scale, age: 0, life: rnd(.7, 1.2), fadeOut: .45 });
+    },
+    draw(ctx) {
+      for (const p of P.list) {
+        const a = alphaOf(p); if (a <= 0) continue;
+        if (p.kind === "cloud") {
+          ctx.globalAlpha = a * .42; ctx.fillStyle = cloudCol;
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.w * .5, p.h * .46, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x + p.w * .24, p.y - p.h * .28, p.w * .32, p.h * .42, 0, 0, Math.PI * 2);
+          ctx.ellipse(p.x - p.w * .24, p.y - p.h * .16, p.w * .28, p.h * .36, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === "wind") {
+          ctx.globalAlpha = a * .76; ctx.strokeStyle = lineCol; ctx.lineWidth = 2.0 * scale; ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.bezierCurveTo(p.x + p.w * .34, p.y - p.amp, p.x + p.w * .66, p.y + p.amp, p.x + p.w, p.y - p.amp * .4);
+          ctx.stroke();
+        } else {
+          ctx.globalAlpha = a * .9; ctx.fillStyle = p.c; ctx.strokeStyle = INK; ctx.lineWidth = .7;
+          ctx.beginPath(); ctx.rect(p.x, p.y, p.r * 1.8, p.r); ctx.fill(); ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* 4. SUNFLOWER HILL: warm diagonal crepuscular sunbeams + figure-8 flying plump bumblebees + parabolic watering-can arc */
+export function sunflowerFx({ at, time = "morning", scale = 1 }) {
+  const P = particles();
+  const bees = [
+    { cx: 344, cy: 424, rx: 30, ry: 16, spd: 1.35, ph: 0 },
+    { cx: 56,  cy: 458, rx: 24, ry: 13, spd: 1.65, ph: 2.3 },
+  ];
+  const step = dt => { P.step(dt); };
+  return {
+    step,
+    water(x, y) {
+      /* Parabolic water fountain pouring out from the watering can spout onto the sunflowers */
+      for (let i = 0; i < 22; i++) {
+        P.list.push({
+          kind: "water", x: x + 10 * scale + rnd(-4, 4) * scale, y: y - 10 * scale + rnd(-3, 3) * scale,
+          vx: rnd(38, 86) * scale, vy: rnd(-54, -18) * scale, g: 240 * scale,
+          r: rnd(1.8, 3.1) * scale, age: -i * .018, life: rnd(.55, .9), fadeIn: .05, fadeOut: .3,
+        });
+      }
+    },
+    nibble(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const a = rnd(0, Math.PI * 2), sp = rnd(24, 64) * scale;
+        P.list.push({ kind: "petal", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 26 * scale, g: 90 * scale, rot: rnd(0, 6.3), spin: rnd(-4, 4), r: rnd(3.5, 5.5) * scale, age: 0, life: rnd(.8, 1.3), fadeOut: .45 });
+      }
+    },
+    draw(ctx, t) {
+      /* Warm diagonal crepuscular sunbeams (morning/golden) */
+      if (time !== "night") {
+        ctx.save();
+        const beamCol = time === "golden" ? "#ffcf7d" : "#fff8d6";
+        for (let i = 0; i < 3; i++) {
+          const sway = Math.sin(t * .45 + i * 1.7) * 14 * scale;
+          const top = at(220 + i * 75, 0), bot = at(80 + i * 85, 560);
+          ctx.globalAlpha = (.08 + .04 * Math.sin(t * .8 + i)) * (time === "golden" ? 1.3 : 1);
+          ctx.fillStyle = beamCol;
+          ctx.beginPath();
+          ctx.moveTo(top.x + sway, top.y); ctx.lineTo(top.x + 34 * scale + sway, top.y);
+          ctx.lineTo(bot.x + 62 * scale + sway, bot.y); ctx.lineTo(bot.x + sway, bot.y);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      /* Animated figure-8 bumblebees (day/golden) or warm glowing fireflies (night) */
+      for (const b of bees) {
+        const u = t * b.spd + b.ph;
+        const bx = b.cx + Math.sin(u) * b.rx, by = b.cy + Math.sin(u * 2) * b.ry;
+        const dx = Math.cos(u) * b.rx;
+        const p = at(bx, by);
+        if (time === "night") {
+          const glow = .45 + .55 * Math.sin(t * 4.2 + b.ph);
+          ctx.globalAlpha = glow * .35; ctx.fillStyle = "#f2f08a";
+          ctx.beginPath(); ctx.arc(p.x, p.y, 7 * scale, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = glow * .95; ctx.fillStyle = "#fff8c4";
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * scale, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.save(); ctx.translate(p.x, p.y); if (dx < 0) ctx.scale(-1, 1);
+          const wingY = Math.sin(t * 42 + b.ph) * 2.2 * scale;
+          ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.strokeStyle = INK; ctx.lineWidth = .7 * scale;
+          ctx.beginPath(); ctx.ellipse(-1 * scale, -4.5 * scale + wingY * .4, 3.2 * scale, 2.2 * scale, -.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ebb229"; ctx.beginPath(); ctx.ellipse(0, 0, 4.6 * scale, 3.4 * scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.3 * scale;
+          ctx.beginPath(); ctx.moveTo(-1.2 * scale, -3 * scale); ctx.lineTo(-1.2 * scale, 3 * scale); ctx.moveTo(1.4 * scale, -3 * scale); ctx.lineTo(1.4 * scale, 3 * scale); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      /* Parabolic water drops & sunflower petals */
+      for (const p of P.list) {
+        if (p.age < 0) continue;
+        const a = alphaOf(p); if (a <= 0) continue;
+        if (p.kind === "water") {
+          ctx.globalAlpha = a * .92; ctx.fillStyle = "#b8e4f8"; ctx.strokeStyle = "#3b7699"; ctx.lineWidth = .8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.save(); ctx.globalAlpha = a * .95; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = "#ebb229"; ctx.strokeStyle = INK; ctx.lineWidth = .7;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* 5. NIGHT MARKET PIER: undulating harbour lantern reflections + rising stall charcoal embers + dancing bonito flakes */
+export function harbourMarketFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(); let eDue = 0, sDue = 0;
+  const spawnEmber = () => {
+    const right = Math.random() < .35;
+    const p = at(right ? rnd(320, 386) : rnd(16, 90), right ? rnd(375, 445) : rnd(325, 435));
+    P.list.push({ kind: "ember", x: p.x, y: p.y, vx: rnd(-5, 7) * scale, vy: rnd(-30, -16) * scale, wob: rnd(6, 12) * scale, wobW: rnd(1.8, 3), ph: rnd(0, 6.3), r: rnd(1.7, 2.9) * scale, c: pick(["#ffca58", "#ff8442", "#ffe89e"]), age: 0, life: rnd(1.8, 3.0), fadeIn: .15, fadeOut: .5 });
+  };
+  const spawnSteam = () => {
+    const src = Math.random() < .55 ? [42, 418] : [354, 446];
+    const p = at(src[0] + rnd(-8, 8), src[1]);
+    P.list.push({ kind: "steam", x: p.x, y: p.y, vx: rnd(-3, 3) * scale, vy: rnd(-22, -13) * scale, wob: 6 * scale, wobW: 1.8, ph: rnd(0, 6.3), r: rnd(4.5, 7.5) * scale, grow: 2.0, age: 0, life: rnd(2.0, 3.0), fadeIn: .2, fadeOut: .55 });
+  };
+  const step = dt => {
+    eDue += dt * (time === "night" ? 3.2 : 2.0); while (eDue >= 1) { eDue -= 1; spawnEmber(); }
+    sDue += dt * 2.2; while (sDue >= 1) { sDue -= 1; spawnSteam(); }
+    P.step(dt);
+  };
   for (let t = 0; t < 2.5; t += .1) step(.1);
   return {
     step,
-    draw(ctx) {
-      ctx.lineCap = "round"; ctx.lineWidth = 2.1 * scale;
+    sizzle(x, y) {
+      /* Dancing wavy golden bonito flakes (katsuobushi) + sizzling steam rings */
+      for (let i = 0; i < 12; i++) P.list.push({ kind: "bonito", x: x + rnd(-12, 12) * scale, y: y + rnd(-6, 6) * scale, vx: rnd(-24, 24) * scale, vy: rnd(-52, -26) * scale, g: 55 * scale, rot: rnd(0, 6.3), spin: rnd(-5, 5), wob: 10 * scale, wobW: 6, ph: rnd(0, 6.3), r: rnd(4, 6.5) * scale, age: 0, life: rnd(.9, 1.4), fadeOut: .4 });
+      for (let i = 0; i < 5; i++) P.list.push({ kind: "steam", x: x + rnd(-10, 10) * scale, y: y - 4 * scale, vx: rnd(-6, 6) * scale, vy: rnd(-32, -20) * scale, wob: 7 * scale, wobW: 2.2, ph: rnd(0, 6.3), r: rnd(5, 8) * scale, grow: 2.2, age: 0, life: rnd(1.2, 1.8), fadeIn: .1, fadeOut: .55 });
+    },
+    draw(ctx, t) {
+      /* Undulating golden & vermilion lantern reflections shimmering across the right harbour water */
+      const rows = [486, 496, 507, 518, 530, 542];
+      ctx.lineCap = "round";
+      rows.forEach((ry, i) => {
+        const shift = Math.sin(t * 2.4 + i * 1.1) * 5 * scale;
+        const p = at(358, ry), w = (16 + (i % 3) * 8) * scale;
+        ctx.strokeStyle = i % 2 === 0 ? "#f8c85a" : "#e87846";
+        ctx.lineWidth = (2.2 + (i % 2) * .6) * scale;
+        ctx.globalAlpha = (.45 + .22 * Math.sin(t * 3.1 + i * 1.4)) * (time === "night" ? 1.25 : .95);
+        ctx.beginPath(); ctx.moveTo(p.x - w * .5 + shift, p.y); ctx.lineTo(p.x + w * .5 + shift, p.y); ctx.stroke();
+      });
+      /* Steam, charcoal embers, dancing bonito flakes */
       for (const p of P.list) {
         const a = alphaOf(p); if (a <= 0) continue;
-        ctx.globalAlpha = a * .72; ctx.strokeStyle = p.c;
-        ctx.beginPath(); ctx.moveTo(p.x - p.len / 2, p.y); ctx.lineTo(p.x + p.len / 2, p.y); ctx.stroke();
+        if (p.kind === "steam") {
+          const r = p.r * (1 + (p.grow - 1) * ease(p.age / p.life));
+          ctx.globalAlpha = a * .34; ctx.fillStyle = "#faf0e2";
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.1, r * .75, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === "ember") {
+          ctx.globalAlpha = a * .92; ctx.fillStyle = p.c;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.save(); ctx.globalAlpha = a * .92; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = "#e6b88a"; ctx.strokeStyle = "#8a5332"; ctx.lineWidth = .8;
+          ctx.beginPath(); ctx.moveTo(-p.r, 0); ctx.quadraticCurveTo(0, -p.r * .6, p.r, 0); ctx.quadraticCurveTo(0, p.r * .5, -p.r, 0); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* 6. RAINY EAVES: live copper lotus rain-chain trickle + mossy basin splash + slanted rain & umbrella shake spray */
+export function rainyEavesFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(), R = particles(); let dDue = 0, cDue = 0;
+  const col = time === "golden" ? "#f6dec4" : time === "night" ? "#a6c2da" : "#d9ecf8";
+  const topY = at(0, 108).y, botY = at(0, 542).y;
+  const wMax = at(410, 0).x;
+  const spawnRain = () => P.list.push({ kind: "rain", x: rnd(-10, wMax + 40), y: topY + rnd(-10, 14), vx: -52 * scale, vy: rnd(260, 340) * scale, len: rnd(14, 24) * scale, age: 0, life: 3, fadeIn: .05, fadeOut: .15 });
+  const spawnChainDrop = () => {
+    const p = at(46 + rnd(-2, 2), 148);
+    P.list.push({ kind: "chain", x: p.x, y: p.y, vx: 0, vy: rnd(135, 165) * scale, r: rnd(1.8, 2.8) * scale, age: 0, life: 3 });
+  };
+  const spawnRipple = (x, y, maxR = 14) => R.list.push({ x, y, vx: 0, vy: 0, r: 2 * scale, maxR: maxR * scale, age: 0, life: rnd(.5, .8), fadeIn: .08, fadeOut: .6 });
+  const basinY = at(46, 492).y;
+  const step = dt => {
+    dDue += dt * 24; while (dDue >= 1) { dDue -= 1; spawnRain(); }
+    cDue += dt * 7.5; while (cDue >= 1) { cDue -= 1; spawnChainDrop(); }
+    P.step(dt); R.step(dt);
+    for (const p of P.list) {
+      if (p.kind === "rain" && p.y > botY) { if (Math.random() < .22) spawnRipple(p.x, botY, rnd(8, 13)); p.age = p.life; }
+      if (p.kind === "chain" && p.y > basinY) { spawnRipple(p.x, basinY, rnd(10, 17)); p.age = p.life; }
+    }
+  };
+  for (let t = 0; t < 2; t += .08) step(.08);
+  return {
+    step,
+    shake(x, y) {
+      /* Wide lotus-umbrella water-drop fan spray! */
+      for (let i = 0; i < 20; i++) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        P.list.push({ kind: "spray", x: x + dir * rnd(4, 18) * scale, y: y - 22 * scale + rnd(-6, 6) * scale, vx: dir * rnd(35, 92) * scale, vy: rnd(-65, -18) * scale, g: 260 * scale, r: rnd(1.7, 3.0) * scale, age: 0, life: rnd(.55, .9), fadeOut: .35 });
+      }
+      spawnRipple(x, y + 26 * scale, 18);
+    },
+    pearl(x, y) {
+      for (let i = 0; i < 10; i++) P.list.push({ kind: "spray", x: x + rnd(-8, 8) * scale, y: y + rnd(-4, 4) * scale, vx: rnd(-32, 32) * scale, vy: rnd(-55, -20) * scale, g: 180 * scale, r: rnd(2, 3.2) * scale, age: 0, life: rnd(.55, .85), fadeOut: .4 });
+      spawnRipple(x, y + 12 * scale, 15);
+    },
+    draw(ctx) {
+      ctx.strokeStyle = col; ctx.lineCap = "round";
+      for (const p of P.list) {
+        const a = alphaOf(p); if (a <= 0) continue;
+        if (p.kind === "rain") {
+          ctx.globalAlpha = a * .6; ctx.lineWidth = 1.2 * scale;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.len * .18, p.y + p.len); ctx.stroke();
+        } else {
+          ctx.globalAlpha = a * .92; ctx.fillStyle = col; ctx.strokeStyle = "#487496"; ctx.lineWidth = .75;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = col;
+        }
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 1.15 * scale;
+      for (const r of R.list) {
+        const a = alphaOf(r); if (a <= 0) continue;
+        const rad = r.r + (r.maxR - r.r) * ease(r.age / r.life);
+        ctx.globalAlpha = a * .62; ctx.beginPath(); ctx.ellipse(r.x, r.y, rad, rad * .34, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* 7. SEA BOOKSHOP: volumetric diagonal arch-window sunbeam shafts + drifting ocean sailboats + warm lamp halo + sea bubbles */
+export function bookTerraceFx({ at, time = "morning", scale = 1 }) {
+  const P = particles(); let dDue = 0;
+  const boat = { x: 82, dir: 1 };
+  const spawnDust = () => {
+    const p = at(rnd(58, 342), rnd(155, 485));
+    P.list.push({ kind: "dust", x: p.x, y: p.y, vx: rnd(-5, 5) * scale, vy: rnd(-8, -3) * scale, wob: rnd(5, 10) * scale, wobW: rnd(.6, 1.2), ph: rnd(0, 6.3), r: rnd(1.5, 2.6) * scale, age: 0, life: rnd(4, 6.5), fadeIn: .3, fadeOut: .4 });
+  };
+  const step = dt => {
+    dDue += dt * 2.8; while (dDue >= 1) { dDue -= 1; spawnDust(); }
+    boat.x += boat.dir * 3.4 * dt;
+    if (boat.x > 106) boat.dir = -1;
+    if (boat.x < 72) boat.dir = 1;
+    P.step(dt);
+  };
+  for (let t = 0; t < 3; t += .12) step(.12);
+  return {
+    step,
+    waves(x, y) {
+      /* Aqua sea-foam bubbles rising out of the ship-in-a-bottle */
+      for (let i = 0; i < 12; i++) P.list.push({ kind: "bubble", x: x + rnd(-14, 14) * scale, y: y + rnd(-6, 4) * scale, vx: rnd(-12, 12) * scale, vy: rnd(-46, -24) * scale, wob: 8 * scale, wobW: 3.2, ph: rnd(0, 6.3), r: rnd(2.2, 4.4) * scale, age: 0, life: rnd(.9, 1.5), fadeIn: .1, fadeOut: .45 });
+    },
+    hoot(x, y) {
+      /* Warm brass-gold scholarly sparkles & glints */
+      for (let i = 0; i < 10; i++) {
+        const a = rnd(0, Math.PI * 2), sp = rnd(18, 52) * scale;
+        P.list.push({ kind: "spark", x, y: y - 10 * scale, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 12 * scale, drag: 1.5, r: rnd(2.4, 4.0) * scale, age: 0, life: rnd(.7, 1.2), fadeIn: .1, fadeOut: .5 });
+      }
+    },
+    draw(ctx, t) {
+      /* Drifting tiny white sailboat on the blue ocean horizon visible inside the left arch window */
+      const bp = at(boat.x, 342 + Math.sin(t * 2.2) * 1.4);
+      ctx.save(); ctx.translate(bp.x, bp.y); if (boat.dir < 0) ctx.scale(-1, 1);
+      ctx.fillStyle = time === "night" ? "#d5e0ec" : "#fffbf0"; ctx.strokeStyle = INK; ctx.lineWidth = .85 * scale;
+      ctx.beginPath(); ctx.moveTo(0, -11 * scale); ctx.lineTo(7 * scale, -1 * scale); ctx.lineTo(0, -1 * scale); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#8a5a3a"; ctx.beginPath(); ctx.moveTo(-5.5 * scale, 0); ctx.lineTo(6.5 * scale, 0); ctx.lineTo(4.5 * scale, 2.8 * scale); ctx.lineTo(-3.5 * scale, 2.8 * scale); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      /* Volumetric arch-window diagonal light shaft (morning/golden) OR warm brass pendant lamp cone (night) */
+      ctx.save();
+      if (time === "night") {
+        const lp = at(358, 294), botL = at(298, 495), botR = at(410, 495);
+        ctx.globalAlpha = .22 + .05 * Math.sin(t * 2.2); ctx.fillStyle = "#ffd97d";
+        ctx.beginPath(); ctx.moveTo(lp.x - 10 * scale, lp.y); ctx.lineTo(lp.x + 10 * scale, lp.y); ctx.lineTo(botR.x, botR.y); ctx.lineTo(botL.x, botL.y); ctx.closePath(); ctx.fill();
+      } else {
+        const sw = Math.sin(t * .4) * 8 * scale;
+        const p0 = at(72, 185), p1 = at(162, 185), p2 = at(348, 535), p3 = at(235, 535);
+        ctx.globalAlpha = time === "golden" ? .19 : .14; ctx.fillStyle = time === "golden" ? "#ffd28a" : "#fff8dc";
+        ctx.beginPath(); ctx.moveTo(p0.x + sw, p0.y); ctx.lineTo(p1.x + sw, p1.y); ctx.lineTo(p2.x + sw, p2.y); ctx.lineTo(p3.x + sw, p3.y); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      /* Swirling dust motes, aqua bubbles, gold scholarly sparkles */
+      for (const p of P.list) {
+        const a = alphaOf(p); if (a <= 0) continue;
+        if (p.kind === "dust") {
+          ctx.globalAlpha = a * (.5 + .35 * Math.sin(t * 2.8 + p.ph)); ctx.fillStyle = time === "night" ? "#ffe496" : "#fff5cc";
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        } else if (p.kind === "bubble") {
+          ctx.globalAlpha = a * .85; ctx.fillStyle = "rgba(195,235,248,.65)"; ctx.strokeStyle = "#3c7e9e"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.globalAlpha = a * .95; ctx.fillStyle = "#f8d86b";
+          ctx.beginPath(); ctx.moveTo(p.x, p.y - p.r); ctx.lineTo(p.x + p.r * .35, p.y - p.r * .35); ctx.lineTo(p.x + p.r, p.y); ctx.lineTo(p.x + p.r * .35, p.y + p.r * .35); ctx.lineTo(p.x, p.y + p.r); ctx.lineTo(p.x - p.r * .35, p.y + p.r * .35); ctx.lineTo(p.x - p.r, p.y); ctx.lineTo(p.x - p.r * .35, p.y - p.r * .35); ctx.closePath(); ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
     },

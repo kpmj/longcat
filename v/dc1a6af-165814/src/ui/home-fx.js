@@ -7,7 +7,7 @@
    Home is drawn again on a resize and under an open sheet: each time the old canvas leaves the page and its loop
    stops (art/fx.js), and a new one starts here. Nothing runs when the player asks for less motion; the picture then
    keeps its own still monkey, drops and leaves. */
-import { makeFx, waterSpray, fallingLeaves, bendingTail, steamWisps, snowfall, puff, steamPuffs, timetable, rainShowers, glowMotes, windClouds, waterShimmer, lessMotion } from "../art/fx.js";
+import { makeFx, waterSpray, fallingLeaves, bendingTail, steamWisps, snowfall, puff, steamPuffs, timetable, teaTerraceFx, shrineFx, kiteValleyFx, sunflowerFx, harbourMarketFx, rainyEavesFx, bookTerraceFx, lessMotion } from "../art/fx.js";
 
 export const fxWanted = (art) => !!(art && art.motion && art.layers) && !lessMotion();
 
@@ -18,7 +18,7 @@ export function startHomeFx(el, art, W, H, opts = {}) {
   el._lcFx = null;
   if (!canvas) return;
   const fx = makeFx(canvas, { width: W, height: H, fps: 30 });
-  const state = { water: null, tail: null, rain: null, motes: null, wind: null };
+  const state = { water: null, tail: null, bespoke: null };
   if (M.falls) state.water = fx.add(waterSpray({ at: L.tallPx, falls: M.falls, pale: M.falls.pale }));
   /* the hot spring's steam, rising off the pool beside the judge (the print's units) */
   if (M.steam) fx.add(steamWisps({ sources: M.steam.sources.map(([x, y]) => { const p = L.toPx(x, y); return [p.x, p.y]; }), pale: M.steam.pale, rate: M.steam.rate || 2.2, scale: L.s }));
@@ -29,21 +29,10 @@ export function startHomeFx(el, art, W, H, opts = {}) {
     const { strips, from, to, greens, every } = M.leaves;
     state.leaves = fx.add(fallingLeaves({ strips: strips.map(([a, b]) => [L.tallPx(a, 0).x, L.tallPx(b, 0).x]), from: L.tallPx(0, from).y, to: L.tallPx(0, to).y, greens, ...(every ? { every } : {}) }));
   }
-  if (M.rain) {
-    const r = M.rain;
-    state.rain = fx.add(rainShowers({ width: W, from: L.tallPx(0, r.from).y, to: L.tallPx(0, r.to).y, rippleY: L.tallPx(0, r.rippleY ?? r.to).y, colour: r.colour, rate: r.rate || 26, scale: L.s }));
-  }
-  if (M.motes) {
-    const m = M.motes;
-    state.motes = fx.add(glowMotes({ strips: m.strips.map(([a, b]) => [L.tallPx(a, 0).x, L.tallPx(b, 0).x]), from: L.tallPx(0, m.from).y, to: L.tallPx(0, m.to).y, colours: m.colours, rate: m.rate || 3.2, driftY: m.driftY ?? -12, scale: L.s }));
-  }
-  if (M.wind) {
-    const wi = M.wind;
-    state.wind = fx.add(windClouds({ width: W, from: L.tallPx(0, wi.from).y, to: L.tallPx(0, wi.to).y, colour: wi.colour, line: wi.line, rate: wi.rate || 1.6, scale: L.s }));
-  }
-  if (M.shimmer) {
-    const sh = M.shimmer, p0 = L.tallPx(sh.x, sh.y), p1 = L.tallPx(sh.x + sh.w, sh.y + sh.h);
-    fx.add(waterShimmer({ x: p0.x, y: p0.y, w: p1.x - p0.x, h: p1.y - p0.y, colours: sh.colours, rate: sh.rate || 4.5, scale: L.s }));
+  /* 7 zero-reuse bespoke place VFX systems (in exact 400 x 711 tall-picture coordinates!) */
+  const BESPOKE_FX = { teaterrace: teaTerraceFx, shrine: shrineFx, kitevalley: kiteValleyFx, sunflower: sunflowerFx, harbourmarket: harbourMarketFx, rainyeaves: rainyEavesFx, bookterrace: bookTerraceFx };
+  if (M.bespoke && BESPOKE_FX[M.bespoke.kind] && L.tallPx) {
+    state.bespoke = fx.add(BESPOKE_FX[M.bespoke.kind]({ at: L.tallPx, time: M.bespoke.time || "morning", scale: L.s }));
   }
   /* the train station's locomotive (a proposal, 2026-11-28): a little steam from its chimney while it stands, a gush
      when it is pressed and when it starts off (the designer, 2026-11-28; art/fx.js steamPuffs); and its timetable (the designer's 丁): every so often the signal drops, it whistles and pulls out past the
@@ -94,13 +83,11 @@ export function startHomeFx(el, art, W, H, opts = {}) {
       if (t.dataset.tap === "monkey" && state.tail && t.querySelector(".lc-fx-sit")) state.tail.hop();
       /* the shishi-odoshi pressed: as its tube comes down, the water it held splashes off the stone */
       if (t.dataset.tap === "shishi" && M.shishi) { const p = (M.shishi.tall ? L.tallPx : L.toPx)(M.shishi.at[0], M.shishi.at[1]); setTimeout(() => { if (canvas.isConnected) fx.add(puff({ x: p.x, y: p.y, colours: ["#eef6fa", "#cfe3ea", "#a9c6d6"], count: 12, speed: .7, spread: 1.1, life: [.4, .7] })); }, 150); }
-      /* bespoke tap bursts for the 7 new handcrafted places (animal & prop) */
+      /* bespoke tap VFX for the 7 handcrafted places (locked to exact tall landmark coordinates!) */
       if (M.taps && M.taps[t.dataset.tap]) {
-        const cfg = M.taps[t.dataset.tap], p = L.toPx(cfg.at[0], cfg.at[1]);
-        fx.add(puff({ x: p.x, y: p.y, colours: cfg.colours, count: cfg.count || 12, speed: cfg.speed || .75, spread: cfg.spread || 1.1, life: [.45, .85] }));
-        if (cfg.splash && state.rain) state.rain.splash(p.x, p.y + 18 * L.s);
-        if (cfg.gust && state.wind) state.wind.gust(p.y);
-        if (cfg.motes && state.motes) state.motes.burst(p.x, p.y, 10);
+        const cfg = M.taps[t.dataset.tap];
+        const p = (cfg.space === "tall" && L.tallPx ? L.tallPx : L.toPx)(cfg.at[0], cfg.at[1]);
+        if (state.bespoke && cfg.fn && typeof state.bespoke[cfg.fn] === "function") state.bespoke[cfg.fn](p.x, p.y);
       }
     },
     /* a leaf on the canvas is a thing to press too (the designer, 2026-11-28): it falls quicker, once */

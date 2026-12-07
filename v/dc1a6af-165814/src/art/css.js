@@ -55,7 +55,7 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
   /* the jungle's birds and its sitting monkey hop when they themselves are pressed (not when the picture behind
      them is), a bird's two notes rise, and the heart beats once */
   [data-tap|="bird"].lc-tapped .lc-peep, [data-tap="monkey"].lc-tapped .lc-peep { transform-box: fill-box; transform-origin: 50% 100%; animation: lc-hop .7s ease-out; }
-  [data-tap|="bird"].lc-tapped .lc-note { transform-box: fill-box; transform-origin: 50% 50%; animation: lc-heart 1.2s ease-out both; }
+  [data-tap|="bird"].lc-tapped .lc-note, [data-tap|="animal"].lc-tapped .lc-note { transform-box: fill-box; transform-origin: 50% 50%; animation: lc-heart 1.2s ease-out both; }
   [data-tap="heart"].lc-tapped .lc-beat { transform-box: fill-box; transform-origin: 50% 50%; animation: lc-beat .5s ease-out; }
   .lc-wave { transform-box: fill-box; transform-origin: 50% 100%; animation: lc-wave 6s ease-in-out infinite; }
   .lc-tapped .lc-sway, .lc-sway.lc-tapped { animation: lc-swing 1.3s ease-out 0s 1 !important; }
@@ -255,18 +255,82 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
     "rainyeaves-animal": PICTURES.rainyeaves["animal-frames"],
     "bookterrace-animal": PICTURES.bookterrace["animal-frames"],
   })
-  /* interactive prop tap animations for the 7 handcrafted new stops */
+  /* 14 bespoke smooth 60fps continuous animations (7 unique hero animals + 7 unique interactive props).
+     Every element is wrapped around its exact mathematical pivot (translate(px py) -> animate -> translate(-px -py)),
+     so transform-box: view-box; transform-origin: 0 0 guarantees silky zero-drift 60fps on iOS WKWebView/Safari! */
   + `
 @media (prefers-reduced-motion: no-preference) {
-  .lc-prop-sway { transform-box: fill-box; transform-origin: 50% 8%; animation: lc-sway 4.8s ease-in-out infinite; }
-  .lc-prop-bob { transform-box: fill-box; transform-origin: 50% 85%; animation: lc-bob 5.2s ease-in-out infinite; }
-  .lc-tapped .lc-prop-pop { transform-box: fill-box; transform-origin: 50% 85%; animation: lc-prop-pop .68s ease-in-out 1; }
-  .lc-tapped .lc-prop-whirl { transform-box: fill-box; transform-origin: 50% 34%; animation: lc-prop-whirl .95s cubic-bezier(.22,.61,.36,1) 1; }
-  .lc-tapped .lc-prop-ring { transform-box: fill-box; transform-origin: 50% 8%; animation: lc-prop-ring .85s ease-in-out 1; }
+  /* --- 7 unique smooth idle breathing/sway physics for hero animals --- */
+  .lc-idle-tanuki { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-tanuki 4.4s cubic-bezier(.45,.05,.55,.95) infinite; }
+  .lc-idle-kitsune { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-kitsune 4.8s ease-in-out infinite; }
+  .lc-idle-momonga { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-momonga 3.2s cubic-bezier(.42,0,.58,1) infinite; }
+  .lc-idle-hedgehog { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-hedgehog 3.6s ease-in-out infinite; }
+  .lc-idle-shiba { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-shiba 2.6s cubic-bezier(.45,.05,.55,.95) infinite; }
+  .lc-idle-frog { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-frog 3.8s ease-in-out infinite; }
+  .lc-idle-owl { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-owl 5.4s cubic-bezier(.45,.05,.55,.95) infinite; }
+
+  /* --- 7 unique tap physics for hero animals (zero shared generic hop!) --- */
+  .lc-tapped .lc-tap-tanuki { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-tanuki 1.05s cubic-bezier(.34,1.3,.64,1) 1; }
+  .lc-tapped .lc-tap-kitsune { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-kitsune 1.05s cubic-bezier(.4,0,.2,1) 1; }
+  .lc-tapped .lc-tap-momonga { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-momonga 1.1s cubic-bezier(.25,.8,.3,1) 1; }
+  .lc-tapped .lc-tap-hedgehog { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-hedgehog 1.0s cubic-bezier(.34,1.4,.64,1) 1; }
+  .lc-tapped .lc-tap-shiba { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-shiba 1.05s cubic-bezier(.3,1.25,.5,1) 1; }
+  .lc-tapped .lc-tap-frog { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-frog 1.05s cubic-bezier(.34,1.2,.55,1) 1; }
+  .lc-tapped .lc-tap-owl { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-owl 1.08s cubic-bezier(.34,1.25,.64,1) 1; }
+
+  /* --- 7 unique continuous idle + tap animations for interactive scene props --- */
+  .lc-idle-teapot { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-teapot 4.2s ease-in-out infinite; }
+  .lc-tapped .lc-tap-teapot { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-teapot 1.05s cubic-bezier(.35,0,.25,1) 1; }
+  .lc-idle-ema { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-ema 4.6s ease-in-out infinite; }
+  .lc-tapped .lc-tap-ema { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-ema 1.1s cubic-bezier(.35,0,.35,1) 1; }
+  .lc-idle-pinwheel { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-pinwheel 7.5s linear infinite; }
+  .lc-tapped .lc-tap-pinwheel { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-pinwheel 1.15s cubic-bezier(.18,.82,.28,1) 1; }
+  .lc-idle-can { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-can 5.8s ease-in-out infinite; }
+  .lc-tapped .lc-tap-can { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-can 1.2s cubic-bezier(.35,0,.25,1) 1; }
+  .lc-idle-takoyaki { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-takoyaki 2.8s ease-in-out infinite; }
+  .lc-tapped .lc-tap-takoyaki { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-takoyaki 1.0s cubic-bezier(.34,1.35,.64,1) 1; }
+  .lc-idle-snail { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-snail 7.2s ease-in-out infinite; }
+  .lc-tapped .lc-tap-snail { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-snail 1.15s cubic-bezier(.4,0,.2,1) 1; }
+  .lc-idle-bottle { transform-box: view-box; transform-origin: 0 0; animation: lc-idle-bottle 4.6s ease-in-out infinite; }
+  .lc-tapped .lc-tap-bottle { transform-box: view-box; transform-origin: 0 0; animation: lc-tap-bottle 1.15s cubic-bezier(.35,0,.35,1) 1; }
 }
-@keyframes lc-prop-pop { 0%, 100% { transform: translateY(0) scale(1); } 22% { transform: translateY(2px) scale(1.07, .92); } 52% { transform: translateY(-9px) rotate(-5deg) scale(.97, 1.05); } 78% { transform: translateY(0) rotate(3deg); } }
-@keyframes lc-prop-whirl { 0% { transform: rotate(0deg) scale(1); } 20% { transform: rotate(140deg) scale(1.06); } 100% { transform: rotate(720deg) scale(1); } }
-@keyframes lc-prop-ring { 0%, 100% { transform: rotate(0deg); } 18% { transform: rotate(-16deg); } 40% { transform: rotate(14deg); } 62% { transform: rotate(-9deg); } 82% { transform: rotate(5deg); } }`
+@media (prefers-reduced-motion: reduce) {
+  .lc-idle-tanuki, .lc-idle-kitsune, .lc-idle-momonga, .lc-idle-hedgehog, .lc-idle-shiba, .lc-idle-frog, .lc-idle-owl,
+  .lc-idle-teapot, .lc-idle-ema, .lc-idle-pinwheel, .lc-idle-can, .lc-idle-takoyaki, .lc-idle-snail, .lc-idle-bottle { animation: none !important; }
+}
+/* Animal smooth idle keyframes */
+@keyframes lc-idle-tanuki { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 45% { transform: scale(1.028, .974) rotate(1.6deg); } 75% { transform: scale(.99, 1.02) rotate(-1.2deg); } }
+@keyframes lc-idle-kitsune { 0%, 100% { transform: scale(1, 1) translateY(0); } 50% { transform: scale(1.018, .986) translateY(.8px); } }
+@keyframes lc-idle-momonga { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-4.5px) rotate(2.4deg) scale(1.015, .99); } }
+@keyframes lc-idle-hedgehog { 0%, 100% { transform: scale(1, 1); } 25% { transform: scale(1.03, .97); } 50% { transform: scale(.985, 1.02) rotate(-1.4deg); } 75% { transform: scale(1.025, .978) rotate(1.2deg); } }
+@keyframes lc-idle-shiba { 0%, 100% { transform: translateY(0) scale(1, 1); } 40% { transform: translateY(-2.4px) scale(.985, 1.022) rotate(-1.5deg); } 75% { transform: translateY(.8px) scale(1.022, .98) rotate(1.2deg); } }
+@keyframes lc-idle-frog { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 35% { transform: scale(1.045, .955) rotate(-1.8deg); } 70% { transform: scale(.98, 1.025) rotate(1.6deg); } }
+@keyframes lc-idle-owl { 0%, 100% { transform: rotate(-2.2deg) scale(1, 1); } 50% { transform: rotate(2.4deg) scale(1.02, .982); } }
+
+/* Animal bespoke tap keyframes */
+@keyframes lc-tap-tanuki { 0%, 100% { transform: none; } 14% { transform: scale(1.08, .91); } 38% { transform: translateY(-8px) rotate(-6deg) scale(.96, 1.06); } 62% { transform: translateY(-3px) rotate(5deg) scale(1.03, .98); } 82% { transform: rotate(-2deg); } }
+@keyframes lc-tap-kitsune { 0%, 100% { transform: none; } 15% { transform: scale(1.04, .95); } 38% { transform: translateY(4px) rotate(-8deg) scale(1.05, .92); } 65% { transform: translateY(-9px) rotate(3deg) scale(.96, 1.06); } 85% { transform: translateY(1px); } }
+@keyframes lc-tap-momonga { 0%, 100% { transform: none; } 14% { transform: scale(1.09, .88); } 44% { transform: translate(-6px, -24px) rotate(-10deg) scale(.95, 1.07); } 72% { transform: translate(4px, -9px) rotate(7deg); } 88% { transform: translateY(2px) scale(1.04, .96); } }
+@keyframes lc-tap-hedgehog { 0%, 100% { transform: none; } 20% { transform: translateY(4px) scale(1.12, .84); } 46% { transform: translateY(-11px) rotate(7deg) scale(.94, 1.08); } 68% { transform: translateY(-4px) rotate(-6deg); } 86% { transform: rotate(3deg); } }
+@keyframes lc-tap-shiba { 0%, 100% { transform: none; } 14% { transform: scale(1.08, .9); } 34% { transform: translateY(-13px) rotate(-7deg) scale(.95, 1.07); } 54% { transform: translateY(1px) scale(1.06, .94); } 72% { transform: translateY(-8px) rotate(6deg); } 88% { transform: translateY(0); } }
+@keyframes lc-tap-frog { 0%, 100% { transform: none; } 16% { transform: translateY(4px) scale(1.14, .82); } 42% { transform: translateY(-18px) scale(.92, 1.1); } 62% { transform: translateY(0) rotate(-9deg) scale(1.06, .94); } 76% { transform: rotate(9deg); } 88% { transform: rotate(-4deg); } }
+@keyframes lc-tap-owl { 0%, 100% { transform: none; } 16% { transform: scale(.93, 1.11) translateY(-6px); } 42% { transform: rotate(-9deg) scale(1.05, .96); } 68% { transform: rotate(8deg) scale(1.02, .99); } 86% { transform: rotate(-3deg); } }
+
+/* Prop bespoke idle + tap keyframes */
+@keyframes lc-idle-teapot { 0%, 100% { transform: scale(1, 1); } 45% { transform: scale(1.016, .988) rotate(-.8deg); } 80% { transform: scale(.992, 1.012) rotate(.8deg); } }
+@keyframes lc-tap-teapot { 0%, 100% { transform: none; } 16% { transform: scale(1.06, .92); } 34% { transform: scale(.96, 1.05) rotate(3.2deg); } 52% { transform: scale(1.04, .96) rotate(-3deg); } 72% { transform: scale(.98, 1.02) rotate(1.8deg); } 88% { transform: rotate(-.8deg); } }
+@keyframes lc-idle-ema { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.8deg); } }
+@keyframes lc-tap-ema { 0%, 100% { transform: translateY(0) rotate(0deg); } 14% { transform: translateY(6px) rotate(-6deg); } 34% { transform: translateY(-2px) rotate(18deg); } 54% { transform: rotate(-14deg); } 72% { transform: rotate(9deg); } 86% { transform: rotate(-4deg); } }
+@keyframes lc-idle-pinwheel { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes lc-tap-pinwheel { 0% { transform: rotate(0deg); } 100% { transform: rotate(1080deg); } }
+@keyframes lc-idle-can { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-1.5deg) translateY(-.8px); } }
+@keyframes lc-tap-can { 0%, 100% { transform: none; } 22% { transform: translate(10px, -16px) rotate(38deg); } 62% { transform: translate(12px, -14px) rotate(42deg); } 84% { transform: translate(0, 2px) rotate(-5deg) scale(1.05, .95); } }
+@keyframes lc-idle-takoyaki { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-1.4px) scale(1.022, .982); } }
+@keyframes lc-tap-takoyaki { 0%, 100% { transform: none; } 18% { transform: scale(1.08, .9); } 44% { transform: translateY(-10px) rotate(-7deg); } 68% { transform: translateY(1px) rotate(5deg) scale(1.04, .96); } 84% { transform: translateY(-4px) rotate(-2deg); } }
+@keyframes lc-idle-snail { 0%, 100% { transform: translateX(0) scaleX(1); } 35% { transform: translateX(5px) scaleX(1.05); } 65% { transform: translateX(7px) scaleX(.97); } 90% { transform: translateX(1px) scaleX(1.02); } }
+@keyframes lc-tap-snail { 0%, 100% { transform: none; } 20% { transform: scale(1.12, .74) translateY(3px); } 58% { transform: scale(1.1, .76) translateY(3px); } 82% { transform: scale(.95, 1.07) translateY(-2px); } }
+@keyframes lc-idle-bottle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3.2deg); } }
+@keyframes lc-tap-bottle { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-15deg) translateY(-3px); } 46% { transform: rotate(14deg) translateY(-2px); } 70% { transform: rotate(-8deg); } 86% { transform: rotate(4deg); } }`
   /* the effects layer (art/fx.js) on Home: while it runs it draws these itself, so the picture's own are put away:
      the sitting monkey (its tail bends there), the waterfall's drops and spray, the falling leaves */
   + `
