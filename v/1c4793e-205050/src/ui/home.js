@@ -6,7 +6,7 @@
    Wrapping a finished garment by hand is in the Wardrobe now (ui/wrap.js; the designer, 2026-11-22). */
 import { app, show, sheet, closeSheet, esc, toast, $, $$, wireTaps, hopCat, shownTime, visiting, paintDock } from "./app.js";
 import { buzz } from "./haptic.js";
-import { startMusic, stopMusic, setTune, setTapSource, prepareTaps, tapSound, prepareStation } from "../audio/ambient.js";
+import { startMusic, stopMusic, setTune, setPlaceMusic, setTapSource, prepareTaps, tapSound, prepareStation } from "../audio/ambient.js";
 import { setFxFiles } from "../audio/synth.js";
 import { rebuildAudio } from "../audio/synth.js";
 import * as St from "../state.js";
@@ -197,12 +197,13 @@ export function renderHome(root) {
      the microphone go and the result's sounds may still ring. Then the music comes up slowly. */
   const afterTake = app.from === "take" || app.from === "beat";
   setTune(S.dev.homeMusic);
+  setPlaceMusic(S.dev.placeMusic !== false); // a stop with music of its own plays it (Dev tools can turn that off)
   /* what can be pressed has sound files (the jungle's, the hot spring's, a cat's, the capybara's): fetched now,
      about 250 kB, so that the first press already plays one */
   setTapSource(S.dev.tapSounds);
   setFxFiles(S.dev.tapSounds !== "page");
   if (S.settings.sound !== false) prepareTaps(); // a cat, the capybara and its yuzu are at every place
-  if (musicOn(S)) startMusic(shown, afterTake ? { delay: 0.6, fade: 2.6 } : { fade: 1.2 }); else stopMusic();
+  if (musicOn(S)) startMusic(shown, afterTake ? { delay: 0.6, fade: 2.6, place } : { fade: 1.2, place }); else stopMusic();
   /* Preload the next take's demo voice & drill sounds in the background while the player is on Home */
   if (!away && time) {
     setTimeout(() => {
@@ -222,7 +223,7 @@ export function renderHome(root) {
     mb.setAttribute("aria-pressed", String(on));
     /* turning the music on also makes a fresh sound context: when a phone has gone silent, off and on again is what
        a player tries, and this makes that the cure (play-test, 2026-11-14) */
-    if (on) { rebuildAudio(); startMusic(shown); } else stopMusic();
+    if (on) { rebuildAudio(); startMusic(shown, { place }); } else stopMusic();
     toast(on ? "Music on" : "Music off");
   };
   $$("[data-go]", root).forEach((b) => (b.onclick = () => show(b.dataset.go)));

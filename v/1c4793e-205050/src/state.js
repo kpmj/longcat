@@ -61,7 +61,7 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "chords", headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false },
   };
 }
 
@@ -142,6 +142,9 @@ export function migrate(o, real = new Date()) {
   /* 2026-11-27: "Yuzu Bath" became Home's tune. A save from before holds whichever tune the Dev panel had last
      (the music box, unless it was changed); it moves to the new one once, and the Dev panel can still choose. */
   if (!o.dev || !o.dev.yuzuHome) { S.dev.homeMusic = "yuzu"; S.dev.yuzuHome = true; }
+  /* 2026-12-06: between two sets the next set's first note is sung again, beside the chords (take-screen.js
+     playCues). A save that holds the old default, chords alone, moves to both once; a pick made after this stays. */
+  if (!o.dev || !o.dev.firstNote) { if (S.dev.between === "chords") S.dev.between = "both"; S.dev.firstNote = true; }
   for (const k of ["journal", "takes", "letters"]) if (!Array.isArray(S[k])) S[k] = [];
   if (!S.months || typeof S.months !== "object") S.months = {};
   /* 2026-11-14: coats (swapped fur) became yarn (a swapped sleeve); an old month's coat swaps are dropped */

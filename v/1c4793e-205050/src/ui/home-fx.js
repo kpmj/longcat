@@ -90,6 +90,9 @@ export function startHomeFx(el, art, W, H, opts = {}) {
       if (t.dataset.tap === "shishi" && M.shishi) { const p = (M.shishi.tall ? L.tallPx : L.toPx)(M.shishi.at[0], M.shishi.at[1]); setTimeout(() => { if (canvas.isConnected) fx.add(puff({ x: p.x, y: p.y, colours: ["#eef6fa", "#cfe3ea", "#a9c6d6"], count: 12, speed: .7, spread: 1.1, life: [.4, .7] })); }, 150); }
       /* a thing that lets something out when it is pressed (`puffs`: a kettle's steam, a watering can's drops), at a
          point of the print or, with `tall`, of the tall picture */
+      /* a tree pressed is shaken: leaves of its own kind come loose (`shake`: which of the place's leaves, how many) */
+      const sh = M.shake && M.shake[t.dataset.tap];
+      if (sh && state.leaves[sh.set]) state.leaves[sh.set].shake(sh.count);
       const pf = M.puffs && M.puffs[t.dataset.tap];
       if (pf) { const p = (pf.tall && L.tallPx ? L.tallPx : L.toPx)(pf.at[0], pf.at[1]); fx.add(puff({ x: p.x, y: p.y, colours: pf.colours, count: pf.count || 8, speed: .6, spread: 1, scale: L.s, life: [.45, .8] })); }
     },

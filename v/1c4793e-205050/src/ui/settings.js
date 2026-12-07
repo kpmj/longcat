@@ -2,7 +2,7 @@
    gear on Home). Four groups: your voice (range,
    key, hear the first note), the microphone (and a test), sound and letters, help. Cat kinds moved to the
    Wardrobe. The dev tools the designer uses to walk the whole month stay at the very bottom, marked as testing only. */
-import { app, show, sheet, closeSheet, esc, $, $$, toast, VOICE_MODES, LANE_MODES } from "./app.js";
+import { app, show, sheet, closeSheet, esc, $, $$, toast, shownTime, VOICE_MODES, LANE_MODES } from "./app.js";
 import { lastTakeText } from "../drill/pitchlog.js";
 import * as St from "../state.js";
 import { ZONES, timeById, garmentName, sylFor, drillEditCount, placeById } from "../content.js";
@@ -11,7 +11,7 @@ import { noteName } from "../audio/pitch.js";
 import { setMuted, hum, audioContext, now, demoNote, prepareDemo, audioState, audioReport, playBuffer, pianoChord, preparePiano, setFxFiles, setDrillFiles, prepareDrill, endDrill, tick, click, chime, noteCue } from "../audio/synth.js";
 import { loadFile } from "../audio/files.js";
 import { DEMO_VOICES } from "../audio/demo-voices.js";
-import { MUSIC, setTune, startMusic, stopMusic, setTapSource, prepareTaps, tapSound, musicState } from "../audio/ambient.js";
+import { MUSIC, MUSIC_PLACES, setTune, setPlaceMusic, startMusic, stopMusic, setTapSource, prepareTaps, tapSound, musicState } from "../audio/ambient.js";
 import { openMic, closeMic, readMic, micReady, MIC_MODES, setMicMode, micMode } from "../audio/mic.js";
 import { isNativeIos, nativeMicState } from "../native.js";
 import { resetTips } from "./tips.js";
@@ -172,6 +172,10 @@ const BETWEEN = [
   { id: "sung", name: "The cat sings the next first note (as before)" },
   { id: "both", name: "Both" },
 ];
+const PLACE_MUSIC = [
+  { id: "place", name: "Each stop's own, where it has one" },
+  { id: "home", name: "Home's tune at every stop" },
+];
 export function openDev() {
   const S = app.S, real = app.real();
   const place = S.here, time = St.currentTime(S, place), nt = St.nextTake(S, place);
@@ -216,6 +220,10 @@ export function openDev() {
     <h4>Home music</h4>
     <p class="muted small">F is Home's tune: rendered from sampled instruments, one file for each time of day. A to D are the earlier tunes, made in the page; E is four bars that tried the path. Pick one and it plays while this panel is open; it is the tune Home plays from then on.</p>
     <div class="radio">${MUSIC.map((v) => `<label><input type="radio" name="music" value="${v.id}" ${(S.dev.homeMusic || "yuzu") === v.id ? "checked" : ""}> ${esc(v.name)}</label>`).join("")}</div>
+    <h4>Music of a stop</h4>
+    <p class="muted small">Home's tune (F) as it sounds at a stop: the same tune, note for note, with the stop's own things over it. Under the Rainy Eaves: rain, drips from the eaves, a soft dark piano. At the Night Market: a festival drum, a small bell, a plucked zither. Each has a morning, a golden hour and a night. Home plays it when it is at that stop; or Home's own tune at every stop. A button plays one here while this panel is open.</p>
+    <div class="radio">${PLACE_MUSIC.map((v) => `<label><input type="radio" name="placemusic" value="${v.id}" ${(S.dev.placeMusic === false ? "home" : "place") === v.id ? "checked" : ""}> ${esc(v.name)}</label>`).join("")}</div>
+    ${["", ...MUSIC_PLACES].map((pl) => `<div class="row"><span class="muted small">${esc(pl ? placeById(pl).name : "Home's own")}</span>${["morning", "golden", "night"].map((t) => `<button class="btn small" data-hear-music="${pl}.${t}">▶ ${t}</button>`).join("")}</div>`).join("")}
     <h4>Singing screen motion (trial)</h4>
     <p class="muted small">Finer motion on the singing screen, each piece on its own. Off for everyone else. Sing a take with some on and some off, and say which to keep.</p>
     <div class="radio">${DRILL_FX.map((v) => `<label><input type="checkbox" name="drillfx" value="${v.id}" ${S.dev.drillFx && S.dev.drillFx[v.id] ? "checked" : ""}> ${esc(v.name)}</label>`).join("")}</div>
@@ -253,7 +261,12 @@ export function openDev() {
     <button class="btn small" data-a="pitchlog">Copy the numbers</button>
     <textarea class="pitchlog" readonly hidden></textarea>
     <h4>Last five takes</h4>
-    <p class="muted small mono">${last || "none yet"}</p>`, { tall: true, onClose: () => { if (app.screen !== "home") stopMusic(); } });
+    <p class="muted small mono">${last || "none yet"}</p>`, { tall: true, onClose: () => {
+      if (app.screen !== "home") return stopMusic();
+      /* a stop's music tried out here: Home goes back to its own stop and time of day */
+      setPlaceMusic(S.dev.placeMusic !== false);
+      if (S.settings.sound !== false && S.settings.music !== false) startMusic(shownTime(S, S.here), { fade: 0.6, place: S.here });
+    } });
   const pl = el.querySelector("[data-a=pitchlog]"), ta = el.querySelector(".pitchlog");
   pl.onclick = async () => {
     const text = lastTakeText();
@@ -328,6 +341,14 @@ export function openDev() {
     if (S.settings.sound === false) return toast("All game sound is off. Turn it on in Settings first.");
     startMusic(time || "night", { fade: 0.6 });
     toast(`Home music: ${MUSIC.find((v) => v.id === i.value).name}`);
+  }));
+  $$("input[name=placemusic]", el).forEach((i) => (i.onchange = () => { S.dev.placeMusic = i.value !== "home"; app.save(); setPlaceMusic(S.dev.placeMusic); toast(`Music of a stop: ${PLACE_MUSIC.find((v) => v.id === i.value).name}`); }));
+  $$("[data-hear-music]", el).forEach((b) => (b.onclick = () => {
+    if (S.settings.sound === false) return toast("All game sound is off. Turn it on in Settings first.");
+    const [pl, t] = b.dataset.hearMusic.split(".");
+    setTune("yuzu"); setPlaceMusic(true); // whatever is chosen above: this button plays the one it names
+    startMusic(t, { fade: 0.6, place: pl || null });
+    toast(`${pl ? placeById(pl).name : "Home's own"}, ${t}`);
   }));
   $$("input[name=lane]", el).forEach((i) => (i.onchange = () => { S.dev.shortBody = i.value; app.save(); toast(`Short notes: ${LANE_MODES.find((v) => v.id === i.value).name}`); }));
   $$("input[name=voice]", el).forEach((i) => (i.onchange = () => { S.dev.voice = i.value; app.save(); toast(`Voice source: ${VOICE_MODES.find((v) => v.id === i.value).name}`); }));

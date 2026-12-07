@@ -215,6 +215,15 @@ function glowOf(g, time, on) {
     + g.pools.map(([x, y, rx]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${f1(rx * .2)}" fill="${warm}" opacity=".1"/>`).join("");
 }
 
+/* Things of the picture that are pressed where they stand, and answer on the effects layer (the designer, 2026-12-06: "Stop 4
+   and stop 8 don't have too many clickable background. Can you find one for each location?"): the shrine's maple and
+   its ginkgo, which let leaves fall when shaken (motion.shake), and the market stall's bamboo steamers, which let
+   off a cloud of steam (motion.puffs). Each is only a place to press, an ellipse [x, y, rx, ry] or several */
+function spotsOf(list, on) {
+  if (!live(on)) return "";
+  return list.map(sp => `<g data-tap="${sp.tap}">${sp.at.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INK}" fill-opacity="0"/>`).join("")}</g>`).join("");
+}
+
 function place(cfg) {
   const pics = PICTURES[cfg.id], [G, P] = cfg.pin;
   const THINGS = [["animal", animalOf], ["prop", propOf]];
@@ -225,7 +234,9 @@ function place(cfg) {
     const t = cfg[k], s = t.stand;
     return (s ? STANDS[s.kind](cfg.id, time, t.at[0], t.at[1] + standTop(s), s.w, s.kind === "books" ? s.n : s.h, s.first) : "") + draw(cfg, pics, time, on);
   }).join("");
-  const scenery = (time, on) => picture(backOf(pics, time), 0, 0, TALL[0], TALL[1], "xMidYMin slice") + (cfg.glow ? glowOf(cfg.glow, time, on) : "") + onTall(time, on);
+  const scenery = (time, on) => picture(backOf(pics, time), 0, 0, TALL[0], TALL[1], "xMidYMin slice") + (cfg.glow ? glowOf(cfg.glow, time, on) : "")
+    /* (under everything else of the picture: where a tree's place to press meets the ema, the ema is pressed) */
+    + (cfg.spots ? spotsOf(cfg.spots, on) : "") + onTall(time, on);
   return makePlace({
     name: cfg.kanji,
     grounds: cfg.grounds,
@@ -285,12 +296,18 @@ const SPECS = [
     prop: { on: "tall", at: [69, 295], w: 46, hang: true, move: "sway" },
     /* the two stone lanterns either side of the path (the designer: "please help me find it"): pressed, both light up */
     lamp: { tap: "lamp-shrine", spots: [[30, 500, 15], [374, 520, 15]] },
+    /* the maple over the left torii and the ginkgo over the right one: pressed, each is shaken and lets its leaves fall */
+    spots: [
+      { tap: "maple", at: [[32, 165, 36, 52], [92, 300, 34, 24]] },
+      { tap: "ginkgo", at: [[352, 262, 46, 66], [284, 380, 20, 40]] },
+    ],
     /* maple leaves down the left, where the maple is; ginkgo down the right */
     motion: time => ({
       leaves: [
         leaves(time, [[8, 96]], 200, 590, ["#7e2318", "#9c2c1c", "#bf3724", "#dc542e"], [5, 8.5]),
         leaves(time, [[304, 392]], 240, 590, ["#a8771a", "#c58f1e", "#e3a222", "#f5c742"], [5.5, 9]),
       ],
+      shake: { maple: { set: 0, count: 7 }, ginkgo: { set: 1, count: 7 } },
     }),
   },
   {
@@ -351,10 +368,13 @@ const SPECS = [
     animal: { on: "print", at: [49, 476], w: 58 },
     prop: { on: "print", at: [351, 452], w: 54, stand: { kind: "crate", w: 46, h: 24 } },
     lamp: { tap: "lamp-market", at: [22, 232], r: 30, always: true },
+    /* the stall's two bamboo steamers on its counter, over the shiba: pressed, they let off a cloud of steam */
+    spots: [{ tap: "steamer", at: [[35, 461, 23, 17]] }],
     /* steam off the stall's bamboo steamers (the tall picture's units) and off the takoyaki (the print's) */
     motion: time => ({
       steam: { sources: [[351, 430]], tallSources: [[36, 450]], pale: steamOf(time), rate: .9, size: .6 },
-      puffs: { "prop-harbourmarket": { at: [351, 428], colours: [steamOf(time), "#ffffff"], count: 7 } },
+      puffs: { "prop-harbourmarket": { at: [351, 428], colours: [steamOf(time), "#ffffff"], count: 7 },
+        steamer: { at: [34, 449], tall: true, colours: [steamOf(time), "#ffffff", tint("#f3e3c8", time)], count: 13 } },
     }),
   },
   {

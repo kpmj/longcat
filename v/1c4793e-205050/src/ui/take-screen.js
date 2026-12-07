@@ -295,7 +295,13 @@ function focusRound(k) {
    the chords made in the page had sounded odd and for two days the cat sang the next round's first note in the
    second chord's place instead. That sung note is still here: it is what a take gives when its piano notes did not
    arrive in time, and the Dev panel can choose it, or both (`S.dev.between`). Both kinds of sound are written down
-   for the self-hearing filter, so the phone's own cue is never taken for the singer. */
+   for the self-hearing filter, so the phone's own cue is never taken for the singer.
+   the designer, 2026-12-06, at the sunflower hill's hat, step 1 (a sigh down sung twice, the second set lower): the note the
+   lower set starts on was hard to follow, as if the demo were not on pitch. The recorded notes are on pitch (each
+   one measured with the game's own tracker: within 5 cents), but nothing in the rest sounded the note to sing. The
+   chord stands on the set's lowest note, where a sigh down starts on its fifth, and it is lifted an octave or two
+   to where a phone's speaker carries it (drills.js chordLift). So the sung first note is back beside the chords, on
+   the next chord's beat, at the pitch the set starts on: "both" is the default now (state.js moves an old save once). */
 function playCues() {
   const P = R.plan, T = R.T;
   while (R.cue < P.cues.length && T.t >= P.cues[R.cue].t - 0.1) {
@@ -556,7 +562,7 @@ async function start() {
   const cueMidis = R.plan.cues.map((c) => c.midi).filter((m) => m != null);
   const demoP = prepareDemo(app.S.dev.demoVoice, R.plan.syl, demoMidis);
   if (cueMidis.length) prepareDemo(app.S.dev.demoVoice, R.plan.syl, cueMidis).catch(() => {});
-  const between = app.S.dev.between || "chords";
+  const between = app.S.dev.between || "both";
   const chordMidis = R.plan.cues.flatMap((c) => c.midis);
   const pianoP = between !== "sung" && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
   setDrillFiles(app.S.dev.drillSounds !== "page");

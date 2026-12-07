@@ -207,6 +207,9 @@ Object.assign(SEVEN_FILES, {
   /* what the designer circled on the pictures, and the shrine's stone lanterns (2026-12-06; tools/audio/pieces/seven_circled.py) */
   kakei: "fx.tap.kakei", kusari: "fx.tap.kusari", teru: "fx.tap.teru", "kite-wave": "fx.tap.kite-wave",
   "kite-flower": "fx.tap.kite-flower", koinobori: "fx.tap.koinobori", "lamp-shrine": "fx.tap.lamp-shrine",
+  /* the shrine's two trees and the market stall's steamers (the designer, the same day: "Stop 4 and stop 8 don't have too many
+     clickable background. Can you find one for each location?") */
+  maple: "fx.tap.maple", ginkgo: "fx.tap.ginkgo", steamer: "fx.tap.steamer",
 });
 Object.assign(TAP_FILES, SEVEN_FILES);
 const STATION = new Set(Object.values(STATION_FILES));
@@ -262,7 +265,7 @@ Object.assign(TAP_AS, {
   "animal-rainyeaves": "onsen-monkey", "prop-rainyeaves": "dunk", lotusumbrella: "yuzu",
   "animal-bookterrace": "bird-3", "prop-bookterrace": "clock", minibook: "ticket",
   seagull: "bird-2", "lamp-book": "lamp", "lamp-market": "lamp", windmill: "swing",
-  kakei: "dunk", kusari: "dunk", teru: "chime", "kite-wave": "swing", "kite-flower": "swing", koinobori: "swing", "lamp-shrine": "lamp",
+  kakei: "dunk", kusari: "dunk", teru: "chime", "kite-wave": "swing", "kite-flower": "swing", koinobori: "swing", "lamp-shrine": "lamp", maple: "leaf", ginkgo: "leaf", steamer: "fire",
 });
 export function tapSound(kind, place = null) {
   if (BY_ITSELF.has(kind)) {
@@ -471,8 +474,16 @@ const TUNES = {
      "Morning is more energetic, afternoon is slower, night is even slower and chill"), with a glockenspiel and
      hand drums in the morning, a kalimba and a half-time cajon at golden hour, hand chimes and no drums at night. */
   yuzu: { name: "F · Yuzu Bath (Home's tune: morning, golden hour, night)", bpm: 80, per: 8,
-    files: { morning: "music.home.yuzu.morning", golden: "music.home.yuzu.golden", night: "music.home.yuzu.night" } },
+    files: { morning: "music.home.yuzu.morning", golden: "music.home.yuzu.golden", night: "music.home.yuzu.night" },
+    /* A stop can have the tune as it sounds there: the same tune, note for note, with that stop's own things laid
+       over it (the designer, 2026-12-06: "For each location, I want to use the same melody ... add some more elements to the
+       original bgm for each location"). Rain, drips and a soft dark piano under the rainy eaves; a festival drum, a
+       small bell and a plucked zither at the night market (tools/audio/pieces/yuzu_place.py). A stop that is not
+       here plays Home's own. */
+    places: Object.fromEntries(["rainyeaves", "harbourmarket"].map((p) => [p, Object.fromEntries(["morning", "golden", "night"].map((t) => [t, `music.home.yuzu.${p}.${t}`]))])) },
 };
+/* the stops that have music of their own (the Dev panel says so) */
+export const MUSIC_PLACES = Object.keys(TUNES.yuzu.places);
 /* How loud a file tune sits on the music bus. The files are all at one loudness (-18 LUFS); the tunes made in the
    page are far below full scale. Set so the trial loop reads the same on the bus as tune A does at golden hour
    (-33 dB, measured on the bus in a desktop browser on 2026-11-26; not heard): a draft until the designer has listened. */
@@ -486,9 +497,13 @@ const BARS = 16;
 const FADE_OUT = 0.35; // seconds: fast enough that a take can wait for it, slow enough not to be a cut
 let tune = TUNES.yuzu, wanted = false, playing = false, step = 0, nextAt = 0, timer = null, haltTimer = null, armed = false, quietAt = 0, startTimer = null, fadeIn = 1.5;
 let loopSrc = null, loopWait = false; // a file tune's looping source, and whether its file is on the way
+let placeName = null, placeMusic = true; // the stop Home is at, and whether a stop's own music is played there
 
-/* the sound file a file tune plays now: its one file, or the one for the time of day */
-const fileOf = (t) => t.file || (t.files && (t.files[timeName] || t.files.golden)) || null;
+/* the sound file a file tune plays now: its one file, or the one for the time of day, at this stop if the stop has
+   its own */
+const fileOf = (t) => t.file || (t.files && ((placeMusic && t.places && t.places[placeName] && t.places[placeName][timeName]) || t.files[timeName] || t.files.golden)) || null;
+/* every file of a tune: the times of day, at Home and at each stop */
+const filesOf = (t) => [...Object.values(t.files || {}), ...Object.values(t.places || {}).flatMap((x) => Object.values(x))];
 /* Start a file tune's loop at `at`, or as soon as its sound is here. the designer, 2026-11-28: "the bgm came in pretty
    delayed whenever the main page is loaded in". A long tune's whole file is megabytes, and a phone takes seconds
    to decode it, so it begins on its head (its first half-minute, a file of its own, decoded in a moment) and goes
@@ -520,8 +535,8 @@ function startLoop(at) {
     quietAt = 0;
   };
   const whole = (e) => {
-    /* the other times of day are let go: decoded, each is some sixty megabytes */
-    for (const other of Object.values(want.files || {})) if (other !== id) dropFile(other);
+    /* the other times of day and the other stops are let go: decoded, each is some sixty megabytes */
+    for (const other of filesOf(want)) if (other !== id) dropFile(other);
     return e;
   };
   const fail = () => { loopWait = false; };
@@ -621,17 +636,19 @@ function begin() {
   timer = setInterval(schedule, 120);
 }
 /* Start the music (or keep it going) in the colour of the time of day. `delay`: seconds of silence first, so the
-   page it starts on can settle; `fade`: how long it takes to come up. Coming home from a take both are longer. */
-export function startMusic(time = "golden", { delay = 0, fade = 1.5 } = {}) {
+   page it starts on can settle; `fade`: how long it takes to come up. Coming home from a take both are longer.
+   `place`: the stop Home is at; a stop with music of its own plays that (the same tune, with the stop's things). */
+export function startMusic(time = "golden", { delay = 0, fade = 1.5, place = null } = {}) {
   const was = fileOf(tune);
   mood = MOOD[time] || MOOD.golden;
   timeName = MOOD[time] ? time : "golden";
+  placeName = place;
   wanted = true;
   fadeIn = fade;
   clearTimeout(haltTimer); haltTimer = null;
   clearTimeout(startTimer); startTimer = null;
-  /* a tune with a file for each time of day changes file when the time does (Home shown at another time): the
-     bus closes over the old one and opens on the new, as when the Dev panel changes the tune */
+  /* a tune with a file for each time of day changes file when the time does (Home shown at another time), or the
+     stop: the bus closes over the old one and opens on the new, as when the Dev panel changes the tune */
   if (playing && ac && was && fileOf(tune) !== was) return restart();
   if (playing && ac) return openMusic(Math.min(fade, 0.8)); // it was only fading out: bring it back
   prefetch(); // its sound is fetched and decoded while the page settles and the phone waits for a touch
@@ -681,8 +698,15 @@ function restart() {
   g.linearRampToValueAtTime(0, t + 0.25);
   setTimeout(() => { if (ac === c && playing && wanted) openMusic(0.6); }, 620);
 }
+/* A stop's own music on or off (the Dev panel, to hear Home's tune and the stop's side by side at one stop). Off,
+   every stop plays Home's own. */
+export function setPlaceMusic(on) {
+  const was = fileOf(tune);
+  placeMusic = on !== false;
+  if (playing && ac && was && fileOf(tune) !== was) restart();
+}
 export const tuneId = () => Object.keys(TUNES).find((k) => TUNES[k] === tune);
-export const musicState = () => ({ wanted, playing, step, tune: tuneId(), time: timeName, file: fileOf(tune), looping: !!loopSrc, bpm: fileOf(tune) ? fileInfo(fileOf(tune)).bpm : Math.round(tune.bpm * mood.speed) });
+export const musicState = () => ({ wanted, playing, step, tune: tuneId(), time: timeName, place: placeName, file: fileOf(tune), looping: !!loopSrc, bpm: fileOf(tune) ? fileInfo(fileOf(tune)).bpm : Math.round(tune.bpm * mood.speed) });
 /* the two buses, for measuring levels in the dev tools */
 export const ambientNodes = () => (ctx() ? { bus, musicBus } : null);
 /* the game made a fresh sound context: if the music is wanted, it begins again on the new one */

@@ -194,6 +194,11 @@ export function fallingLeaves({ strips, from, to, greens, every = [2.6, 4.6], sc
       best.tapped = true; best.vy *= 3.5; best.wob *= .5; best.flipW *= 1.8;
       return true;
     },
+    /* the tree shaken (a press on it, the designer, 2026-12-06): `n` leaves come loose at once, from a little way down its
+       strips, each starting at its own height so they do not fall as a row */
+    shake(n = 7, depth = 46 * scale) {
+      for (let i = 0; i < n; i++) { spawn(); const p = P.list[P.list.length - 1]; p.y = from + rnd(-4, depth); p.vy *= rnd(1.15, 1.6); }
+    },
     /* where the leaves are now (for the tests) */
     get positions() { return P.list.map(p => ({ x: p.x, y: p.y, vy: p.vy, tapped: !!p.tapped })); },
     draw(ctx) {
