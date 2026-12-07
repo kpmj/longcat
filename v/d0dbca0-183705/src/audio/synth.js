@@ -528,14 +528,24 @@ const SFX = {
   museum: { hit: () => { noise(0.04, 0.12, "highpass", 3000); noise(0.04, 0.1, "highpass", 3000, 1, now() + 0.07); }, miss: () => noise(0.18, 0.08, "bandpass", 400, 1.5) },
   rooftop: { hit: () => tone("sine", 900, 1800, 0.09, 0.12), miss: () => { tone("sine", 330, 300, 0.25, 0.08); tone("sine", 300, 280, 0.25, 0.06, now() + 0.28); } },
   skilift: { hit: () => tone("sine", 2093, 2093, 0.4, 0.08), miss: () => noise(0.35, 0.08, "lowpass", 700, 0.7, null, 200) },
-  /* 7 handcrafted new stops (2026-12-06) */
-  teaterrace: { hit: () => tone("triangle", 1180, 1020, 0.14, 0.1), miss: () => noise(0.28, 0.06, "bandpass", 1400, 1.8) },
-  shrine: { hit: () => { tone("sine", 2349, 2349, 0.32, 0.07); tone("sine", 3520, 3520, 0.22, 0.04, now() + 0.04); }, miss: () => noise(0.25, 0.05, "bandpass", 1800, 2.2) },
-  bookterrace: { hit: () => noise(0.12, 0.08, "highpass", 2500, 0.8), miss: () => { tone("sine", 420, 380, 0.22, 0.07); tone("sine", 360, 330, 0.24, 0.05, now() + 0.22); } },
-  sunflower: { hit: () => { tone("triangle", 1320, 1480, 0.14, 0.07); tone("sine", 1975, 1975, 0.18, 0.04, now() + 0.05); }, miss: () => tone("sawtooth", 540, 580, 0.35, 0.015, null, { type: "bandpass", f: 600, q: 6 }) },
-  rainyeaves: { hit: () => tone("sine", 900, 1800, 0.09, 0.12), miss: () => { tone("sine", 320, 420, 0.18, 0.08); tone("sine", 300, 380, 0.18, 0.06, now() + 0.2); } },
-  harbourmarket: { hit: () => { noise(0.08, 0.12, "bandpass", 3200, 4); tone("square", 900, 880, 0.05, 0.03); }, miss: () => noise(0.45, 0.06, "bandpass", 1800, 6, null, 500) },
-  kitevalley: { hit: () => tone("sine", 2093, 2093, 0.38, 0.08), miss: () => noise(0.35, 0.08, "lowpass", 700, 0.7, null, 200) },
+  /* the seven stops of 2026-12-06: each its own landed and missed sound, files from sampled instruments
+     (tools/audio/pieces/seven_more.py; the designer that day: "all unique sound effects ... make sure it happens everywhere").
+     What the page makes inside each `if` is only for a file that is not here yet; four of those were copies of an older
+     place's. Levels: a DRAFT, as the station's (0.25); the ones set by their peak a little under */
+  teaterrace: { hit: () => { if (!fxFile("fx.place.teaterrace.hit", 0.2)) { tone("triangle", 1180, 1020, 0.14, 0.1); } },
+    miss: () => { if (!fxFile("fx.place.teaterrace.miss", 0.2)) { noise(0.28, 0.06, "bandpass", 1400, 1.8); } } },
+  shrine: { hit: () => { if (!fxFile("fx.place.shrine.hit", 0.25)) { tone("sine", 2349, 2349, 0.32, 0.07); tone("sine", 3520, 3520, 0.22, 0.04, now() + 0.04); } },
+    miss: () => { if (!fxFile("fx.place.shrine.miss", 0.2)) { noise(0.25, 0.05, "bandpass", 1800, 2.2); } } },
+  bookterrace: { hit: () => { if (!fxFile("fx.place.bookterrace.hit", 0.2)) { noise(0.12, 0.08, "highpass", 2500, 0.8); } },
+    miss: () => { if (!fxFile("fx.place.bookterrace.miss", 0.25)) { tone("sine", 420, 380, 0.22, 0.07); tone("sine", 360, 330, 0.24, 0.05, now() + 0.22); } } },
+  sunflower: { hit: () => { if (!fxFile("fx.place.sunflower.hit", 0.2)) { tone("triangle", 1320, 1480, 0.14, 0.07); tone("sine", 1975, 1975, 0.18, 0.04, now() + 0.05); } },
+    miss: () => { if (!fxFile("fx.place.sunflower.miss", 0.25)) { tone("sawtooth", 540, 580, 0.35, 0.015, null, { type: "bandpass", f: 600, q: 6 }); } } },
+  rainyeaves: { hit: () => { if (!fxFile("fx.place.rainyeaves.hit", 0.25)) { tone("sine", 900, 1800, 0.09, 0.12); } },
+    miss: () => { if (!fxFile("fx.place.rainyeaves.miss", 0.25)) { tone("sine", 320, 420, 0.18, 0.08); tone("sine", 300, 380, 0.18, 0.06, now() + 0.2); } } },
+  harbourmarket: { hit: () => { if (!fxFile("fx.place.harbourmarket.hit", 0.2)) { noise(0.08, 0.12, "bandpass", 3200, 4); tone("square", 900, 880, 0.05, 0.03); } },
+    miss: () => { if (!fxFile("fx.place.harbourmarket.miss", 0.25)) { noise(0.45, 0.06, "bandpass", 1800, 6, null, 500); } } },
+  kitevalley: { hit: () => { if (!fxFile("fx.place.kitevalley.hit", 0.25)) { tone("sine", 2093, 2093, 0.38, 0.08); } },
+    miss: () => { if (!fxFile("fx.place.kitevalley.miss", 0.25)) { noise(0.35, 0.08, "lowpass", 700, 0.7, null, 200); } } },
 };
 /* scale < 1 while the player is singing, so the effect doesn't drown the voice the microphone is listening to */
 const TIME_COLOUR = { morning: { f: 2600, gain: 5 }, golden: { f: 1200, gain: 0 }, night: { f: 900, gain: -7 } };

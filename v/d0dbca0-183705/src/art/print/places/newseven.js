@@ -119,7 +119,8 @@ function lampOf(l, time, on) {
   if (!live(on)) return "";
   const lit = l.always || time !== "morning", [x, y] = l.at, o = time === "night" ? .3 : .2;
   const glow = lit ? `<g class="lc-flicker"><circle cx="${x}" cy="${y}" r="${l.r}" fill="#f4d566" opacity="${o}"/></g>` : `<g class="lc-lampflash" opacity="0"><circle cx="${x}" cy="${y}" r="${l.r}" fill="#f4d566" opacity=".3"/></g>`;
-  return `<g data-tap="lamp"><circle cx="${x}" cy="${y}" r="${l.r + 3}" fill="${INK}" fill-opacity="0"/>${glow}</g>`;
+  /* its own kind, so its own sound (audio: fx.tap.lamp-book, fx.tap.lamp-market); CSS knows every lamp by `lamp` or `lamp-…` */
+  return `<g data-tap="${l.tap}"><circle cx="${x}" cy="${y}" r="${l.r + 3}" fill="${INK}" fill-opacity="0"/>${glow}</g>`;
 }
 
 /* The seagull over the sea, seen through the bookshop's arch (the designer, 2026-12-06: "For the sea bookshop can you render
@@ -223,7 +224,7 @@ const SPECS = [
        brass lamp over the shelves is a thing to press */
     animal: { on: "print", at: [351, 456], w: 58, stand: { kind: "books", w: 52, n: 2, first: 1 } },
     prop: { on: "print", at: [49, 446], w: 56, stand: { kind: "books", w: 50, n: 3 } },
-    lamp: { at: [370, 300], r: 25 },
+    lamp: { tap: "lamp-book", at: [370, 300], r: 25 },
     /* a seagull over the sea, in the arch's sky above the judge's head */
     gull: { at: [214, 176], span: 30, size: 1.4 },
   },
@@ -261,7 +262,7 @@ const SPECS = [
        is a thing to press */
     animal: { on: "print", at: [49, 476], w: 58 },
     prop: { on: "print", at: [351, 452], w: 54, stand: { kind: "crate", w: 46, h: 24 } },
-    lamp: { at: [22, 232], r: 30, always: true },
+    lamp: { tap: "lamp-market", at: [22, 232], r: 30, always: true },
     /* steam off the stall's bamboo steamers (the tall picture's units) and off the takoyaki (the print's) */
     motion: time => ({
       steam: { sources: [[351, 430]], tallSources: [[36, 450]], pale: steamOf(time), rate: .9, size: .6 },

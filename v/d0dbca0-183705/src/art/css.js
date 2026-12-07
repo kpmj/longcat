@@ -136,7 +136,7 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
   [data-tap="shishi"].lc-tapped .lc-shishi-water { animation: lc-shishi-pour 1.1s linear 0s 1 !important; }
   [data-tap="onsen-monkey"].lc-tapped .lc-duck { animation: lc-duck .9s ease-in-out 1; }
   [data-tap="onsen-monkey"].lc-tapped .lc-bubbles { animation: lc-bubbles 1.2s ease-out .2s 1 both; }
-  [data-tap="lamp"].lc-tapped .lc-lampflash { animation: lc-lampflash 1.2s ease-out 0s 1 both; }
+  [data-tap|="lamp"].lc-tapped .lc-lampflash { animation: lc-lampflash 1.2s ease-out 0s 1 both; }
   /* year-two places: the lighthouse lamp sweeps (its origin is set inline, at the lamp), a firework opens and fades,
      a shooting star crosses, the washing turns */
   .lc-sweep { animation: lc-sweep 9s ease-in-out infinite; }

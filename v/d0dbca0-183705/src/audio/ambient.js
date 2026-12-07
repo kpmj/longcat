@@ -194,6 +194,16 @@ const SEVEN_FILES = {
   "animal-harbourmarket": "fx.tap.shiba", "prop-harbourmarket": "fx.tap.takoyaki",
   "animal-kitevalley": "fx.tap.momonga", "prop-kitevalley": "fx.tap.pinwheel",
 };
+/* and so that nothing shares a sound (the designer, the same day: "I noticed some of the sound is being reused. Please make
+   sure it happens everywhere"; tools/audio/pieces/seven_more.py): the charm on the judge's head at each of the seven,
+   and their two lamps, which rang the hot spring's lantern */
+Object.assign(SEVEN_FILES, {
+  dango: "fx.tap.dango", foxmask: "fx.tap.foxmask", minibook: "fx.tap.minibook", minisunflower: "fx.tap.minisunflower",
+  lotusumbrella: "fx.tap.lotusumbrella", minilantern: "fx.tap.minilantern", crane: "fx.tap.crane",
+  "lamp-book": "fx.tap.lamp-book", "lamp-market": "fx.tap.lamp-market",
+  /* (and the hot spring's onsen egg, which played the yuzu it took the place of) */
+  egg: "fx.tap.egg",
+});
 Object.assign(TAP_FILES, SEVEN_FILES);
 const STATION = new Set(Object.values(STATION_FILES));
 /* a sound nobody pressed for has no page sound to fall back on: until its file is here it is silent */
@@ -203,7 +213,9 @@ export function prepareStation() {
   if (tapSource === "files" && ctx()) loadFiles(ac, [...STATION]).catch(() => {});
 }
 /* fetched with them: the result sounds that are files, which synth.js plays (placeSfx) */
-const ALSO = ["fx.place.jungle.miss", "fx.place.jungle.hit", "fx.place.onsen.hit", "fx.place.onsen.miss", "fx.place.camping.hit", "fx.place.station.hit", "fx.place.station.miss"];
+const ALSO = ["fx.place.jungle.miss", "fx.place.jungle.hit", "fx.place.onsen.hit", "fx.place.onsen.miss", "fx.place.camping.hit", "fx.place.station.hit", "fx.place.station.miss",
+  /* the seven stops' landed and missed takes (tools/audio/pieces/seven_more.py) */
+  ...["teaterrace", "shrine", "bookterrace", "sunflower", "rainyeaves", "harbourmarket", "kitevalley"].flatMap(p => [`fx.place.${p}.hit`, `fx.place.${p}.miss`])];
 /* How loud a tap's file sits on the bus, so that it is about as loud as the sound it replaces (the files are at
    one loudness, the page's sounds each at their own). Measured on the bus in a desktop browser; a DRAFT. */
 const TAP_LEVEL = { "bird-1": 0.2, "bird-2": 0.2, "bird-3": 0.2, acorn: 0.4, heart: 0.21, // peaks on the bus within 1 dB of the page's (-25, -22.5, -24 dB)
@@ -216,7 +228,8 @@ const TAP_LEVEL = { "bird-1": 0.2, "bird-2": 0.2, "bird-3": 0.2, acorn: 0.4, hea
   train: 0.3, signal: 0.3, clock: 0.28, postbox: 0.3, chime: 0.25, carriage: 0.28, ticket: 0.28, ekiben: 0.28, toyloco: 0.28, "train-out": 0.3, "train-in": 0.3 }; // the station's: a DRAFT, the taps' own level, not measured on the bus
 /* the seven stops': a DRAFT, the taps' own level, not measured on the bus; the drums and knocks (set by their peak)
    a little under the rest, the owl and the snail a little over (their peaks are low) */
-Object.assign(TAP_LEVEL, Object.fromEntries(Object.keys(SEVEN_FILES).map(k => [k, 0.28])), { "animal-teaterrace": 0.24, "animal-sunflower": 0.24, "prop-sunflower": 0.24, "animal-bookterrace": 0.32, "prop-rainyeaves": 0.32 });
+Object.assign(TAP_LEVEL, Object.fromEntries(Object.keys(SEVEN_FILES).map(k => [k, 0.28])), { "animal-teaterrace": 0.24, "animal-sunflower": 0.24, "prop-sunflower": 0.24, "animal-bookterrace": 0.32, "prop-rainyeaves": 0.32,
+  foxmask: 0.24, minibook: 0.24, lotusumbrella: 0.24 });
 /* The jungle's cat never meowed twice alike: the page's sound was moved up or down by as much as two semitones
    at each press. The recording is played a little faster or slower for the same reason. */
 const TAP_WANDER = { "cat@jungle": 2, cat: 2 };
@@ -244,7 +257,7 @@ Object.assign(TAP_AS, {
   "animal-harbourmarket": "monkey", "prop-harbourmarket": "fire", minilantern: "lamp",
   "animal-rainyeaves": "onsen-monkey", "prop-rainyeaves": "dunk", lotusumbrella: "yuzu",
   "animal-bookterrace": "bird-3", "prop-bookterrace": "clock", minibook: "ticket",
-  seagull: "bird-2",
+  seagull: "bird-2", "lamp-book": "lamp", "lamp-market": "lamp",
 });
 export function tapSound(kind, place = null) {
   if (BY_ITSELF.has(kind)) {
