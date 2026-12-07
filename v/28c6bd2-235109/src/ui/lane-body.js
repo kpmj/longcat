@@ -191,13 +191,15 @@ function eased(frames, half = 1) {
             the wobble, only whether you are on the note.
      trace  fat on the notes following the real voice, a thread between
      slim   no fat body at all: the whole line is one slim, smoothed ribbon
-     stub   only a short piece of body behind the head; what was sung before is told by the blocks alone
+     stub   no body and no tail: the head and its own short trail (take-screen.js) alone; what was sung before
+            is told by the blocks. Until 2026-12-06 it drew a third of a second of body behind the head, joined
+            to it; beside the head's trail that made two lines whenever the head moved (the designer, a screenshot of the
+            hat: "there are two trails, please remove the thicker line").
    The other three stay behind the Dev panel for comparing. */
 export const BODY_MODES = ["snap", "trace", "slim", "stub"];
 export const SHORT_BODY = "snap";
 export const SHORT_NOTE = 1.4;
 export const HOLD_EASE = 6; // frames either side that a long hold's line is averaged over (about 0.2 s in all)
-export const STUB_SECONDS = 0.32;
 export const SNAP_TO_LINE = 0.5; // semitones: a level this close to the note is drawn on the note's own line
 export const isShort = (notes) => notes.length > 1 && notes[0].e - notes[0].s < SHORT_NOTE;
 
@@ -209,23 +211,21 @@ export const isShort = (notes) => notes.length > 1 && notes[0].e - notes[0].s < 
    heard), which is what the game uses now. */
 export function laneShape({ frames, notes, lat = 0, now, mode = SHORT_BODY, holds = "trace", xOf, yOf, cull = -30 }) {
   const hold = !isShort(notes), m = hold ? (holds === "snap" ? "snap" : "trace") : BODY_MODES.includes(mode) ? mode : SHORT_BODY;
-  const clean = despike(dropFarBlips(frames, notes, lat)), line = m === "slim" ? eased(clean) : m === "stub" ? eased(clean, 6) : hold ? eased(clean, HOLD_EASE) : clean;
+  if (m === "stub") return { subs: [], threads: [], tail: null, slim: false, headJoins: false };
+  const clean = despike(dropFarBlips(frames, notes, lat)), line = m === "slim" ? eased(clean) : hold ? eased(clean, HOLD_EASE) : clean;
   const threads = [[]], subs = [[]];
   const cut = (list) => { if (list[list.length - 1].length) list.push([]); };
   let tail = null, headJoins = false;
-  if (m === "slim" || m === "stub") {
+  if (m === "slim") {
     const first = line.find((f) => f.midi != null);
     for (const f of line) {
-      const x = xOf(f.t), keep = f.midi != null && x >= cull && (m === "slim" || f.t >= now - STUB_SECONDS);
-      const list = m === "slim" ? threads : subs;
-      if (!keep) { if (f.midi == null) cut(list); continue; }
+      const x = xOf(f.t), keep = f.midi != null && x >= cull;
+      if (!keep) { if (f.midi == null) cut(threads); continue; }
       const p = { x, y: yOf(f.midi) };
-      if (!list[list.length - 1].length && (m === "stub" || f === first)) tail = p;
-      list[list.length - 1].push(p);
+      if (!threads[threads.length - 1].length && f === first) tail = p;
+      threads[threads.length - 1].push(p);
     }
-    if (m === "stub") { const last = subs[subs.length - 1]; tail = last.length > 1 ? last[0] : null; }
-    headJoins = m === "stub";
-    return { subs: clip(subs), threads: clip(threads), tail, slim: m === "slim", headJoins };
+    return { subs: clip(subs), threads: clip(threads), tail, slim: true, headJoins };
   }
   const c = classify(line, notes, lat, { middle: m !== "snap" });
   let firstOn = true, prev = null, prevRef = -1;

@@ -267,7 +267,7 @@ export const LANE_MODES = [
   { id: "snap", name: "The game’s: a thin line inside the notes, following the voice" },
   { id: "trace", name: "Before: fat following the voice, thread between" },
   { id: "slim", name: "B · One slim body, no fat pieces" },
-  { id: "stub", name: "C · Short cat: head and a little body" },
+  { id: "stub", name: "C · The head and its short trail, no body" },
 ];
 export const VOICE_MODES = [
   { id: "mic", name: "Microphone" },
