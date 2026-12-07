@@ -76,10 +76,6 @@ const SEATS = {
   /* the tea terraces: a red felt cloth spread on the grass, as at an open-air tea */
   felt: (id, c, q, time) => q.p("M86 451H314L328 485H72Z", tint("#b8402c", time), 1.6) + q.l("M77 479H323", 1, .35)
     + thingLight(id, time, [{ poly: [[86, 451], [314, 451], [328, 485], [72, 485]] }], .5),
-  /* the bookshop: a big floor cushion */
-  cushion: (id, c, q, time) => q.r(80, 454, 240, 30, tint("#5f8f8c", time), 1.6, 14)
-    + q.l("M96 468Q200 475 304 468", 1, .4) + [124, 200, 276].map(x => q.c(x, 470, 2.2, tint("#3f6663", time), 1)).join("")
-    + thingLight(id, time, [{ poly: rectPoly(80, 454, 240, 30, 14) }], .5),
 };
 
 /* ---------- one thing in its moving and pressable groups ---------- */
@@ -298,7 +294,8 @@ const SPECS = [
     }),
   },
   {
-    id: "bookterrace", kanji: "海書店", item: "minibook", pin: [560, 440], seat: "cushion",
+    /* no cushion under the judge's feet (the designer, 2026-12-06, circling it: 「可以把腳下面那個拿掉」): it stands on the floor */
+    id: "bookterrace", kanji: "海書店", item: "minibook", pin: [560, 440],
     grounds: { morning: "#8c613e", golden: "#8e5534", night: "#332620" },
     tones: { a: "#8c5c3a", b: "#5d3b24", l: "#b88258" }, floor: ["#cfa068", "#a87b48"],
     up: { morning: "#955e41", golden: "#954d2d", night: "#72402c" }, down: { morning: "#d18a57", golden: "#c97036", night: "#b56c3b" },
