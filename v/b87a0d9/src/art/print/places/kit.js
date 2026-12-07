@@ -120,10 +120,12 @@ export function makePlace(spec) {
     const c = { a: own ? tint(spec.tones.a, time) : V.d[3], b: own ? tint(spec.tones.b, time) : V.d[2], l: own ? tint(spec.tones.l, time) : V.d[4], k: V.line, warm: V.warm, glow: V.glow, lit: V.lit, paper: V.paper };
     const fx = animate && spec.fx && spec.fxOnView ? spec.fx(c, q, time, on) : {};
     const view = full(time, animate, true) + (fx.back ? inset(0, 0, 400, 500, "0 0 400 500", fx.back) : "");
+    /* spec.bandOnView false: no floor band over the picture (the seven stops of 2026-12-06, whose judge sits on the
+       picture's own ground); the portrait print keeps its band */
     /* spec.frontThings: things that stand in front of the seat and the judge's feet (the hot spring's bucket on the
        rim and its monkey in the water, 2026-11-28), drawn with the band */
       const topSky = (spec.up && spec.up[time]) || V.sky[0];
-      return { back: view, seat: spec.seat(c, q, time, false), front: spec.band({ fill: floor, mark: own ? tint(spec.floor[1], time) : V.d[1], k: V.line, paper: V.paper }, bandY, q, time, on) + (fx.front ? `<g data-tap="fire">${fx.front}</g>` : "") + (spec.frontThings ? spec.frontThings(V, q, time, on) : ""),
+      return { back: view, seat: spec.seat(c, q, time, false), front: (spec.bandOnView === false ? "" : spec.band({ fill: floor, mark: own ? tint(spec.floor[1], time) : V.d[1], k: V.line, paper: V.paper }, bandY, q, time, on)) + (fx.front ? `<g data-tap="fire">${fx.front}</g>` : "") + (spec.frontThings ? spec.frontThings(V, q, time, on) : ""),
         things: thingsOf(time, animate),
         /* spec.tall: a place whose scenery is one tall picture gives it whole for Home ({ box, inner }), which then
            fills the phone with it and lays the things, the seat and the judge over it (ui/home-art.js) */

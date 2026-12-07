@@ -15,36 +15,14 @@ export const FRAME_PLAYS = {
     idle: [[1, 1.8], [2, .12], [1, 1], [3, .7], [1, .35], [4, .28], [1, .14], [4, .28], [1, 1.4], [2, .12], [1, .5], [2, .12], [1, 1.2]],
     tap: [[5, .1], [6, .09], [7, .09], [6, .09], [7, .09], [6, .08], [7, .08], [8, .1], [1, .08]],
   },
-  /* 7 handcrafted new stops (2026-12-06 V2 smooth timings): brisk natural blinks & crisp animated beats
-     layered with continuous 60fps CSS breathing/sway physics so nothing ever feels frozen or choppy */
-  "teaterrace-animal": {
-    idle: [[1, 1.35], [2, .22], [3, .55], [4, .65], [3, .22], [2, .18], [1, 1.4], [2, .14], [1, .9]],
-    tap: [[5, .11], [6, .13], [7, .16], [6, .12], [7, .15], [4, .16], [8, .12], [1, .08]],
-  },
-  "shrine-animal": {
-    idle: [[1, 1.45], [2, .12], [1, .85], [3, .28], [1, .55], [4, .58], [3, .2], [2, .12], [1, 1.1]],
-    tap: [[5, .1], [6, .22], [7, .2], [6, .16], [4, .16], [8, .12], [1, .08]],
-  },
-  "kitevalley-animal": {
-    idle: [[1, 1.1], [2, .12], [1, .55], [3, .45], [4, .32], [3, .35], [4, .28], [2, .12], [1, .95]],
-    tap: [[5, .1], [6, .16], [7, .15], [6, .15], [7, .14], [3, .14], [8, .11], [1, .08]],
-  },
-  "sunflower-animal": {
-    idle: [[1, 1.25], [2, .14], [3, .22], [2, .12], [3, .24], [4, .55], [3, .2], [1, 1.15]],
-    tap: [[5, .11], [6, .14], [7, .16], [6, .14], [4, .16], [8, .12], [1, .08]],
-  },
-  "harbourmarket-animal": {
-    idle: [[1, 1.1], [2, .12], [3, .24], [1, .16], [3, .22], [4, .5], [2, .12], [1, .95]],
-    tap: [[5, .1], [6, .16], [7, .15], [6, .15], [3, .14], [4, .15], [8, .11], [1, .08]],
-  },
-  "rainyeaves-animal": {
-    idle: [[1, 1.5], [2, .14], [1, .75], [3, .45], [4, .58], [3, .25], [2, .14], [1, 1.1]],
-    tap: [[5, .11], [6, .16], [7, .14], [6, .14], [7, .14], [4, .15], [8, .12], [1, .08]],
-  },
-  "bookterrace-animal": {
-    idle: [[1, 1.3], [2, .65], [3, .42], [1, .28], [4, .58], [2, .55], [1, 1.1]],
-    tap: [[5, .11], [6, .17], [7, .17], [6, .14], [3, .16], [8, .12], [1, .08]],
-  },
+  /* the animals of the seven stops of 2026-12-06 (art/print/places/newseven.js), all in the red bird's way (the designer,
+     that day: 「小動物和物件的animation有點太複雜」, with the jungle, the hot spring and the station to go by): at rest
+     most of the time, a blink, and now and then its one small thing (frames 3 and 4: the tanuki sips, the hedgehog
+     nibbles, the owl looks up); pressed, its happy frames once over the hop */
+  ...Object.fromEntries(["teaterrace", "shrine", "kitevalley", "sunflower", "harbourmarket", "rainyeaves", "bookterrace"].map((id, i) => [`${id}-animal`, {
+    idle: [[1, 2.6 + i * .2], [2, .14], [1, 2], [3, .7], [4, .9], [3, .25], [1, 2.4], [2, .14], [1, 1.2]],
+    tap: [[5, .1], [6, .16], [7, .16], [6, .14], [7, .14], [8, .12], [1, .08]],
+  }])),
 };
 const total = seq => seq.reduce((s, [, t]) => s + t, 0);
 function keyframes(name, seq, cw) {
