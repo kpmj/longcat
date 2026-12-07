@@ -184,12 +184,13 @@ const STATION_FILES = { train: "fx.tap.train", signal: "fx.tap.signal", clock: "
 Object.assign(TAP_FILES, STATION_FILES);
 /* the seven stops of 2026-12-06 (tools/audio/pieces/seven_taps.py; the designer: "please create sound effect for all animals
    and objects"): each animal and each thing its own sound, by what the picture calls it when pressed
-   (art/print/places/newseven.js), and the seagull over the sea bookshop. Fetched with the other taps */
+   (art/print/places/newseven.js), the seagull over the sea bookshop and the windmill of the sunflower hill. Fetched
+   with the other taps */
 const SEVEN_FILES = {
   "animal-teaterrace": "fx.tap.tanuki", "prop-teaterrace": "fx.tap.kettle",
   "animal-shrine": "fx.tap.fox", "prop-shrine": "fx.tap.ema",
   "animal-bookterrace": "fx.tap.owl", "prop-bookterrace": "fx.tap.bottle", seagull: "fx.tap.seagull",
-  "animal-sunflower": "fx.tap.hedgehog", "prop-sunflower": "fx.tap.can",
+  "animal-sunflower": "fx.tap.hedgehog", "prop-sunflower": "fx.tap.can", windmill: "fx.tap.windmill",
   "animal-rainyeaves": "fx.tap.frog", "prop-rainyeaves": "fx.tap.snail",
   "animal-harbourmarket": "fx.tap.shiba", "prop-harbourmarket": "fx.tap.takoyaki",
   "animal-kitevalley": "fx.tap.momonga", "prop-kitevalley": "fx.tap.pinwheel",
@@ -257,7 +258,7 @@ Object.assign(TAP_AS, {
   "animal-harbourmarket": "monkey", "prop-harbourmarket": "fire", minilantern: "lamp",
   "animal-rainyeaves": "onsen-monkey", "prop-rainyeaves": "dunk", lotusumbrella: "yuzu",
   "animal-bookterrace": "bird-3", "prop-bookterrace": "clock", minibook: "ticket",
-  seagull: "bird-2", "lamp-book": "lamp", "lamp-market": "lamp",
+  seagull: "bird-2", "lamp-book": "lamp", "lamp-market": "lamp", windmill: "swing",
 });
 export function tapSound(kind, place = null) {
   if (BY_ITSELF.has(kind)) {

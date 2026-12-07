@@ -143,11 +143,34 @@ function gullOf(g, time, on) {
   return `<g transform="translate(${g.at[0]} ${g.at[1]}) scale(${g.size})"><g${cls("lc-gull-fly")} style="--lc-x:${f1(g.span / g.size)}px"><g${cls("lc-gull-bob")}>${m}</g></g></g>`;
 }
 
+/* The windmill of the sunflower hill (the designer, 2026-12-06: "For sunflower hill, please make the windmill move and
+   clickable"). Its four sails were painted into the three backgrounds, standing still; they were taken off the
+   pictures (tools/art/sunflower_unsail.py) and are drawn here instead, in the tall picture's units, turning round
+   the hub: slowly all the time (lc-mill), and half a turn more in a gust when the mill is pressed (lc-mill-go;
+   audio: fx.tap.windmill). The mill's cap and tower in the picture are part of what is pressed. A still shows the
+   sails where the picture had them. `at`: the hub; `r`: a sail's length; `turn`: where the sails stand in a still */
+const MILL = { wood: "#b5713a", dark: "#7c4c28", spar: "#c88d52", hub: "#bd7436", cloth: "#fff6e4" };
+function millOf(m, time, on) {
+  const anim = live(on), cls = name => (anim ? ` class="${name}"` : ""), c = Object.fromEntries(Object.entries(MILL).map(([k, v]) => [k, tint(v, time)]));
+  const R = m.r, near = R * .24, w0 = R * .15, w1 = R * .19, half = y => w0 + (w1 - w0) * (-near - y) / (R - near);
+  /* one sail, pointing up from the hub at 0 0: a lattice of two by four, wider at its far end, on a spar */
+  const frame = `M${f1(-w0)} ${f1(-near)}L${f1(-w1)} ${f1(-R)}H${f1(w1)}L${f1(w0)} ${f1(-near)}Z`;
+  const bars = [1, 2, 3].map(i => { const y = -near - (R - near) * i / 4; return `M${f1(-half(y))} ${f1(y)}H${f1(half(y))}`; }).join("");
+  const two = (d, wide, fill) => `<path d="${d}" fill="none" stroke="${c.dark}" stroke-width="${f1(wide + 1.5)}" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${f1(wide)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const sail = `<path d="${frame}" fill="${c.cloth}" fill-opacity="${time === "night" ? .12 : .2}"/>` + two(frame, 3.3, c.wood) + two(bars, 2.6, c.wood) + two(`M0 0V${f1(-R)}`, 3.6, c.spar);
+  const sails = `<g transform="rotate(${m.turn})">${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})">${sail}</g>`).join("")}</g>`;
+  const hub = `<circle r="${f1(R * .095)}" fill="${c.hub}" stroke="${c.dark}" stroke-width="1.4"/><circle r="${f1(R * .03)}" fill="${c.dark}" opacity=".55"/>`;
+  const at = `transform="translate(${m.at[0]} ${m.at[1]})"`;
+  if (!anim) return `<g ${at}>${sails}${hub}</g>`;
+  /* what is pressed: the sails themselves, a round about the hub, and the mill's cap and tower in the picture */
+  return `<g data-tap="windmill"><path d="${m.body}" fill="${INK}" fill-opacity="0"/><g ${at}><circle r="${f1(R * .3)}" fill="${INK}" fill-opacity="0"/><g class="lc-mill-go"><g class="lc-mill">${sails}</g></g>${hub}</g></g>`;
+}
+
 function place(cfg) {
   const pics = PICTURES[cfg.id], [G, P] = cfg.pin;
   const THINGS = [["animal", animalOf], ["prop", propOf]];
   /* what stands on the picture, in its units, and what stands beside the judge, in the print's */
-  const onTall = (time, on) => THINGS.filter(([k]) => cfg[k].on === "tall").map(([, draw]) => draw(cfg, pics, time, on)).join("") + (cfg.lamp ? lampOf(cfg.lamp, time, on) : "") + (cfg.gull ? gullOf(cfg.gull, time, on) : "");
+  const onTall = (time, on) => THINGS.filter(([k]) => cfg[k].on === "tall").map(([, draw]) => draw(cfg, pics, time, on)).join("") + (cfg.lamp ? lampOf(cfg.lamp, time, on) : "") + (cfg.gull ? gullOf(cfg.gull, time, on) : "") + (cfg.mill ? millOf(cfg.mill, time, on) : "");
   const onPrint = (time, on) => THINGS.filter(([k]) => cfg[k].on !== "tall").map(([k, draw]) => {
     const t = cfg[k], s = t.stand;
     return (s ? STANDS[s.kind](cfg.id, time, t.at[0], t.at[1] + standTop(s), s.w, s.kind === "books" ? s.n : s.h, s.first) : "") + draw(cfg, pics, time, on);
@@ -236,6 +259,8 @@ const SPECS = [
     /* the hedgehog with its seed on the path at the foot of the sunflowers; the watering can across the path */
     animal: { on: "print", at: [351, 475], w: 58 },
     prop: { on: "print", at: [50, 476], w: 60 },
+    /* the windmill on the left: its sails turn, and it is a thing to press */
+    mill: { at: [39.6, 237], r: 100, turn: 41, body: "M0 222H7L20 228L60 300V318L54 446H0Z" },
     /* sunflower petals on the wind, now and then; drops off the can's rose when it is pressed */
     motion: time => ({
       leaves: leaves(time, [[10, 96], [304, 390]], 170, 552, ["#b9791c", "#c88a22", "#f2c53d", "#f6d665"], [5, 8.5]),

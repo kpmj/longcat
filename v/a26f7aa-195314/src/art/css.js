@@ -265,6 +265,12 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
   .lc-pin { animation: lc-pin 9s linear infinite; }
   .lc-tapped .lc-pin-go { animation: lc-pin-go 1.6s cubic-bezier(.2, .7, .3, 1) 1; }
 }
+/* the sunflower hill's windmill: its sails turn round the hub, slowly all the time (lc-mill), and half a turn more,
+   as in a gust, when the mill is pressed (lc-mill-go, the group round it; four sails, so it ends as it began) */
+@media (prefers-reduced-motion: no-preference) {
+  .lc-mill { animation: lc-mill 28s linear infinite; }
+  .lc-tapped .lc-mill-go { animation: lc-mill-go 1.35s cubic-bezier(.3, .05, .25, 1) 1; }
+}
 @media (prefers-reduced-motion: no-preference) {
   /* the bookshop's seagull: across the arch and back, turning at each side (lc-gull-fly, --lc-x: how far), rising and
      sinking a little (lc-gull-bob), its two wing drawings shown in turn; pressed, its wings beat fast for a moment
@@ -280,6 +286,8 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
 @keyframes lc-gull-up { 0% { opacity: 0; } 62% { opacity: 1; } }
 @keyframes lc-gull-down { 0% { opacity: 1; } 62% { opacity: 0; } }
 @keyframes lc-pin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes lc-mill { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes lc-mill-go { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
 @keyframes lc-pin-go { from { transform: rotate(0deg); } to { transform: rotate(1080deg); } }`
   /* the effects layer (art/fx.js) on Home: while it runs it draws these itself, so the picture's own are put away:
      the sitting monkey (its tail bends there), the waterfall's drops and spray, the falling leaves */

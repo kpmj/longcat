@@ -5241,6 +5241,29 @@ export const FILES = {
     "attack": 0.0274,
     "clicks": 0
   },
+  "fx.tap.windmill": {
+    "path": "fx/seven/windmill.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@windmill",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 22035,
+    "sha256": "f9f5a4e2da16a16b7fd64880a844d6ba062fcdc292ba2c21c174b9d065274cc3",
+    "seconds": 1.7053,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -4.7,
+    "lead": 0.0003,
+    "below300": 0.149,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.4097,
+    "clicks": 0
+  },
   "fx.tap.window": {
     "path": "fx/onsen/window.m4a",
     "family": "fx",
