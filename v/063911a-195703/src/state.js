@@ -259,7 +259,19 @@ export const currentTime = (S, place) => (monthDone(S, place) ? null : skyOf(S, 
 /* Head item unlocks as soon as all 3 garments of this place are complete! */
 export const itemWon = (S, place) => monthDone(S, place);
 export const itemSeen = (S, place) => !!peek(S, place).item;
-export const wearsItem = (S, place) => itemWon(S, place) && itemSeen(S, place);
+/* A cheat for looking at them (the designer, 2026-12-06: 「請加unlock所有頭上小物的cheat toggle off的話就是看現在每個地點的進度」):
+   while it is on, the judge wears every place's head item, whatever the place's progress. It only changes what is
+   shown: nothing is won or marked as seen by it (itemWon, itemSeen and a postcard's `item` stay the save's own), so
+   switched off, every place shows its own progress again, and an item not yet won still falls in when it is. */
+export const allItems = (S) => !!S.dev?.allItems;
+export function setAllItems(S, on) {
+  S.dev = S.dev || {};
+  S.dev.allItems = !!on;
+  return { on: S.dev.allItems };
+}
+/* what Home shows on the judge's head (the square under the time seal while it is not there) */
+export const itemShown = (S, place) => allItems(S) || itemWon(S, place);
+export const wearsItem = (S, place) => allItems(S) || (itemWon(S, place) && itemSeen(S, place));
 export function seeItem(S, place) { monthOf(S, place).item = true; }
 
 export function activeZone(S, place) {
@@ -626,7 +638,7 @@ export function homeScene(S, place = S.here, real, extra = {}) {
     place, time: cur, face: extra.face || "neutral", garments, baskets: [],
     cushion: null, special: visiting(S), animate: true, seed: takesAt(S, place),
     landscape: true,
-    headItem: itemWon(S, place), prize: !itemWon(S, place),
+    headItem: itemShown(S, place), prize: !itemShown(S, place),
     ...extra,
   };
 }

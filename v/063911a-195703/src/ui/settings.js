@@ -64,6 +64,7 @@ function render(root) {
         <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
         <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all 10 locations, times of day &amp; Little Otter</span></label>
         <label class="toggle"><input type="checkbox" data-a="free-treats" ${S.dev.freeTreats ? "checked" : ""}><span>Unlimited treats (9,999 in Store)</span></label>
+        <label class="toggle"><input type="checkbox" data-a="all-items" ${S.dev.allItems ? "checked" : ""}><span>Wear every stop’s head item (off: each stop’s own progress)</span></label>
         <div class="set"><span><b>Show the tips again</b></span><button class="btn small" data-a="tips">Reset</button></div>
         <div class="set"><span><b>Start over</b><small>Clears progress, postcards and range in this browser</small></span><button class="btn small danger-line" data-a="reset">Clear</button></div>
       </div>
@@ -99,6 +100,12 @@ function render(root) {
     St.setFreeTreats(S, on);
     app.save();
     toast(on ? "🐟 Unlimited treats on (9,999 in Store)." : "Unlimited treats off.");
+  };
+  $("[data-a=all-items]", root).onchange = (e) => {
+    const on = e.target.checked;
+    St.setAllItems(S, on);
+    app.save();
+    toast(on ? "🎀 The judge wears every stop’s head item." : "Head items follow each stop’s progress again.");
   };
   $("[data-a=tips]", root).onclick = () => { resetTips(); toast("The tips will show again."); };
   $("[data-a=dev]", root).onclick = () => openDev();
@@ -223,6 +230,7 @@ export function openDev() {
       <label><input type="checkbox" name="fulljourney" ${S.fullJourney ? "checked" : ""}> Full Journey unlocked (Stops 2–10 + Otter)</label>
       <label><input type="checkbox" name="alllocations" ${S.dev.allLocations ? "checked" : ""}> All 10 locations &amp; times of day unlocked</label>
       <label><input type="checkbox" name="freetreats" ${S.dev.freeTreats ? "checked" : ""}> Unlimited treats (9,999)</label>
+      <label><input type="checkbox" name="allitems" ${S.dev.allItems ? "checked" : ""}> Every stop’s head item worn (off: its own progress)</label>
     </div>
     <h4>Progress (${esc(place)} · ${time ? timeById(time).name : "all nine"}${nt ? ` · ${garmentName(nt.time, nt.zone)}, step ${nt.step}` : ""})</h4>
     <div class="grid2">
@@ -294,6 +302,8 @@ export function openDev() {
   if (al) al.onchange = () => { St.setAllLocations(S, al.checked); app.save(); toast(al.checked ? "All 10 locations & times of day unlocked." : "Normal location & time progression restored."); };
   const ft = el.querySelector("input[name=freetreats]");
   if (ft) ft.onchange = () => { St.setFreeTreats(S, ft.checked); app.save(); toast(ft.checked ? "Unlimited treats on." : "Unlimited treats off."); };
+  const ai = el.querySelector("input[name=allitems]");
+  if (ai) ai.onchange = () => { St.setAllItems(S, ai.checked); app.save(); toast(ai.checked ? "Every stop’s head item worn." : "Head items follow each stop’s progress again."); };
   $$("input[name=view]", el).forEach((i) => (i.onchange = () => { S.dev.view = i.value; app.save(); toast(i.value === "scroll" ? "Note area: scroll" : "Note area: sweep"); }));
   $$("input[name=headdelay]", el).forEach((i) => (i.onchange = () => { S.dev.headDelay = i.value === "" ? null : Number(i.value); app.save(); toast(`Head delay: ${i.value === "" ? HEAD_DELAY : i.value} s`); }));
   $$("input[name=between]", el).forEach((i) => (i.onchange = () => { S.dev.between = i.value; app.save(); toast(`Between rounds: ${BETWEEN.find((v) => v.id === i.value).name}`); }));

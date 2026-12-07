@@ -71,4 +71,5 @@ window.LC = {
   resetPlace: (place = app.S.here) => { const ok = St.devResetPlace(app.S, place); if (ok) { app.save(); show("home"); } return ok; },
   unlockAll: (on = true) => { const r = St.setAllLocations(app.S, on); app.save(); show("home", { noAutoPick: true }); return r; },
   freeTreats: (on = true) => { const r = St.setFreeTreats(app.S, on); app.save(); return r; },
+  allItems: (on = true) => { const r = St.setAllItems(app.S, on); app.save(); show("home", { noAutoPick: true }); return r; },
 };
