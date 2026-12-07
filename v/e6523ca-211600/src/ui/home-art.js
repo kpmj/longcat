@@ -40,7 +40,7 @@ export function homeLayout(W, H, top, bottom, lift = 0) {
   const feet = (T + B) / 2 + (tall * s) / 2;
   const D = feet - JUDGE_FEET;
   return {
-    VH, s, D, T,
+    VH, s, D, T, B,
     /* a point of the print (a place's things) in screen px */
     toPx: (x, y) => ({ x: (200 + (x - 200) * s) / u, y: (JUDGE_FEET + (y - JUDGE_FEET) * s + D) / u }),
     /* a point of the judge or its garments (stepPoint), which Home draws smaller round its feet */
@@ -91,14 +91,17 @@ export function homeArt(o, W, H, top, bottom) {
     /* A picture whose ground is pinned under the judge (P.tall.pin: [y in the picture, y in the print]; the seven
        stops of 2026-12-06, whose judge sits on the picture's own ground and not on a bench): it is drawn as wide as
        the phone and moved so that line is where the print's is, on every phone. Where it does not reach, the sky's
-       colour is above it (the rect behind) and the ground's colour below it. Otherwise the picture fills the phone
-       from the top. */
+       colour is above it (the rect behind) and the ground's colour below it.
+       Otherwise (the hot spring, the jungle, the station) the picture starts at the top and is as wide as the phone;
+       it is grown, and so cut at the sides, only if it would not reach the tray (L.B), never to cover what the tray
+       hides. Until 2026-12-06 it was grown to the whole screen's height, tray and all: in the iPhone app, whose
+       screen is taller than a browser's page, that cut a tenth off each side (the designer: "I think the original width of
+       these two locations are wider like it was showing more of the right and left side can you expend them").
+       Under the picture, behind the tray, is the ground's colour. */
     const [, , bw, bh] = String(P.tall.box).split(/\s+/).map(Number), u = 400 / Math.max(1, W);
     const pin = Array.isArray(P.tall.pin) ? P.tall.pin : null;
-    const ts = pin ? 400 / bw : Math.max(400 / bw, L.VH / bh), ty = pin ? y0 + pin[1] * L.s - pin[0] * ts : 0, tb = ty + bh * ts;
-    const picture = pin
-      ? `<svg x="0" y="${ty.toFixed(1)}" width="400" height="${(bh * ts).toFixed(1)}" viewBox="${P.tall.box}" preserveAspectRatio="xMidYMin meet">${P.tall.inner}</svg>${tb < L.VH ? `<rect y="${(tb - 1).toFixed(1)}" width="400" height="${(L.VH - tb + 1).toFixed(1)}" fill="${down.fill}"/>` : ""}`
-      : `<svg x="0" y="0" width="400" height="${L.VH.toFixed(1)}" viewBox="${P.tall.box}" preserveAspectRatio="xMidYMin slice">${P.tall.inner}</svg>`;
+    const ts = pin ? 400 / bw : Math.max(400 / bw, Math.min(L.VH, L.B) / bh), ty = pin ? y0 + pin[1] * L.s - pin[0] * ts : 0, tb = ty + bh * ts;
+    const picture = `<svg x="${(200 - (bw * ts) / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${(bw * ts).toFixed(1)}" height="${(bh * ts).toFixed(1)}" viewBox="${P.tall.box}" preserveAspectRatio="xMidYMin meet">${P.tall.inner}</svg>${tb < L.VH ? `<rect y="${(tb - 1).toFixed(1)}" width="400" height="${(L.VH - tb + 1).toFixed(1)}" fill="${down.fill}"/>` : ""}`;
     const scenery = `${picture}${print(P.things || "")}`;
     const open = (cls) => `<svg xmlns="http://www.w3.org/2000/svg"${cls ? ` class="${cls}"` : ""} viewBox="0 0 400 ${L.VH.toFixed(1)}" preserveAspectRatio="xMidYMin slice">`;
     /* the paper grain over the scenery and the place's things (art/print/light.js grainLayer), behind the judge, the
@@ -111,8 +114,8 @@ ${scenery}${p.grain ? grainLayer(400, L.VH, L.s * HOME_JUDGE, "lc-grain-home") :
     const band = P.frontOnTall ? `${print(P.front || "")}${p.grain ? grained(under) : under}${waves}` : "";
     const front = `${p.grain ? `<defs>${grainDefs()}</defs>` : ""}${print(`${p.special}${P.seat}${p.shelves}${smaller(p.character)}`)}${band}
 ${title ? titleOnHome(title, L) : ""}`;
-    /* a point of the tall picture in screen px: it fills the width and is cut at the bottom, or on a long phone grown
-       to the height and cut at the sides (xMidYMin slice); a pinned picture is moved down or up by `ty` */
+    /* a point of the tall picture in screen px: it fills the width and is cut at the bottom, or grown to reach the
+       tray and cut at the sides; a pinned picture is moved down or up by `ty` */
     L.tallPx = (x, y) => ({ x: (200 + (x - bw / 2) * ts) / u, y: (ty + y * ts) / u });
     /* A place with an effects layer (P.motion, art/fx.js) is drawn in two layers as well, so the layer can go
        between them: the scenery and the place's things behind it, the seat, the judge and the title in front */
