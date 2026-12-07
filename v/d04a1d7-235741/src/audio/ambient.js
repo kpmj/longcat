@@ -478,9 +478,11 @@ const TUNES = {
     /* A stop can have the tune as it sounds there: the same tune, note for note, with that stop's own things laid
        over it (the designer, 2026-12-06: "For each location, I want to use the same melody ... add some more elements to the
        original bgm for each location"). Rain, drips and a soft dark piano under the rainy eaves; a festival drum, a
-       small bell and a plucked zither at the night market (tools/audio/pieces/yuzu_place.py). A stop that is not
-       here plays Home's own. */
-    places: Object.fromEntries(["rainyeaves", "harbourmarket"].map((p) => [p, Object.fromEntries(["morning", "golden", "night"].map((t) => [t, `music.home.yuzu.${p}.${t}`]))])) },
+       small bell and a plucked zither at the night market; and since the same day the other eight (「開始做其他八站」):
+       running water at the hot spring, birds in the jungle, a bamboo flute at the tea terraces, a bell at the
+       shrine, the sea at the bookshop, crickets on the sunflower hill, wind in the kite valley, an engine at the
+       station (tools/audio/pieces/yuzu_place.py). A stop that is not here plays Home's own. */
+    places: Object.fromEntries(["onsen", "jungle", "teaterrace", "shrine", "bookterrace", "sunflower", "rainyeaves", "harbourmarket", "kitevalley", "station"].map((p) => [p, Object.fromEntries(["morning", "golden", "night"].map((t) => [t, `music.home.yuzu.${p}.${t}`]))])) },
 };
 /* the stops that have music of their own (the Dev panel says so) */
 export const MUSIC_PLACES = Object.keys(TUNES.yuzu.places);
