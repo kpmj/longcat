@@ -62,7 +62,7 @@ function render(root) {
       <div class="card"><h4>Help</h4>
         <div class="set"><span><b>Opening story (V2)</b><small>Replay the 6-part full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
         <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
-        <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all 10 locations &amp; Little Otter</span></label>
+        <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all 10 locations, times of day &amp; Little Otter</span></label>
         <label class="toggle"><input type="checkbox" data-a="free-treats" ${S.dev.freeTreats ? "checked" : ""}><span>Unlimited treats (9,999 in Store)</span></label>
         <div class="set"><span><b>Show the tips again</b></span><button class="btn small" data-a="tips">Reset</button></div>
         <div class="set"><span><b>Start over</b><small>Clears progress, postcards and range in this browser</small></span><button class="btn small danger-line" data-a="reset">Clear</button></div>
@@ -92,7 +92,7 @@ function render(root) {
     St.setAllLocations(S, on);
     app.save();
     if (on && S.settings.sound !== false) { audioContext(); chime([523, 659, 784, 1046]); }
-    toast(on ? "✨ All 10 stops & Little Otter unlocked! Open the Map on Home." : "Normal location progression restored.");
+    toast(on ? "✨ All 10 stops, all times of day & Little Otter unlocked!" : "Normal location & time progression restored.");
   };
   $("[data-a=free-treats]", root).onchange = (e) => {
     const on = e.target.checked;
@@ -221,7 +221,7 @@ export function openDev() {
     <div class="radio">
       <label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label>
       <label><input type="checkbox" name="fulljourney" ${S.fullJourney ? "checked" : ""}> Full Journey unlocked (Stops 2–10 + Otter)</label>
-      <label><input type="checkbox" name="alllocations" ${S.dev.allLocations ? "checked" : ""}> All 10 locations unlocked</label>
+      <label><input type="checkbox" name="alllocations" ${S.dev.allLocations ? "checked" : ""}> All 10 locations &amp; times of day unlocked</label>
       <label><input type="checkbox" name="freetreats" ${S.dev.freeTreats ? "checked" : ""}> Unlimited treats (9,999)</label>
     </div>
     <h4>Progress (${esc(place)} · ${time ? timeById(time).name : "all nine"}${nt ? ` · ${garmentName(nt.time, nt.zone)}, step ${nt.step}` : ""})</h4>
@@ -291,7 +291,7 @@ export function openDev() {
     toast(S.fullJourney ? "Full Journey unlocked (Stops 2–10 + Otter)." : "Switched to Free Trial mode (Stop 1 free).");
   };
   const al = el.querySelector("input[name=alllocations]");
-  if (al) al.onchange = () => { St.setAllLocations(S, al.checked); app.save(); toast(al.checked ? "All 10 locations unlocked." : "Normal location progression restored."); };
+  if (al) al.onchange = () => { St.setAllLocations(S, al.checked); app.save(); toast(al.checked ? "All 10 locations & times of day unlocked." : "Normal location & time progression restored."); };
   const ft = el.querySelector("input[name=freetreats]");
   if (ft) ft.onchange = () => { St.setFreeTreats(S, ft.checked); app.save(); toast(ft.checked ? "Unlimited treats on." : "Unlimited treats off."); };
   $$("input[name=view]", el).forEach((i) => (i.onchange = () => { S.dev.view = i.value; app.save(); toast(i.value === "scroll" ? "Note area: scroll" : "Note area: sweep"); }));

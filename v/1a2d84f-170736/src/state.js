@@ -235,6 +235,7 @@ export const timeDone = (S, place) => monthDone(S, place);
 /* Cosmetic time-of-day skies unlock as you progress through a place's 3 garments:
    Start -> Morning; 1 garment (or 12 total steps) -> Golden hour; 2 garments (or 24 total steps) -> Night. */
 export function reachedTimes(S, place) {
+  if (S.dev?.allLocations) return [...TIME_IDS];
   const done = garmentsDone(S, place), steps = takesAt(S, place);
   const out = ["morning"];
   if (done >= 1 || steps >= STEPS) out.push("golden");
@@ -291,7 +292,7 @@ export function unlockFullJourney(S) {
   return { unlocked: true, gotOtter: !hadOtter };
 }
 
-/* Reversible toggle: unlocks all 10 stops, free travel & Little Otter while ON,
+/* Reversible toggle: unlocks all 10 stops, all 3 times of day, free travel & Little Otter while ON,
    and cleanly restores normal progression when turned OFF. */
 export function setAllLocations(S, on) {
   S.dev = S.dev || {};

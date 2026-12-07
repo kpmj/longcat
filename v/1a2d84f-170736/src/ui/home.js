@@ -400,8 +400,8 @@ function openTimes() {
   const doneCount = St.garmentsDone(S, place), totalSteps = St.takesAt(S, place);
   const unlockHint = [
     "Unlocked from the start · 3 plain yarns",
-    doneCount >= 1 || totalSteps >= STEPS ? "Unlocked · +3 patterned yarns" : `Unlocks after 1 garment (${Math.max(1, STEPS - totalSteps)} steps to go) · +3 patterned yarns`,
-    doneCount >= 2 || totalSteps >= STEPS * 2 ? "Unlocked · +3 Nordic yarns" : `Unlocks after 2 garments (${Math.max(1, STEPS * 2 - totalSteps)} steps to go) · +3 Nordic yarns`,
+    reached.includes("golden") ? "Unlocked · +3 patterned yarns" : `Unlocks after 1 garment (${Math.max(1, STEPS - totalSteps)} steps to go) · +3 patterned yarns`,
+    reached.includes("night") ? "Unlocked · +3 Nordic yarns" : `Unlocks after 2 garments (${Math.max(1, STEPS * 2 - totalSteps)} steps to go) · +3 Nordic yarns`,
   ];
   const cards = TIMES.map((t, i) => {
     const ok = open.includes(t.id), early = ok && !reached.includes(t.id), here = t.id === shown;
