@@ -23,7 +23,7 @@
      (art/frames.js), and pressed it hops through its happy frames while two notes rise. A thing stands still and
      hops when pressed (the hot spring's bucket); what hangs sways and swings when pressed (the station's chime); the
      pinwheel turns, faster when pressed; a lamp flickers from dusk and flares when pressed (the hot spring's
-     lantern).
+     lantern). Over the bookshop's sea a seagull glides to and fro, drawn here, and cries when pressed.
    - THE EFFECTS LAYER (`motion`, ui/home-fx.js), one calm thing a place, from what the jungle and the hot spring
      have: bamboo leaves and the kettle's steam, maple and ginkgo leaves, sunflower petals, the stall's steam, and
      rain beyond the eaves. The bookshop and the bridge have none. */
@@ -122,11 +122,31 @@ function lampOf(l, time, on) {
   return `<g data-tap="lamp"><circle cx="${x}" cy="${y}" r="${l.r + 3}" fill="${INK}" fill-opacity="0"/>${glow}</g>`;
 }
 
+/* The seagull over the sea, seen through the bookshop's arch (the designer, 2026-12-06: "For the sea bookshop can you render
+   clickable seagull flies in the sky. When user clicks it it makes sound"). Drawn here, in the tall picture's units,
+   in the sky above the judge's head: it glides across the arch and back, turning at each side, rising and sinking a
+   little, its wings beating slowly (two drawings shown in turn); pressed, it cries (audio: fx.tap.seagull), beats
+   its wings fast and hops. A still shows it gliding. `at`: the middle of its flight; `span`: how far to each side; `size`: how big against the drawing below (26 wide) */
+const GULL = { body: "#fbf8f0", wing: "#c5ced8", tip: "#414b5a", beak: "#e3a222", line: "#59636f" };
+function gullOf(g, time, on) {
+  const anim = live(on), cls = name => (anim ? ` class="${name}"` : ""), c = Object.fromEntries(Object.entries(GULL).map(([k, v]) => [k, tint(v, time)]));
+  const st = `stroke="${c.line}" stroke-width=".9" stroke-linejoin="round"`;
+  const wings = (d, tips) => `<path d="${d}" fill="${c.wing}" ${st}/><path d="${tips}" fill="${c.tip}"/>`;
+  /* wings up, and wings down (each: the far wing, then the near one) */
+  const up = wings("M-1 0Q-5 -9 -12 -9.500Q-8 -5 -4 1.500ZM1.500 0Q4 -8 10 -11Q7.500 -5 4.500 1.500Z", "M-12 -9.500Q-10 -9 -8.600 -6.800L-10.200 -7.200ZM10 -11Q8.800 -9.600 8.200 -7.600L9.400 -8.400Z");
+  const down = wings("M-1 0Q-7 -1 -12.500 4Q-7 3.500 -3.500 2.500ZM1.500 0Q7 -1.500 11.500 3.500Q7 3.500 4 2.500Z", "M-12.500 4Q-10.500 3 -9 2.900L-10 3.800ZM11.500 3.500Q9.800 2.700 8.400 2.700L9.400 3.400Z");
+  const body = `<path d="M-6 1L-10.500 .200L-9.500 2.600Z" fill="${c.wing}" ${st}/><ellipse cx="0" cy="1.300" rx="6.200" ry="3" fill="${c.body}" ${st}/><circle cx="5.400" cy="-.800" r="2.700" fill="${c.body}" ${st}/>`
+    + `<path d="M7.700 -1.200L11 -.300L7.700 .500Z" fill="${c.beak}" ${st}/><circle cx="6.200" cy="-1.300" r=".550" fill="${c.tip}"/>`;
+  const bird = `<g${cls("lc-hop")}>${body}${anim ? `<g class="lc-gull-up">${up}</g><g class="lc-gull-down">${down}</g>` : down}</g>`;
+  const m = anim ? `<g data-tap="seagull"><circle r="19" fill="${INK}" fill-opacity="0"/>${bird}</g>` : bird;
+  return `<g transform="translate(${g.at[0]} ${g.at[1]}) scale(${g.size})"><g${cls("lc-gull-fly")} style="--lc-x:${f1(g.span / g.size)}px"><g${cls("lc-gull-bob")}>${m}</g></g></g>`;
+}
+
 function place(cfg) {
   const pics = PICTURES[cfg.id], [G, P] = cfg.pin;
   const THINGS = [["animal", animalOf], ["prop", propOf]];
   /* what stands on the picture, in its units, and what stands beside the judge, in the print's */
-  const onTall = (time, on) => THINGS.filter(([k]) => cfg[k].on === "tall").map(([, draw]) => draw(cfg, pics, time, on)).join("") + (cfg.lamp ? lampOf(cfg.lamp, time, on) : "");
+  const onTall = (time, on) => THINGS.filter(([k]) => cfg[k].on === "tall").map(([, draw]) => draw(cfg, pics, time, on)).join("") + (cfg.lamp ? lampOf(cfg.lamp, time, on) : "") + (cfg.gull ? gullOf(cfg.gull, time, on) : "");
   const onPrint = (time, on) => THINGS.filter(([k]) => cfg[k].on !== "tall").map(([k, draw]) => {
     const t = cfg[k], s = t.stand;
     return (s ? STANDS[s.kind](cfg.id, time, t.at[0], t.at[1] + standTop(s), s.w, s.kind === "books" ? s.n : s.h, s.first) : "") + draw(cfg, pics, time, on);
@@ -204,6 +224,8 @@ const SPECS = [
     animal: { on: "print", at: [351, 456], w: 58, stand: { kind: "books", w: 52, n: 2, first: 1 } },
     prop: { on: "print", at: [49, 446], w: 56, stand: { kind: "books", w: 50, n: 3 } },
     lamp: { at: [370, 300], r: 25 },
+    /* a seagull over the sea, in the arch's sky above the judge's head */
+    gull: { at: [214, 176], span: 30, size: 1.4 },
   },
   {
     id: "sunflower", kanji: "花之丘", item: "minisunflower", pin: [566, 440],

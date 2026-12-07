@@ -3807,6 +3807,53 @@ export const FILES = {
     "attack": 0.4102,
     "clicks": 0
   },
+  "fx.tap.bottle": {
+    "path": "fx/seven/bottle.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@bottle",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 22815,
+    "sha256": "9729ddbe56a84a0db9ba1a73a0f6abca7cea135afdca8f7f8ff5105e7613c80f",
+    "seconds": 1.7693,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -5.9,
+    "lead": 0.0001,
+    "below300": 0.001,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.3281,
+    "clicks": 0
+  },
+  "fx.tap.can": {
+    "path": "fx/seven/can.m4a",
+    "family": "fx_knock",
+    "kind": "sound",
+    "piece": "seven_taps@can",
+    "version": 1,
+    "libraries": [
+      "vcsl",
+      "freesound-771257"
+    ],
+    "bytes": 22035,
+    "sha256": "aa1b05f568539572fecbae39ac4a29db7312306f90b6e9b2e80e7734a6b399a7",
+    "seconds": 1.7053,
+    "channels": 1,
+    "lufs": -6.0,
+    "measure": "TP",
+    "peak": -6.0,
+    "lead": 0.0003,
+    "below300": 0.36,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.2559,
+    "clicks": 0
+  },
   "fx.tap.carriage": {
     "path": "fx/station/carriage.m4a",
     "family": "fx",
@@ -3968,6 +4015,29 @@ export const FILES = {
     "attack": 0.3442,
     "clicks": 0
   },
+  "fx.tap.ema": {
+    "path": "fx/seven/ema.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@ema",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 23855,
+    "sha256": "b613cf13289d60bacd8c52f72710f916b0b1ea5defe7de6923ea7ed8c67e16bf",
+    "seconds": 1.8547,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -2.2,
+    "lead": 0.0011,
+    "below300": 0.001,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.2624,
+    "clicks": 0
+  },
   "fx.tap.fire": {
     "path": "fx/camping/fire.m4a",
     "family": "fx_knock",
@@ -3990,6 +4060,52 @@ export const FILES = {
     "monoLoss": 0.0,
     "tags": [],
     "attack": 0.4401,
+    "clicks": 0
+  },
+  "fx.tap.fox": {
+    "path": "fx/seven/fox.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@fox",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 22035,
+    "sha256": "8422398832b99557836a2b29d797ec66ed2320261dfe4fa3a756cee2685b7663",
+    "seconds": 1.7053,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -4.7,
+    "lead": 0.0006,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.1044,
+    "clicks": 0
+  },
+  "fx.tap.frog": {
+    "path": "fx/seven/frog.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@frog",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 15275,
+    "sha256": "987d81d72f154ae1e896d43b97a877111605815f2b80c28f0bfeea3ae0843afd",
+    "seconds": 1.1507,
+    "channels": 1,
+    "lufs": -15.9,
+    "measure": "M",
+    "peak": -3.1,
+    "lead": 0.0005,
+    "below300": 0.026,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.0987,
     "clicks": 0
   },
   "fx.tap.heart": {
@@ -4015,6 +4131,29 @@ export const FILES = {
     "attack": 0.1988,
     "clicks": 0
   },
+  "fx.tap.hedgehog": {
+    "path": "fx/seven/hedgehog.m4a",
+    "family": "fx_knock",
+    "kind": "sound",
+    "piece": "seven_taps@hedgehog",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 15795,
+    "sha256": "3bab9a588a74f427e0921abee492361d1ba06ce7057dd2e924fc35fcf778c600",
+    "seconds": 1.1933,
+    "channels": 1,
+    "lufs": -6.0,
+    "measure": "TP",
+    "peak": -6.0,
+    "lead": 0.0004,
+    "below300": 0.017,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.4626,
+    "clicks": 0
+  },
   "fx.tap.judge": {
     "path": "fx/onsen/judge.m4a",
     "family": "fx",
@@ -4037,6 +4176,29 @@ export const FILES = {
     "monoLoss": 0.0,
     "tags": [],
     "attack": 0.255,
+    "clicks": 0
+  },
+  "fx.tap.kettle": {
+    "path": "fx/seven/kettle.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@kettle",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 22035,
+    "sha256": "8a359f6a5ad81839ba1fde4fdd7473fcbc78f314bd4142c754805942003de0e0",
+    "seconds": 1.7053,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -1.5,
+    "lead": 0.0003,
+    "below300": 0.171,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.0122,
     "clicks": 0
   },
   "fx.tap.lamp": {
@@ -4083,6 +4245,29 @@ export const FILES = {
     "monoLoss": 0.0,
     "tags": [],
     "attack": 0.2286,
+    "clicks": 0
+  },
+  "fx.tap.momonga": {
+    "path": "fx/seven/momonga.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@momonga",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 26715,
+    "sha256": "d902dacbe00b11d195c11177e97d3f9c143a7144ed140c307f554d451bef0011",
+    "seconds": 2.0893,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -6.1,
+    "lead": 0.0019,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.5322,
     "clicks": 0
   },
   "fx.tap.monkey": {
@@ -4132,6 +4317,52 @@ export const FILES = {
     "attack": 0.0175,
     "clicks": 0
   },
+  "fx.tap.owl": {
+    "path": "fx/seven/owl.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@owl",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 25415,
+    "sha256": "27ad8160dd82c34fde95508a0d8f5ae7ac5b14d3bc81da0b76d21a454f8dbdc2",
+    "seconds": 1.9827,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -9.8,
+    "lead": 0.0001,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.723,
+    "clicks": 0
+  },
+  "fx.tap.pinwheel": {
+    "path": "fx/seven/pinwheel.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@pinwheel",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 23855,
+    "sha256": "1660d1eacfb61af961a05043b5a859a575ded5a1cd5dad33431e0b0c151ed429",
+    "seconds": 1.8547,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -2.1,
+    "lead": 0.001,
+    "below300": 0.009,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.2621,
+    "clicks": 0
+  },
   "fx.tap.postbox": {
     "path": "fx/station/postbox.m4a",
     "family": "fx",
@@ -4153,6 +4384,52 @@ export const FILES = {
     "monoLoss": 0.0,
     "tags": [],
     "attack": 0.2791,
+    "clicks": 0
+  },
+  "fx.tap.seagull": {
+    "path": "fx/seven/seagull.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@seagull",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 24635,
+    "sha256": "43f8133fa32d4ed3a96d105a38cd5a2575441ea001355b0ec54a628379610e70",
+    "seconds": 1.9187,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -7.3,
+    "lead": 0.0008,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.0585,
+    "clicks": 0
+  },
+  "fx.tap.shiba": {
+    "path": "fx/seven/shiba.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@shiba",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 14755,
+    "sha256": "3615181c81aa745a7abd348f4ea80892aadfcc277defb64322be6c7d701757b1",
+    "seconds": 1.108,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -5.7,
+    "lead": 0.0003,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.0284,
     "clicks": 0
   },
   "fx.tap.shishi": {
@@ -4200,6 +4477,75 @@ export const FILES = {
     "monoLoss": 0.0,
     "tags": [],
     "attack": 0.3669,
+    "clicks": 0
+  },
+  "fx.tap.snail": {
+    "path": "fx/seven/snail.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@snail",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 26455,
+    "sha256": "52b96d38c245fb7f81850ec7f4a3c98529f79e450319c9925a4b2c800274b660",
+    "seconds": 2.068,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -7.7,
+    "lead": 0.0009,
+    "below300": 0.0,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.4424,
+    "clicks": 0
+  },
+  "fx.tap.takoyaki": {
+    "path": "fx/seven/takoyaki.m4a",
+    "family": "fx",
+    "kind": "sound",
+    "piece": "seven_taps@takoyaki",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 15535,
+    "sha256": "c238855b19ed71101f68d440c685cfb29ba31a320bbd619692d59efef8fcf4ea",
+    "seconds": 1.172,
+    "channels": 1,
+    "lufs": -16.0,
+    "measure": "M",
+    "peak": -2.3,
+    "lead": 0.0002,
+    "below300": 0.062,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.3673,
+    "clicks": 0
+  },
+  "fx.tap.tanuki": {
+    "path": "fx/seven/tanuki.m4a",
+    "family": "fx_knock",
+    "kind": "sound",
+    "piece": "seven_taps@tanuki",
+    "version": 1,
+    "libraries": [
+      "vcsl"
+    ],
+    "bytes": 22555,
+    "sha256": "187c8eb4e5506c2d0ded02bad2356daa0408a2ab0d5d28320d2b9477672fd457",
+    "seconds": 1.748,
+    "channels": 1,
+    "lufs": -6.0,
+    "measure": "TP",
+    "peak": -6.0,
+    "lead": 0.0019,
+    "below300": 0.439,
+    "monoLoss": 0.0,
+    "tags": [],
+    "attack": 0.0099,
     "clicks": 0
   },
   "fx.tap.ticket": {

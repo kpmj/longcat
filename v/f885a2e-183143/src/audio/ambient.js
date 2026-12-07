@@ -182,6 +182,19 @@ const STATION_FILES = { train: "fx.tap.train", signal: "fx.tap.signal", clock: "
   /* and two that no tap starts: its train pulling out and coming in (ui/home-fx.js plays them through Home) */
   "train-out": "fx.tap.train-out", "train-in": "fx.tap.train-in" };
 Object.assign(TAP_FILES, STATION_FILES);
+/* the seven stops of 2026-12-06 (tools/audio/pieces/seven_taps.py; the designer: "please create sound effect for all animals
+   and objects"): each animal and each thing its own sound, by what the picture calls it when pressed
+   (art/print/places/newseven.js), and the seagull over the sea bookshop. Fetched with the other taps */
+const SEVEN_FILES = {
+  "animal-teaterrace": "fx.tap.tanuki", "prop-teaterrace": "fx.tap.kettle",
+  "animal-shrine": "fx.tap.fox", "prop-shrine": "fx.tap.ema",
+  "animal-bookterrace": "fx.tap.owl", "prop-bookterrace": "fx.tap.bottle", seagull: "fx.tap.seagull",
+  "animal-sunflower": "fx.tap.hedgehog", "prop-sunflower": "fx.tap.can",
+  "animal-rainyeaves": "fx.tap.frog", "prop-rainyeaves": "fx.tap.snail",
+  "animal-harbourmarket": "fx.tap.shiba", "prop-harbourmarket": "fx.tap.takoyaki",
+  "animal-kitevalley": "fx.tap.momonga", "prop-kitevalley": "fx.tap.pinwheel",
+};
+Object.assign(TAP_FILES, SEVEN_FILES);
 const STATION = new Set(Object.values(STATION_FILES));
 /* a sound nobody pressed for has no page sound to fall back on: until its file is here it is silent */
 const BY_ITSELF = new Set(["train-out", "train-in"]);
@@ -201,6 +214,9 @@ const TAP_LEVEL = { "bird-1": 0.2, "bird-2": 0.2, "bird-3": 0.2, acorn: 0.4, hea
   leaf: 0.18, // a falling leaf, pressed (2026-11-28): it had no sound; its loudest moment -28 dB, softest of the jungle's
   shishi: 0.22, "onsen-monkey": 0.3, // the hot spring's, 2026-11-28: a knock among the other taps; the bubbles soft. DRAFT
   train: 0.3, signal: 0.3, clock: 0.28, postbox: 0.3, chime: 0.25, carriage: 0.28, ticket: 0.28, ekiben: 0.28, toyloco: 0.28, "train-out": 0.3, "train-in": 0.3 }; // the station's: a DRAFT, the taps' own level, not measured on the bus
+/* the seven stops': a DRAFT, the taps' own level, not measured on the bus; the drums and knocks (set by their peak)
+   a little under the rest, the owl and the snail a little over (their peaks are low) */
+Object.assign(TAP_LEVEL, Object.fromEntries(Object.keys(SEVEN_FILES).map(k => [k, 0.28])), { "animal-teaterrace": 0.24, "animal-sunflower": 0.24, "prop-sunflower": 0.24, "animal-bookterrace": 0.32, "prop-rainyeaves": 0.32 });
 /* The jungle's cat never meowed twice alike: the page's sound was moved up or down by as much as two semitones
    at each press. The recording is played a little faster or slower for the same reason. */
 const TAP_WANDER = { "cat@jungle": 2, cat: 2 };
@@ -219,7 +235,8 @@ const TAP_AS = { waterfall: "dunk", egg: "yuzu", towel: "yuzu", oke: "yuzu" }; /
    the nearest one the page has */
 Object.assign(TAP_AS, {
   carriage: "acorn", train: "swing", signal: "acorn", clock: "acorn", postbox: "yuzu", chime: "swing", ticket: "yuzu", ekiben: "yuzu", toyloco: "yuzu",
-  /* 7 handcrafted new stops: animals, props, and head charms */
+  /* the seven stops of 2026-12-06: until its own file is here (SEVEN_FILES) an animal or a thing plays one of
+     these; the charms on the judge's head have no file of their own */
   "animal-teaterrace": "onsen-monkey", "prop-teaterrace": "shishi", dango: "yuzu",
   "animal-shrine": "bird-2", "prop-shrine": "chime", foxmask: "acorn",
   "animal-kitevalley": "bird-1", "prop-kitevalley": "chime", crane: "yuzu",
@@ -227,6 +244,7 @@ Object.assign(TAP_AS, {
   "animal-harbourmarket": "monkey", "prop-harbourmarket": "fire", minilantern: "lamp",
   "animal-rainyeaves": "onsen-monkey", "prop-rainyeaves": "dunk", lotusumbrella: "yuzu",
   "animal-bookterrace": "bird-3", "prop-bookterrace": "clock", minibook: "ticket",
+  seagull: "bird-2",
 });
 export function tapSound(kind, place = null) {
   if (BY_ITSELF.has(kind)) {

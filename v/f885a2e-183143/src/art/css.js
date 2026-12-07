@@ -265,6 +265,20 @@ export const ART_CSS = `/* touch: the page adds lc-tapped to a [data-tap] elemen
   .lc-pin { animation: lc-pin 9s linear infinite; }
   .lc-tapped .lc-pin-go { animation: lc-pin-go 1.6s cubic-bezier(.2, .7, .3, 1) 1; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  /* the bookshop's seagull: across the arch and back, turning at each side (lc-gull-fly, --lc-x: how far), rising and
+     sinking a little (lc-gull-bob), its two wing drawings shown in turn; pressed, its wings beat fast for a moment
+     (it also hops: lc-hop). Each group has the gull's middle at its own 0 0 */
+  .lc-gull-fly { animation: lc-gull-fly 17s ease-in-out infinite; }
+  .lc-gull-bob { animation: lc-gull-bob 3.6s ease-in-out infinite; }
+  .lc-gull-up { animation: lc-gull-up 1.3s step-end infinite; }
+  .lc-gull-down { animation: lc-gull-down 1.3s step-end infinite; }
+  [data-tap="seagull"].lc-tapped .lc-gull-up, [data-tap="seagull"].lc-tapped .lc-gull-down { animation-duration: .26s; }
+}
+@keyframes lc-gull-fly { 0% { transform: translateX(calc(var(--lc-x) * -1)) scaleX(1); } 47% { transform: translateX(var(--lc-x)) scaleX(1); } 50% { transform: translateX(var(--lc-x)) scaleX(-1); } 97% { transform: translateX(calc(var(--lc-x) * -1)) scaleX(-1); } 100% { transform: translateX(calc(var(--lc-x) * -1)) scaleX(1); } }
+@keyframes lc-gull-bob { 0%, 100% { transform: translateY(3px); } 50% { transform: translateY(-4px); } }
+@keyframes lc-gull-up { 0% { opacity: 0; } 62% { opacity: 1; } }
+@keyframes lc-gull-down { 0% { opacity: 1; } 62% { opacity: 0; } }
 @keyframes lc-pin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes lc-pin-go { from { transform: rotate(0deg); } to { transform: rotate(1080deg); } }`
   /* the effects layer (art/fx.js) on Home: while it runs it draws these itself, so the picture's own are put away:
