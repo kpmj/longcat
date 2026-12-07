@@ -34,8 +34,16 @@ export const LIGHT = {
   golden: { shadow: "#5a2d3a", sa: .32, rim: "#ffd391", ra: .5, tint: "#ffe6c4", ground: .26 },
   night: { shadow: "#1c2240", sa: .38, rim: "#cfdcff", ra: .3, tint: "#aebbe0", ground: .32 },
 };
+/* A place whose own light at a time differs from the rest. The bridge at night (the designer, 2026-12-06: "This scene looks a
+   bit too dark on the animals can you light them up a bit or add more lights in the scene"): its sky is the darkest
+   of all, so the judge, the cats and the animals take less of the night's blue, and the lit edge is warm, from the
+   lamps on its two posts (newseven.js lights them) */
+export const PLACE_LIGHT = {
+  kitevalley: { night: { tint: "#d3d9f0", sa: .3, rim: "#ffd9a8", ra: .46 } },
+};
+export const lightAt = (place, time) => (LIGHT[time] ? { ...LIGHT[time], ...((PLACE_LIGHT[place] || {})[time] || {}) } : null);
 /* grain: the paper grain too (style.js GRAIN, or a page that asks) */
-export const lightOf = (place, time, grain = false) => (LIGHT[time] ? { place, time, side: SUN_SIDE[place] || -1, ...LIGHT[time], grain: !!grain } : null);
+export const lightOf = (place, time, grain = false) => (LIGHT[time] ? { place, time, side: SUN_SIDE[place] || -1, ...lightAt(place, time), grain: !!grain } : null);
 
 /* ---- colours ---- */
 const rgb = h => { h = h.slice(1); if (h.length === 3) h = h.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };

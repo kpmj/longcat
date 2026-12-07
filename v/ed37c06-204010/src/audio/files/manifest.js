@@ -5590,6 +5590,46 @@ export const FILES = {
       "tags": []
     }
   },
+  "music.home.yuzu.rainyeaves.morning": {
+    "path": "music/home-yuzu-rainyeaves-morning.m4a",
+    "family": "music_long",
+    "kind": "loop",
+    "piece": "yuzu_place@rainyeaves.morning",
+    "version": 1,
+    "libraries": [
+      "vcsl",
+      "sneakybass",
+      "freesound-528811"
+    ],
+    "loopStart": 0.125,
+    "loopEnd": 147.39772916666666,
+    "loopSeconds": 147.27272916666666,
+    "bpm": 88,
+    "bars": 54,
+    "beatsPerBar": 4,
+    "bytes": 2393839,
+    "sha256": "962aa0c8328ae9fe1302ff9740f4abb30ee876eb8cd3b30ca83d9aa3b508e524",
+    "seconds": 147.796,
+    "channels": 2,
+    "lufs": -18.0,
+    "measure": "I",
+    "peak": -2.9,
+    "lead": 0.0,
+    "below300": 0.343,
+    "monoLoss": 1.13,
+    "tags": [],
+    "joinJump": 0.1,
+    "loopResidual": -20.6,
+    "clicks": 0,
+    "head": {
+      "path": "music/home-yuzu-rainyeaves-morning-head.m4a",
+      "bytes": 488176,
+      "sha256": "78c6e3fa5c4f5d76d77a6401352c50aa86c4d59dbec1f5208e2a33f51339d26d",
+      "seconds": 30.0147,
+      "same": -200.0,
+      "tags": []
+    }
+  },
   "music.trial.loop": {
     "path": "music/trial-loop.m4a",
     "family": "music",

@@ -208,6 +208,17 @@ function kusariOf(k, time, on) {
   return `<g data-tap="kusari"><rect x="${k.x - 18}" y="${k.cups[0] - 14}" width="36" height="${f1(k.basin[1] - k.cups[0] + 22)}" fill="${INK}" fill-opacity="0"/>${drops}</g>`;
 }
 
+/* Lamps painted on the picture that are lit at night (the bridge's two post-top lamps; the designer, 2026-12-06: "This scene
+   looks a bit too dark on the animals can you light them up a bit or add more lights in the scene"): a glow round
+   each, flickering a little in the game, and the warm light they throw on the deck below. Only at night, in a still
+   too; nothing to press. The animals and the judge take the place's own night light (print/light.js PLACE_LIGHT) */
+function glowOf(g, time, on) {
+  if (time !== "night") return "";
+  const warm = "#f4d566", flick = live(on) ? ' class="lc-flicker"' : "";
+  return g.lamps.map(([x, y], i) => `<g${flick}${i ? ' style="animation-delay:-1.4s"' : ""}><circle cx="${x}" cy="${y}" r="38" fill="${warm}" opacity=".1"/><circle cx="${x}" cy="${y}" r="17" fill="${warm}" opacity=".24"/><circle cx="${x}" cy="${y}" r="7" fill="#fff1c2" opacity=".5"/></g>`).join("")
+    + g.pools.map(([x, y, rx]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${f1(rx * .2)}" fill="${warm}" opacity=".1"/>`).join("");
+}
+
 function place(cfg) {
   const pics = PICTURES[cfg.id], [G, P] = cfg.pin;
   const THINGS = [["animal", animalOf], ["prop", propOf]];
@@ -218,7 +229,7 @@ function place(cfg) {
     const t = cfg[k], s = t.stand;
     return (s ? STANDS[s.kind](cfg.id, time, t.at[0], t.at[1] + standTop(s), s.w, s.kind === "books" ? s.n : s.h, s.first) : "") + draw(cfg, pics, time, on);
   }).join("");
-  const scenery = (time, on) => picture(backOf(pics, time), 0, 0, TALL[0], TALL[1], "xMidYMin slice") + onTall(time, on);
+  const scenery = (time, on) => picture(backOf(pics, time), 0, 0, TALL[0], TALL[1], "xMidYMin slice") + (cfg.glow ? glowOf(cfg.glow, time, on) : "") + onTall(time, on);
   return makePlace({
     name: cfg.kanji,
     grounds: cfg.grounds,
@@ -357,6 +368,8 @@ const SPECS = [
     /* the flying squirrel with its kite reel on the right post of the bridge's rail; the pinwheel tied to the left one */
     animal: { on: "tall", at: [377, 501], w: 50 },
     prop: { on: "tall", at: [21, 516], w: 44, move: "spin" },
+    /* at night the lamps on the two posts are lit, and throw their light on the deck */
+    glow: { lamps: [[20, 87], [382, 87]], pools: [[34, 600, 60], [366, 600, 60]] },
     /* what the designer circled: the two kites on the left, each hanging by its strings from the cable, and the carp streamer
        on the right; each turns about where it hangs */
     cuts: [
