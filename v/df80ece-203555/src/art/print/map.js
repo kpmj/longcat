@@ -51,7 +51,7 @@ function compassRose(cx, cy) {
 function actBand(y, label) {
   return `<g>
     <line x1="22" y1="${y}" x2="338" y2="${y}" stroke="${KEY}" stroke-width="1" stroke-dasharray="2 4" opacity=".2"/>
-    <rect x="108" y="${y - 9}" width="144" height="18" rx="9" fill="${PAPER}" stroke="${KEY}" stroke-width="1" opacity=".92"/>
+    <rect x="108" y="${y - 9}" width="144" height="18" rx="9" fill="${PAPER}" stroke="${KEY}" stroke-width="1" stroke-opacity=".92"/>
     <text x="180" y="${y + 3.5}" text-anchor="middle" ${FONT} font-size="8.5" font-weight="800" letter-spacing="1.1" fill="${KEY}" opacity=".72">${esc(label)}</text>
   </g>`;
 }
@@ -165,6 +165,8 @@ function routePath(unlockedCount, nextIndex) {
   return out;
 }
 
+/* The route goes under the act labels, and the labels and the stops' cards are solid, so it never crosses what is
+   written on the map (the designer, 2026-12-06: "Can you make these red lines behind the Ui instead so it's not blocking the Ui") */
 export function journeyMapBgSvg({ unlockedCount = 1, nextIndex = 1 } = {}) {
   const bands = ACT_LABELS.map((b) => actBand(b.y, b.text)).join("");
   return svgDoc(
@@ -174,7 +176,7 @@ export function journeyMapBgSvg({ unlockedCount = 1, nextIndex = 1 } = {}) {
     <rect x="6" y="6" width="${MAP_W - 12}" height="${MAP_H - 12}" rx="12" fill="none" stroke="${KEY}" stroke-width="1.4" opacity=".26"/>
     <rect x="10" y="10" width="${MAP_W - 20}" height="${MAP_H - 20}" rx="9" fill="none" stroke="${KEY}" stroke-width=".7" stroke-dasharray="3 3" opacity=".22"/>
     ${compassRose(326, 38)}
-    ${bands}
-    ${routePath(unlockedCount, nextIndex)}`
+    ${routePath(unlockedCount, nextIndex)}
+    ${bands}`
   );
 }
