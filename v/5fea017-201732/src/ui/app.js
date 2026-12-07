@@ -153,12 +153,89 @@ let sheetClose = null;
 export function sheet(html, { onClose = null, dismissable = true, tall = false } = {}) {
   closeSheet(true);
   const root = $("#sheet-root");
-  root.innerHTML = `<div class="scrim"></div><section class="sheet${tall ? " tall" : ""}" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>${html}</section>`;
+  root.innerHTML = `<div class="scrim"></div><section class="sheet${tall ? " tall" : ""}" role="dialog" aria-modal="true"><div class="grab-zone${dismissable ? "" : " still"}" aria-hidden="true"><div class="grab"></div></div>${html}</section>`;
   root.hidden = false;
   requestAnimationFrame(() => root.classList.add("up"));
   sheetClose = onClose;
-  if (dismissable) $(".scrim", root).onclick = () => closeSheet();
+  if (dismissable) {
+    $(".scrim", root).onclick = () => closeSheet();
+    swipeToClose(root);
+  }
   return $(".sheet", root);
+}
+/* A sheet that can be closed is also pulled down to close it, as a phone's own sheets are (the designer, 2026-12-06, of the
+   Journey Map: "This type of menu I can't swipe down to close it please make it work"). A finger that moves down
+   from where the sheet is scrolled to its top carries the sheet with it; let go far enough down, or with a quick
+   flick, and it slides away and closes as a tap on the scrim does; otherwise it springs back. Anywhere else (the
+   sheet scrolled down, a list inside it scrolled, a sideways move along a shelf) the finger scrolls as before, except
+   on the bar with the grab, which stays at the top of a scrolled sheet (the Journey Map opens scrolled to the stop
+   the player is at) and always pulls. */
+const PULL_CLOSE = 110, PULL_FLICK = 0.55; // px, and px per ms
+export function swipeToClose(root) {
+  const el = $(".sheet", root), scrim = $(".scrim", root);
+  if (!el) return;
+  let y0 = 0, x0 = 0, dy = 0, trail = [], state = "idle"; // idle | wait | pull | scroll; trail: the last moves, [y, ms]
+  /* is there something between the finger and the sheet that is scrolled down, which a pull should scroll instead? */
+  const scrolledAbove = (t) => {
+    for (let n = t; n && n !== el.parentNode; n = n.parentNode) if (n.nodeType === 1 && n.scrollTop > 0) return true;
+    return false;
+  };
+  const move = (d) => {
+    el.style.transform = `translate(-50%, ${Math.round(d)}px)`;
+    if (scrim) scrim.style.opacity = String(Math.max(0, 1 - d / Math.max(200, el.offsetHeight)));
+  };
+  const settle = () => { el.style.transform = ""; if (scrim) scrim.style.opacity = ""; setTimeout(() => { if (scrim && state === "idle") scrim.style.transition = ""; }, 300); };
+  el.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { state = "idle"; return; }
+    const p = e.touches[0];
+    y0 = p.clientY; x0 = p.clientX; dy = 0; trail = [[y0, e.timeStamp]];
+    /* the bar with the grab stays at the top however far the sheet is scrolled: from there it always pulls */
+    state = e.target.closest && e.target.closest(".grab-zone") ? "wait" : scrolledAbove(e.target) ? "scroll" : "wait";
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (state === "idle" || state === "scroll") return;
+    const p = e.touches[0], ddy = p.clientY - y0, ddx = p.clientX - x0;
+    if (state === "wait") {
+      if (Math.abs(ddy) < 6 && Math.abs(ddx) < 6) return;
+      /* up, or sideways: the page's own scroll */
+      if (ddy <= 0 || Math.abs(ddx) > Math.abs(ddy)) { state = "scroll"; return; }
+      state = "pull"; y0 = p.clientY; // start from here, so the sheet does not jump
+      el.style.transition = "none";
+      if (scrim) scrim.style.transition = "none";
+    }
+    if (e.cancelable) e.preventDefault(); // the sheet moves, the page under it does not scroll or bounce
+    dy = Math.max(0, p.clientY - y0);
+    move(dy);
+    trail.push([p.clientY, e.timeStamp]);
+    while (trail.length > 2 && e.timeStamp - trail[0][1] > 100) trail.shift();
+  }, { passive: false });
+  const end = (e) => {
+    if (state !== "pull") { state = "idle"; return; }
+    state = "idle";
+    /* how fast the finger went down over its last tenth of a second; held still before letting go, it is no flick
+       (the finger's place when it lets go is where it last moved, so the speed is taken from the moves) */
+    const [a, b] = [trail[0], trail[trail.length - 1]];
+    const speed = trail.length > 1 && e.timeStamp - b[1] < 80 ? (b[0] - a[0]) / Math.max(1, b[1] - a[1]) : 0;
+    if (dy > PULL_CLOSE || (speed > PULL_FLICK && dy > 24)) {
+      const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) { closeSheet(); return; }
+      el.style.transition = "transform .22s cubic-bezier(.3, .6, .4, 1)";
+      if (scrim) { scrim.style.transition = "opacity .22s"; scrim.style.opacity = "0"; }
+      el.style.transform = "translate(-50%, 100%)";
+      let done = false;
+      const finish = () => { if (done) return; done = true; if ($(".sheet", root) === el) closeSheet(); };
+      el.addEventListener("transitionend", finish, { once: true });
+      setTimeout(finish, 300);
+    } else {
+      /* spring back with the sheet's own easing (not in an animation frame: a phone may hold those back) */
+      el.style.transition = "";
+      if (scrim) scrim.style.transition = "opacity .28s";
+      void el.offsetHeight;
+      settle();
+    }
+  };
+  el.addEventListener("touchend", end);
+  el.addEventListener("touchcancel", end);
 }
 export function closeSheet(silent = false) {
   const root = $("#sheet-root");

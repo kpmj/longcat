@@ -127,7 +127,15 @@ button.time-chip:focus-visible { outline: 2px solid var(--brand); outline-offset
 }
 #sheet-root.up .sheet { transform: translate(-50%, 0); }
 .sheet.tall { max-height: 94dvh; }
-.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; flex: none; }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto; flex: none; }
+/* the bar that holds the grab: it stays at the top of a scrolled sheet, and a finger on it pulls the sheet down
+   (ui/app.js, swipeToClose); it spans the sheet's width, under its side padding */
+.grab-zone {
+  position: sticky; top: -10px; z-index: 3; flex: none; background: inherit; touch-action: none;
+  margin: -10px calc(-1 * max(18px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(18px, env(safe-area-inset-left, 0px)));
+  padding: 10px 0 6px;
+}
+.grab-zone.still { touch-action: auto; }
 .sheet h3 { font-size: 22px; }
 .sheet h4 { font-size: 14px; color: var(--muted); margin-top: 4px; }
 .seg { border-radius: 14px; overflow: hidden; background: #fdf6e8; }
