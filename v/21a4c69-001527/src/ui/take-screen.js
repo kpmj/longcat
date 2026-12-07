@@ -17,7 +17,7 @@ import { steadiness, steadyLine } from "../drill/steady.js";
 import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg } from "../art/index.js";
 import { burstOver, makeFx, puff, comboSky, paperBurst, lessMotion } from "../art/fx.js";
 import { laneShape, laneInside, onChart, sweepSeconds, sweepView, FAR_DRAW, OUTLIER_SECONDS, lagToDraw, easeLag, LAG_GUESS } from "./lane-body.js";
-import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill } from "../audio/synth.js";
+import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill, noteCue } from "../audio/synth.js";
 import { notesNear } from "../audio/self.js";
 import { keepTake } from "../drill/pitchlog.js";
 import { musicQuiet } from "../audio/ambient.js";
@@ -547,7 +547,7 @@ export function warmTakeAudio(ctxs) {
       prepareDemo(S.dev.demoVoice, plan.syl, [...demoMidis, ...cueMidis]).catch(() => {});
       const chordMidis = plan.cues.flatMap((c) => c.midis);
       if (chordMidis.length) preparePiano(chordMidis).catch(() => {});
-      if (S.dev.drillSounds !== "page") prepareDrill([]).catch(() => {});
+      if (S.dev.drillSounds !== "page") prepareDrill(plan.notes.map((n) => n.midi)).catch(() => {});
     } catch { /* ignore */ }
   }
 }
@@ -566,7 +566,8 @@ async function start() {
   const chordMidis = R.plan.cues.flatMap((c) => c.midis);
   const pianoP = between !== "sung" && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
   setDrillFiles(app.S.dev.drillSounds !== "page");
-  const drillP = prepareDrill([]);
+  /* with the notes' own end sounds (noteCue): all of the take's files load together, or none (synth.js) */
+  const drillP = prepareDrill(R.plan.notes.map((n) => n.midi));
 
   /* The microphone is opened here, before the demo, and closed when the take ends (see MIC_BOOST above for why). */
   const mic = app.S.dev.voice === "mic";
@@ -1018,7 +1019,7 @@ function takeFace(mood, learnedAll, learned) {
 }
 
 function onNoteEnd(i, r) {
-  const n = R.plan.notes[i], v = r.verdict;
+  const n = R.plan.notes[i], v = r.verdict, last = i === R.plan.notes.length - 1;
   const before = app.combo || 0;
   app.combo = nextCombo(before, v);
   R.maxCombo = Math.max(R.maxCombo || 0, app.combo);
@@ -1028,8 +1029,13 @@ function onNoteEnd(i, r) {
   R.mood = v === "good" ? "smug" : v === "off" ? "wide" : "squint";
   R.moodUntil = R.T.t + 0.75;
   R.marks.push({ t: (n.s + n.e) / 2, midi: n.midi, type: v === "good" ? "ok" : v === "off" ? "?" : "~" });
-  /* No feedback sound is played when a note ends: visual block fill + Judge reactions carry the feedback so
-     singing without headphones stays clean and the mic never picks up speaker effects on the next note. */
+  /* The sound at a note's end, in tune with the note: a glockenspiel on the note, a vibraphone when close, a
+     marimba when off (drill.cue.*, synth.js noteCue), quieter while more notes are still to be sung. It was taken
+     out on 2026-12-05 (27b7141) so that the phone's speaker would not reach the microphone; the designer, 2026-12-07, on the
+     scarf: "drill immediate feedback from the scarf is gone. There's no ding sound when you sing the note
+     correctly". It is back. What the tracker hears of it is logged (drillFile → self.js), so the singer is never
+     marked for the game's own sound. */
+  noteCue(v, n.midi, last ? 1 : 0.6);
   /* Deadpan capybara comedy reactions in gaze + bottom stage + zone celebrations */
   if (v === "good") {
     buzz(app.combo >= 8 ? "medium" : "light");
