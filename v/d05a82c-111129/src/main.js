@@ -13,6 +13,7 @@ import "./ui/onboarding.js";
 import { runFrames, running } from "./ui/take-screen.js";
 import { rangeFrame } from "./ui/onboarding.js";
 import { openDev } from "./ui/settings.js";
+import { syncPurchase } from "./ui/unlock.js";
 import { ART_CSS } from "./art/index.js";
 import * as St from "./state.js";
 
@@ -30,6 +31,7 @@ if (app.S.dev.panel) {
   document.body.appendChild(b);
 }
 show(app.S.onboarded ? "home" : "onboard");
+syncPurchase();
 
 /* When running as a published web / Safari Home-Screen app (/v/<ver>/src/main.js), check own-origin version.txt
    so newly deployed builds load right away instead of waiting on Safari's HTML cache. */

@@ -105,3 +105,10 @@ export function nativeRestoreSave() {
 export function nativeAudioMode(mode = "playback") {
   post({ type: "audio", mode });
 }
+
+/* The Full Journey Pass through Apple's App Store (ios/Longcat/Purchases.swift, StoreKit 2). Each returns null in
+   a browser, where there is nothing to buy. */
+export const nativeIapPrice = async () => (await postAsync({ type: "iapProduct" }))?.price || null;
+export const nativeIapBuy = () => postAsync({ type: "iapBuy" });
+export const nativeIapRestore = () => postAsync({ type: "iapRestore" });
+export const nativeIapOwned = async () => !!(await postAsync({ type: "iapOwned" }))?.owned;

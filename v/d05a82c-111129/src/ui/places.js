@@ -5,8 +5,8 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
 import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_H, MAP_NODES } from "../art/index.js";
-import { PLACES, NEWYEAR_LETTER, VISITORS, ZONES, STEPS, FULL_JOURNEY_PRICE, placeById, stageOf } from "../content.js";
-import { openUnlockSheet } from "./unlock.js";
+import { PLACES, NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf } from "../content.js";
+import { openUnlockSheet, journeyPrice } from "./unlock.js";
 
 /* a stop being tried after the station says so, in place of its act */
 const actOf = (place) => (placeById(place).trial ? "Further stops · trial" : ACT_NAME[stageOf(place)] || "");
@@ -37,7 +37,7 @@ export function openPlaces() {
       <div class="jmap-next-info">
         <span class="eyebrow">${paywalled ? "Full Journey · " : "Next stop ready · "}Stop ${wi} of ${PLACES.length}</span>
         <b>${esc(wp.name)}</b>
-        <small>${paywalled ? `Unlock Stops 2–${PLACES.length} + Little Otter (${FULL_JOURNEY_PRICE})` : esc(wp.friend || wp.seat)}</small>
+        <small>${paywalled ? `Unlock Stops 2–${PLACES.length} + Little Otter (${journeyPrice()})` : esc(wp.friend || wp.seat)}</small>
       </div>
       <button class="btn primary small" data-go-next="${waiting}">${paywalled ? "Unlock" : unread.includes(waiting) ? "Open ✉" : "Go →"}</button>
     </div>`;
@@ -224,7 +224,7 @@ function openPlace(place) {
     <div class="row">
       ${here
         ? `<button class="btn" data-a="skies">Sky &amp; time</button>${place === "station" && (doneCount >= 3 || S.endingDone) ? `<button class="btn primary" data-a="ending">✉ 〈Cast Off〉</button>` : `<button class="btn primary" data-a="map">← Map</button>`}`
-        : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>${St.isPlacePaywalled(S, place) ? `Unlock (${FULL_JOURNEY_PRICE})` : "Go there"}</button><button class="btn" data-a="map">← Map</button>`}
+        : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>${St.isPlacePaywalled(S, place) ? `Unlock (${journeyPrice()})` : "Go there"}</button><button class="btn" data-a="map">← Map</button>`}
     </div>`);
   const go = el.querySelector("[data-a=go]");
   if (go) go.onclick = () => {

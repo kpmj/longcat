@@ -12,8 +12,8 @@
 import { app, show, esc, $, $$, sheet, closeSheet, toast, wireTaps } from "./app.js";
 import * as St from "../state.js";
 import { catKindSvg, guestSvg, nappingSvg, yarnSwatchSvg, wardrobeThumbSvg } from "../art/index.js";
-import { ZONES, ZONE_IDS, TIMES, STEPS, TREATS, FULL_JOURNEY_PRICE, YARN_PATTERNS, YARN_COLOR_NAMES, isAnimal, priceOf, catCoat, singerWords, singerNote, timeById, yarnName, garmentName, knitOf, knitName } from "../content.js";
-import { openUnlockSheet } from "./unlock.js";
+import { ZONES, ZONE_IDS, TIMES, STEPS, TREATS, YARN_PATTERNS, YARN_COLOR_NAMES, isAnimal, priceOf, catCoat, singerWords, singerNote, timeById, yarnName, garmentName, knitOf, knitName } from "../content.js";
+import { openUnlockSheet, journeyPrice } from "./unlock.js";
 
 /* the coin: a gold disc with a small fish. Drawn here until the art session draws one in the print's style */
 export const treatIcon = (s = 16) => `<svg class="treat" width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6" fill="#e6b84f" stroke="#3e2a3c" stroke-width="1.6"/><path d="M5.2 10c1.6-2.6 4.6-2.9 6.6-.9l2.4-1.7v5.2l-2.4-1.7c-2 2-5 1.7-6.6-.9z" fill="#3e2a3c"/></svg>`;
@@ -70,11 +70,11 @@ function renderStore(root) {
     ? `<button class="store-pass" data-a="unlock-pass">
         <span class="store-pass-art">${guestSvg("otter")}</span>
         <span class="store-pass-info">
-          <em class="eyebrow">Full Journey Pass · ${esc(FULL_JOURNEY_PRICE)}</em>
+          <em class="eyebrow">Full Journey Pass · ${esc(journeyPrice())}</em>
           <b>Unlock Stops 2–10 + Little Otter</b>
           <small>One-time unlock · includes Little Otter free</small>
         </span>
-        <span class="badge">${esc(FULL_JOURNEY_PRICE)}</span>
+        <span class="badge">${esc(journeyPrice())}</span>
       </button>`
     : "";
   root.innerHTML = `
