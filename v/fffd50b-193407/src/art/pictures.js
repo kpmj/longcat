@@ -208,7 +208,9 @@ export const PICTURES = {
     mitten: of("ride/mitten.png", 256, 200, { u: 6.8 }),
     yarn: of("ride/yarn.png", 256, 110, { u: 6.8 }),
     postbox: of("ride/postbox.png", 237, 512, { u: 1.95 }),
-    glove: of("ride/glove.png", 512, 158, { u: 2.06 }),
+    /* the station master's paw: a bear's, in a white glove (the designer's pick for a cuter hand, 2026-12-08, GPT 乙 on the page
+       tools/art/sets/interludes-hand.json) */
+    glove: of("ride/glove.png", 512, 217, { u: 2.06 }),
     pouch: of("ride/pouch.png", 439, 512, { u: 2.9 }),
   },
 };

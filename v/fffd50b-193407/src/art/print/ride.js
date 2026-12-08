@@ -139,8 +139,8 @@ export function rideShot(ride, shot, o = {}) {
         /* on the desk (its top at 200), or on the station's bench */
         const ph = bench ? 74 : 110, pw = (ph * RP.pouch.w) / RP.pouch.h, px = 90 - pw / 2, py = (bench ? 202 : 205) - ph, mouth = py + ph * 0.42;
         const card = `<g transform="translate(90 ${f(mouth)}) rotate(-4)"><g class="rd-card">${postcard(0.7, red)}</g></g>`;
-        const gy = bench ? py - 8 : py + 10, stamp = n >= 4 && !bench ? `<g transform="translate(${f(px + pw - 6)} ${f(gy + 30)})"><rect x="-6" y="0" width="12" height="7" rx="1.5" fill="${RED}"/><rect x="-3" y="-13" width="6" height="14" rx="3" fill="#8a6040"/></g>` : "";
-        const hand = `<g class="rd-glove">${ridePic("glove", "morning", px + pw - 18, gy, 122, { flip: true })}${stamp}</g>`;
+        const gy = bench ? py - 8 : py + 10, stamp = n >= 4 && !bench ? `<g transform="translate(${f(px + pw - 18)} ${f(gy + 34)})"><rect x="-6" y="0" width="12" height="7" rx="1.5" fill="${RED}"/><rect x="-3" y="-13" width="6" height="14" rx="3" fill="#8a6040"/></g>` : "";
+        const hand = `<g class="rd-glove">${/* the bear paw (the designer's pick): its fur at the wrist kept inside the taller iPhone screen */ ridePic("glove", "morning", px + pw - 30, gy, 110, { flip: true })}${stamp}</g>`;
         const ground = bench
           ? back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>`
           : desk();

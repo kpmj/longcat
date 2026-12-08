@@ -702,8 +702,9 @@ export const CHARM_DEEDS = {
 };
 /* THE RETURN TICKET, and what is written on its back: the twist the story keeps for the end of the line (the board
    docs/design/longcat-charms.md, twist 甲, which the designer chose: every invitation was written by her). The rides never
-   say it (RIDES above: "the twist is the return ticket's"). Her words, in her hand: DRAFTS, the designer's to edit. The back
-   can be read once all nine of her things are carried. */
+   say it (RIDES above: "the twist is the return ticket's"). Her words, in her hand: the designer read the three lines of the
+   back on 2026-12-08 and keeps them as they are (「照樣用」). The back can be read once all nine of her things are
+   carried. */
 export const RETURN_TICKET = {
   front: ["RETURN", "One capybara · cats ride free", "Bought last winter"],
   fare: "Fare: nine things of hers",
