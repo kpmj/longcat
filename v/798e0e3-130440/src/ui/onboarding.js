@@ -3,7 +3,7 @@
    which is also the tutorial. */
 import { app, show, sheet, closeSheet, esc, $, readVoice, prepareVoice, touchVoice } from "./app.js";
 import * as St from "../state.js";
-import { sceneSvg, letterSvg, judgeBustSvg, loaf, stampSvg } from "../art/index.js";
+import { sceneSvg, letterSvg, judgeBustSvg, loaf } from "../art/index.js";
 import { createHold, feedHold, rangeFrom, HOLD_SECONDS } from "../drill/range.js";
 import { audioContext, audioSink, wakeAudio, chime, demoNote, now } from "../audio/synth.js";
 import { closeMic } from "../audio/mic.js";
@@ -148,70 +148,52 @@ function storyStep(root, initialBeat = 0, replay = false) {
   const catsSleepSvg = bareSpecs.map((c, i) => loaf(0, 0, i === 1 ? -1 : 1, c, "sleep", 1.12, c.zone, "morning"));
 
   const warmScene = sliceSvg(sceneSvg({ place: "livingroom", time: "golden", garments: [], animate: true, landscape: true, grain: false, headItem: false, face: "ear-flick" }));
-  const onsenScene = sliceSvg(sceneSvg({ place: "onsen", time: "morning", garments: bareSpecs, baskets: [], animate: true, landscape: true, grain: false, headItem: false, face: "neutral" }));
   const coldScenes = {
     sleep: sliceSvg(sceneSvg({ place: "livingroom", time: "morning", garments: [], animate: true, landscape: true, grain: false, headItem: false, face: "content-sleep" })),
     look: sliceSvg(sceneSvg({ place: "livingroom", time: "morning", garments: [], animate: true, landscape: true, grain: false, headItem: false, face: "look-down" })),
     nod: sliceSvg(sceneSvg({ place: "livingroom", time: "morning", garments: [], animate: true, landscape: true, grain: false, headItem: false, face: "nod" })),
   };
 
-  /* Opening Animation V2: 6-beat cinematic sequence tying her unfinished knitting to the 10-stop line & postcards */
+  /* The opening, the designer's pick 甲 of the simpler-opening board (2026-12-08: 「我在想一開始在解釋整個故事有點複雜 可以把故事敘述
+     和內容簡化嗎」, then 「甲」): three sentences and the letter, where there were six screens. `pic` is the picture
+     each one keeps from the six (the stage's camera in styles.css and its layers below are keyed by it): 0 the warm
+     room, 2 the cold room, 3 the letter under the door, 4 the letter open. What left: her never casting off (her
+     last letter says it itself), the ten-stop ribbon (the map shows it), the packing screen (the button says it).
+     Where she went and why the judge goes after her stay, a sentence each (the designer asked for both the same day); her
+     death is never said, and every line stays true read again after the ending. */
   const BEATS = [
     {
-      eyebrow: "Memory · Her Living Room",
-      line: "She never knitted a row without singing it. One breath, one row — and she never once learned to cast off.",
+      pic: 0,
+      eyebrow: "Home",
+      line: "The Judge lived with an old knitter. She sang every row.",
       dur: 5200,
     },
     {
-      eyebrow: "Her Favourite Line · 10 Stops",
-      /* the designer, 2026-12-08: 「為什麼水豚會離開家 然後去尋找她 老婆婆一開始是去哪裡為什麼」, then 「改」. Where she went and
-         why the judge goes after her are said here: every autumn she rode her line to her friends, and last autumn
-         she did not come back (true on a second reading; her death is never said). */
-      line: "Every autumn she rode her line, ten stops, to sing with old friends. The Judge kept the chair warm.",
-      dur: 5200,
+      pic: 2,
+      eyebrow: "Last Autumn",
+      line: "Every autumn she took the train to see old friends. Last autumn, she did not come back.",
+      dur: 6400,
     },
     {
-      eyebrow: "Last Winter",
-      line: "Last autumn she went as always. Winter came; she did not come back. The Judge did not get up.",
-      dur: 5200,
-    },
-    {
+      pic: 3,
       eyebrow: "One Cold Morning",
-      line: "Until one cold morning, a letter slipped under the door — postmarked from the mountain hot spring.",
+      line: "Then a letter came. Her handwriting.",
       dur: 0,
     },
     {
-      eyebrow: "A Familiar Handwriting",
-      line: "It knew the handwriting at once. On the back, where to write to her.",
-      dur: 0,
-    },
-    {
+      pic: 4,
       eyebrow: "Stop 1 of 10 · Hot Spring",
-      line: "So the Judge packed the basket and the unfinished rows, gathered the three cats, and set off for the first stop.",
+      line: "On the back, where to write to her.",
       dur: 0,
     },
   ];
-
-  const routeRibbon = `
-    <div class="st-route-strip" id="st-route-strip" hidden>
-      <p class="eyebrow">Ten Stops Along Her Line</p>
-      <div class="st-route-row">
-        <span class="st-r-stop">${stampSvg("onsen")}<b>1. Hot spring</b></span>
-        <span class="st-r-dots">•••</span>
-        <span class="st-r-stop">${stampSvg("shrine")}<b>4. Shrine</b></span>
-        <span class="st-r-dots">•••</span>
-        <span class="st-r-stop">${stampSvg("harbourmarket")}<b>8. Market</b></span>
-        <span class="st-r-dots">•••</span>
-        <span class="st-r-stop">${stampSvg("station")}<b>10. Station</b></span>
-      </div>
-    </div>`;
+  const LAST = BEATS.length - 1, LETTER = BEATS.findIndex((x) => x.pic === 4);
 
   root.innerHTML = `
     <section class="st-theater" id="st-theater" data-beat="0">
       <div class="st-stage" id="st-stage">
         <div class="st-scene warm" id="st-warm">${warmScene}</div>
         <div class="st-scene cold st-layer-off" id="st-cold">${coldScenes.sleep}</div>
-        <div class="st-scene onsen st-layer-off" id="st-onsen">${onsenScene}</div>
         <div class="st-warm-glow" id="st-warm-glow"></div>
         <svg class="st-overlay" id="st-overlay" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
           <defs>
@@ -241,12 +223,11 @@ function storyStep(root, initialBeat = 0, replay = false) {
         <div class="st-dots" id="st-dots">${BEATS.map((_, i) => `<button type="button" class="st-dot" data-b="${i}" aria-label="Story part ${i + 1}"></button>`).join("")}</div>
         <button type="button" class="st-skip" data-a="skip">${replay ? "Close ✕" : "Skip ›"}</button>
       </div>
-      ${routeRibbon}
       <button type="button" class="st-open-pill" id="st-open-pill" hidden>✉ Tap the letter to open</button>
       <div class="st-letter-card" id="st-letter-card" hidden>
         <div class="st-let-pic">${letterSvg({ place: "onsen", special: false })}</div>
         ${p.letter.map((l) => `<p>${esc(l)}</p>`).join("")}
-        <div class="st-let-ps">P.S. Bring the cats. Bring whatever is on the needles. Write back from every stop.</div>
+        <div class="st-let-ps">P.S. Bring the cats. Bring the knitting. Write back.</div>
         <div class="st-let-back"><small>On the back</small>${RETURN_ADDRESS.map((l) => `<span>${esc(l)}</span>`).join("")}</div>
       </div>
       <div class="st-caption">
@@ -274,68 +255,59 @@ function storyStep(root, initialBeat = 0, replay = false) {
     if (!ST) return;
     clearTimeout(ST.timer); ST.timer = 0;
     ST.beat = b;
-    const info = BEATS[b];
-    $("#st-theater", root).dataset.beat = String(b);
+    const info = BEATS[b], pic = info.pic;
+    $("#st-theater", root).dataset.beat = String(pic);
     $("#st-eyebrow", root).textContent = info.eyebrow;
     $("#st-line", root).textContent = info.line;
     root.querySelectorAll(".st-dot").forEach((d, i) => d.classList.toggle("on", i === b));
 
     const coldEl = $("#st-cold", root);
-    const wantCold = b <= 2 ? "sleep" : b === 3 ? "look" : "nod";
+    const wantCold = pic <= 2 ? "sleep" : pic === 3 ? "look" : "nod";
     if (ST.coldKey !== wantCold) {
       coldEl.innerHTML = coldScenes[wantCold];
       ST.coldKey = wantCold;
     }
-    const isWarm = b <= 1;
-    const isOnsen = b === 5;
-    coldEl.classList.toggle("st-layer-off", isWarm || isOnsen);
-    coldEl.classList.toggle("st-clock-spin", b === 2);
-    $("#st-onsen", root).classList.toggle("st-layer-off", !isOnsen);
-    $("#st-overlay", root).classList.toggle("st-layer-off", isOnsen);
+    const isWarm = pic <= 1;
+    coldEl.classList.toggle("st-layer-off", isWarm);
+    coldEl.classList.toggle("st-clock-spin", pic === 2);
     $("#st-warm-glow", root).classList.toggle("st-layer-off", !isWarm);
     $("#st-knitter", root).classList.toggle("st-faded", !isWarm);
-    $("#st-snow", root).classList.toggle("st-layer-off", isWarm || isOnsen);
+    $("#st-snow", root).classList.toggle("st-layer-off", isWarm);
     $("#st-basket", root).classList.toggle("st-knitting", isWarm);
     $("#st-notes", root).classList.toggle("st-layer-off", !isWarm);
-    $("#st-door-light", root).classList.toggle("st-layer-off", b !== 3);
+    $("#st-door-light", root).classList.toggle("st-layer-off", pic !== 3);
 
-    $("#st-cats", root).innerHTML = isWarm ? renderCats(true, false) : b === 2 ? renderCats(false, false) : renderCats(true, true);
+    $("#st-cats", root).innerHTML = isWarm ? renderCats(true, false) : pic === 2 ? renderCats(false, false) : renderCats(true, true);
 
     const envSlot = $("#st-env-slot", root);
-    if (b === 3) {
+    if (pic === 3) {
       envSlot.innerHTML = `<g class="st-env" id="st-env-svg"><rect x="-42" y="-26" width="84" height="52" rx="6" fill="#fbf4e4" stroke="#262122" stroke-width="2.2"/><path d="M-40 -24 L0 6 L40 -24" fill="none" stroke="#262122" stroke-width="2" stroke-linejoin="round"/><rect x="18" y="-20" width="14" height="16" fill="#5d8ba3" stroke="#262122" stroke-width="1.3"/><circle cx="0" cy="5" r="7" fill="#bf452d" stroke="#262122" stroke-width="1.5"/></g>`;
       const envEl = $("#st-env-svg", root);
-      if (envEl) envEl.onclick = (e) => { e.stopPropagation(); applyBeat(4, true); };
+      if (envEl) envEl.onclick = (e) => { e.stopPropagation(); applyBeat(LETTER, true); };
     } else {
       envSlot.innerHTML = "";
     }
 
-    $("#st-route-strip", root).hidden = b !== 1;
-    $("#st-open-pill", root).hidden = b !== 3;
-    $("#st-letter-card", root).hidden = b !== 4;
+    $("#st-open-pill", root).hidden = pic !== 3;
+    $("#st-letter-card", root).hidden = pic !== 4;
 
     const nextBtn = $("#st-next", root);
-    if (b < 3) {
+    if (pic < 3) {
       nextBtn.textContent = "Next";
       nextBtn.className = "btn st-ghost-btn big";
-    } else if (b === 3) {
+    } else if (pic === 3) {
       nextBtn.textContent = "Open the letter";
       nextBtn.className = "btn primary big";
-    } else if (b === 4) {
-      nextBtn.textContent = "Pack the needles →";
-      nextBtn.className = "btn primary big";
     } else {
-      nextBtn.textContent = replay ? "Done" : "Step into Stop 1: Hot Spring →";
+      nextBtn.textContent = replay ? "Done" : "Set off for the hot spring →";
       nextBtn.className = "btn primary big";
     }
 
     if (withSound) {
-      if (b === 0) playStoryMotif([69, 60, 62, 65, 67], 0.36, 0.42);
-      else if (b === 1) playStoryMotif([64, 67, 69, 72], 0.34, 0.36);
-      else if (b === 2) playStoryMotif([65, 60], 0.58, 0.26);
-      else if (b === 3) playEnvelopeSlide();
-      else if (b === 4) playStoryMotif([69, 60, 62, 65], 0.34, 0.45);
-      else if (b === 5) playStoryMotif([60, 64, 67, 72], 0.28, 0.46);
+      if (pic === 0) playStoryMotif([69, 60, 62, 65, 67], 0.36, 0.42);
+      else if (pic === 2) playStoryMotif([65, 60], 0.58, 0.26);
+      else if (pic === 3) playEnvelopeSlide();
+      else if (pic === 4) playStoryMotif([69, 60, 62, 65], 0.34, 0.45);
     }
 
     if (info.dur > 0) {
@@ -345,20 +317,20 @@ function storyStep(root, initialBeat = 0, replay = false) {
   };
 
   $("[data-a=skip]", root).onclick = leaveStory;
-  $("#st-open-pill", root).onclick = () => applyBeat(4, true);
+  $("#st-open-pill", root).onclick = () => applyBeat(LETTER, true);
   $("#st-stage", root).onclick = () => {
     if (!ST) return;
-    if (ST.beat < 5) applyBeat(ST.beat + 1, true);
+    if (ST.beat < LAST) applyBeat(ST.beat + 1, true);
   };
   $("#st-next", root).onclick = () => {
-    if (ST.beat < 5) applyBeat(ST.beat + 1, true);
+    if (ST.beat < LAST) applyBeat(ST.beat + 1, true);
     else leaveStory();
   };
   root.querySelectorAll(".st-dot").forEach((d) => {
     d.onclick = () => applyBeat(Number(d.dataset.b), true);
   });
 
-  applyBeat(Math.max(0, Math.min(5, initialBeat)), true);
+  applyBeat(Math.max(0, Math.min(LAST, initialBeat)), true);
 }
 
 /* Before the phone's own question: what the judge listens for and what it never keeps.
