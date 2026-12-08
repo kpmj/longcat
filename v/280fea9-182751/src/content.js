@@ -576,6 +576,92 @@ export const PLACES = [
 export const ROUTE_IDS = PLACES.filter((p) => !p.trial).map((p) => p.id);
 export const END_ID = ROUTE_IDS[ROUTE_IDS.length - 1];
 export const PLACE_IDS = PLACES.map((p) => p.id);
+
+/* The rides between the stops (the designer chose 丁 on the board docs/design/longcat-interludes, 2026-12-08: the train
+   window, then the pouch). The judge follows her down her line, thinking she is a stop ahead. At each stop's end its
+   friend hands the judge one thing of hers; the seat across fills with them. Every ride is the same seven shots
+   (ui/ride.js): the friend and her thing (`off`), the post box (`post`), the train (`board`), the window (`seat`),
+   the window passing to the next stop (`pass`), the platform there (`arrive`), and the pouch at the end of the line
+   (`pouch`). One line each, the narrator's: every one stays true read again after the ending, and her death is never
+   said. The twist ("every letter is hers") is the return ticket's, not the rides'. All drafts, the designer's to edit.
+   `time`: the light the ride leaves in and arrives in. */
+export const RIDES = [
+  { to: "jungle", thing: "counter", time: ["morning", "morning"], lines: {
+    off: "The monkey kept her row counter. It clicks it when anyone sings.",
+    post: "A postcard home. It went in on the second try.",
+    board: "The monkey got on. Then it got off.",
+    seat: "It took the window. The seat across stayed empty.",
+    pass: "Snow, then steam, then leaves.",
+    arrive: "The birds were already singing her chorus.",
+    pouch: "At the end of the line, someone read the address. He kept it." } },
+  { to: "teaterrace", thing: "pipe", time: ["morning", "morning"], lines: {
+    off: "The birds had her pitch pipe. She blew one note before every row.",
+    post: "The second postcard home.",
+    board: "A red bird tapped on the window. In time.",
+    seat: "Her pitch pipe went on the seat across.",
+    pass: "Leaves, then light, then rows of tea.",
+    arrive: "The kettle was already warm.",
+    pouch: "He kept that one too." } },
+  { to: "shrine", thing: "cup", time: ["morning", "golden"], lines: {
+    off: "Her cup. The cozy is one row short.",
+    post: "The third postcard home.",
+    board: "The tanuki poured tea. The train started. The judge didn't blink.",
+    seat: "Three of her things on the seat across.",
+    pass: "Tea rows, then maples, then red gates.",
+    arrive: "A white fox on the steps. It had been waiting.",
+    pouch: "Three now. He read each one." } },
+  { to: "bookterrace", thing: "ema", time: ["golden", "morning"], lines: {
+    off: "Her wish, from last autumn. The judge's name is on the string. It didn't read the rest.",
+    post: "The fourth postcard home.",
+    board: "The fox bowed twice. The judge bowed once. The fox waited.",
+    seat: "Her wish went on the seat across, face down.",
+    pass: "Red gates, then pines, then the sea.",
+    arrive: "A bookshop by the sea. Quiet, please. Singing excepted.",
+    pouch: "He stamped something on it first." } },
+  { to: "sunflower", thing: "book", time: ["morning", "morning"], lines: {
+    off: "Her library book. Overdue since autumn. Still on page one.",
+    post: "The fifth postcard home. The owl checked the stamp.",
+    board: "The owl stamped the book overdue. The judge paid one dried fish.",
+    seat: "How to Cast Off, on the seat across. Page one.",
+    pass: "The sea, then a hill of sunflowers.",
+    arrive: "Sunflowers taller than the hedgehog.",
+    pouch: "Five. Stamped, and kept." } },
+  { to: "rainyeaves", thing: "seeds", time: ["golden", "golden"], lines: {
+    off: "She planted these. The packet says: for next summer.",
+    post: "The sixth postcard home.",
+    board: "The hedgehog hid in its hat. The hat rolled after the train.",
+    seat: "Six of her things on the seat across.",
+    pass: "Sunflowers, then clouds, then rain.",
+    arrive: "Rain down the copper chain. A frog under a leaf.",
+    pouch: "Six. The stamp went thunk." } },
+  { to: "harbourmarket", thing: "pattern", time: ["morning", "night"], lines: {
+    off: "The frog kept her pattern dry. The last row is written in. Not knitted.",
+    post: "The seventh postcard home, a little damp.",
+    board: "The frog shared its leaf. It covered the judge's nose.",
+    seat: "It rained all day. The train waited. So did the judge.",
+    pass: "Then the rain stopped. Then lanterns.",
+    arrive: "Lanterns on the pier. Someone was cooking.",
+    pouch: "The ink on the stamp was red." } },
+  { to: "kitevalley", thing: "mitten", time: ["night", "morning"], lines: {
+    off: "One mitten. She couldn't finish the other. Her hands, he said.",
+    post: "The eighth postcard home.",
+    board: "Shiba packed takoyaki for the way. The cats ate it.",
+    seat: "Eight of her things on the seat across.",
+    pass: "Lanterns, then the sea, then clouds below.",
+    arrive: "Kites already up, over a sea of clouds.",
+    pouch: "Eight. Red ink, and kept." } },
+  { to: "station", thing: "yarn", time: ["golden", "night"], lines: {
+    off: "Her kite's tail was the last of her red wool.",
+    post: "The ninth postcard home.",
+    board: "The momonga rode on the roof to the end of the bridge.",
+    seat: "The seat across was full now.",
+    pass: "Everyone else got off before the snow.",
+    arrive: "The end of the line.",
+    pouch: "Someone had been waiting, with a bundle." } },
+].map((r, i) => ({ ...r, from: ROUTE_IDS[i], n: i + 1 }));
+export const RIDE_SHOTS = ["off", "post", "board", "seat", "pass", "arrive", "pouch"];
+/* the ride that comes into a stop, if one does (none into the first, none into a stop being tried) */
+export const rideInto = (to) => RIDES.find((r) => r.to === to) || null;
 export const HEAD_ITEMS = {
   yuzu: "a yuzu", acorn: "an acorn", egg: "an onsen egg", towel: "a folded towel", oke: "a tiny bath bucket",
   ticket: "a return train ticket", ekiben: "a station lunch box", toyloco: "a toy steam engine",

@@ -5,7 +5,7 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast, shownTime, VOICE_MODES, LANE_MODES } from "./app.js";
 import { lastTakeText } from "../drill/pitchlog.js";
 import * as St from "../state.js";
-import { ZONES, timeById, garmentName, sylFor, drillEditCount, placeById } from "../content.js";
+import { ZONES, timeById, garmentName, sylFor, drillEditCount, placeById, RIDES } from "../content.js";
 import { DEFAULT_RANGE, planTake, chordOf, CHORD_SPLIT, HEAD_DELAY } from "../drill/drills.js";
 import { noteName } from "../audio/pitch.js";
 import { setMuted, hum, audioContext, now, demoNote, prepareDemo, audioState, audioReport, playBuffer, pianoChord, preparePiano, setFxFiles, setDrillFiles, prepareDrill, endDrill, tick, click, chime, noteCue } from "../audio/synth.js";
@@ -62,6 +62,7 @@ function render(root) {
       <div class="card"><h4>Help</h4>
         <div class="set"><span><b>Opening story (V2)</b><small>Replay the 6-part full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
         <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
+        <div class="set rides-set"><span><b>The rides between stops</b><small>Watch the ride into any stop (1 is the hot spring to the jungle)</small></span><span class="ride-picks">${RIDES.map((r) => `<button class="btn small" data-ride="${r.to}" aria-label="The ride to ${esc(placeById(r.to).name)}">${r.n}</button>`).join("")}</span></div>
         <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all locations, times of day &amp; Little Otter</span></label>
         <label class="toggle"><input type="checkbox" data-a="free-treats" ${S.dev.freeTreats ? "checked" : ""}><span>Unlimited treats (9,999 in Store)</span></label>
         <label class="toggle"><input type="checkbox" data-a="all-items" ${S.dev.allItems ? "checked" : ""}><span>Wear every stop’s head item (off: each stop’s own progress)</span></label>
@@ -88,6 +89,8 @@ function render(root) {
   $("[data-a=letters]", root).onchange = (e) => { S.settings.letterNotify = e.target.checked; app.save(); if (e.target.checked) toast("Noted. Notifications aren’t built yet; letters show up in the game."); };
   $("[data-a=story]", root).onclick = () => { audioContext(); show("onboard", { step: "story", replay: true }); };
   $("[data-a=ending]", root).onclick = () => { audioContext(); show("ending", { replay: true }); };
+  /* the rides, for looking at them without singing every stop (ui/ride.js); back here after */
+  $$("[data-ride]", root).forEach((b) => (b.onclick = () => { audioContext(); show("ride", { to: b.dataset.ride, done: () => show("settings") }); }));
   $("[data-a=unlock-locations]", root).onchange = (e) => {
     const on = e.target.checked;
     St.setAllLocations(S, on);

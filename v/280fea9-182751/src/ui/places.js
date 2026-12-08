@@ -5,8 +5,9 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
 import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_NODES, mapHeight } from "../art/index.js";
-import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf } from "../content.js";
+import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf, rideInto } from "../content.js";
 import { openUnlockSheet, journeyPrice } from "./unlock.js";
+import { arriveAt } from "./ride.js";
 
 /* the stops this save's journey has: the ten of her line, and the five being tried only under Dev tools → Review stops */
 const stops = () => St.placeList(app.S);
@@ -229,7 +230,8 @@ function openPlace(place) {
       ${here
         ? `<button class="btn" data-a="skies">Sky &amp; time</button>${place === "station" && (doneCount >= 3 || S.endingDone) ? `<button class="btn primary" data-a="ending">✉ 〈Cast Off〉</button>` : `<button class="btn primary" data-a="map">← Map</button>`}`
         : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>${St.isPlacePaywalled(S, place) ? `Unlock (${journeyPrice()})` : "Go there"}</button><button class="btn" data-a="map">← Map</button>`}
-    </div>`);
+    </div>
+    ${rideInto(place) && St.rideSeen(S, place) ? `<button class="linkish ride-again" data-a="ride">▶ The way here, again</button>` : ""}`);
   const go = el.querySelector("[data-a=go]");
   if (go) go.onclick = () => {
     if (St.isPlacePaywalled(S, place)) return openUnlockSheet({ targetPlace: place, onUnlock: () => travel(place) });
@@ -242,6 +244,9 @@ function openPlace(place) {
   if (en) en.onclick = () => { closeSheet(true); show("ending", { replay: false }); };
   const mp = el.querySelector("[data-a=map]");
   if (mp) mp.onclick = () => openPlaces();
+  /* the ride into this stop again (ui/ride.js); it ends where the player is */
+  const rd = el.querySelector("[data-a=ride]");
+  if (rd) rd.onclick = () => { closeSheet(true); show("ride", { to: place }); };
 }
 
 /* Preview card for the Next Stop or any future locked stop along the 10-stop journey. */
@@ -286,7 +291,8 @@ function travel(place) {
   const S = app.S;
   if (place !== "onsen" && !St.canTravel(S)) return toast("Finish your first garment at the hot spring first");
   if (St.isPlacePaywalled(S, place)) return openUnlockSheet({ targetPlace: place, onUnlock: () => travel(place) });
-  if (St.goTo(S, place)) { app.save(); show("home"); }
+  /* the ride there, the first time (ui/ride.js), then Home */
+  if (St.goTo(S, place)) { app.save(); arriveAt(place); }
 }
 
 /* A letter: two lines of invitation, and a choice. Reading it never moves the player. */

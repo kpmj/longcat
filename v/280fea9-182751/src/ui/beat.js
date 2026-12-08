@@ -14,6 +14,7 @@ import { chime } from "../audio/synth.js";
 import { openCard } from "./album.js";
 import { revealItem, itemLine } from "./prize.js";
 import { openUnlockSheet } from "./unlock.js";
+import { arriveAt } from "./ride.js";
 
 function render(root, { place, time }) {
   const S = app.S, real = app.real();
@@ -75,12 +76,13 @@ function render(root, { place, time }) {
     if (tr && nextPlace) tr.onclick = () => {
       finishBeat();
       if (St.isPlacePaywalled(S, nextPlace)) {
-        return openUnlockSheet({ targetPlace: nextPlace, onUnlock: () => { St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); show("home"); } });
+        return openUnlockSheet({ targetPlace: nextPlace, onUnlock: () => { St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); arriveAt(nextPlace); } });
       }
       St.readLetter(S, nextPlace);
       St.goTo(S, nextPlace);
       app.save();
-      show("home");
+      /* the ride there, the first time (ui/ride.js), then Home */
+      arriveAt(nextPlace);
     };
     const endBtn = $("[data-a=ending]", root);
     if (endBtn) endBtn.onclick = () => { finishBeat(); show("ending"); };

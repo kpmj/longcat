@@ -4,6 +4,7 @@ import "./ui/home.js";
 import "./ui/take-screen.js";
 import "./ui/beat.js";
 import "./ui/ending.js";
+import "./ui/ride.js";
 import "./ui/wardrobe.js";
 import "./ui/album.js";
 import "./ui/places.js";

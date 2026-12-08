@@ -5,7 +5,7 @@
 import {
   STEPS, ZONE_IDS, TIME_IDS, TIMES, PLACES, PLACE_IDS, ROUTE_IDS, OPEN_AFTER, CALENDAR_LAUNCH, VISIT_MONTHS, VISITORS,
   TUTORIAL_FACES, MIX_LINE, placeById, timeById, garmentLook, garmentName, kindFor, yarnFor,
-  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS,
+  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS, rideInto,
 } from "./content.js";
 import { drillForStep } from "./drill/drills.js";
 
@@ -55,6 +55,7 @@ export function freshSave(real = new Date()) {
     tips: [],                        // one-time tips already shown
     said: [],                        // syllables the cat has already said once on its own
     heard: [],                       // drills the player has met (ids): their card does not come up by itself again; see heardDrill
+    rides: [],                       // the stops whose ride in has been seen (content.js RIDES); see rideToShow
     lag: null,                       // seconds this phone and singer run behind the beat, as the last takes measured it; see keepLag
     marks: { album: 0, wardrobe: 0 }, // how much the album and wardrobe held when last opened (the dock's dots)
     cats: [...FREE_CATS],            // the singers that are the player's for good: cat kinds and animal ids
@@ -155,6 +156,9 @@ export function migrate(o, real = new Date()) {
   if (!PLACE_IDS.includes(S.here)) S.here = "onsen";
   if (!Array.isArray(S.tips)) S.tips = [];
   if (!Array.isArray(S.said)) S.said = [];
+  /* 2026-12-08: the rides between the stops. A save from before has seen none: each plays once, the first time its
+     stop is reached after this, and is on the map after that */
+  S.rides = Array.isArray(o.rides) ? [...new Set(o.rides.filter((id) => typeof id === "string" && rideInto(id)))] : [];
   S.lag = Number.isFinite(o.lag) ? Math.min(LAG_KEEP_MAX, Math.max(0, o.lag)) : null;
   /* 2026-11-24: the drills the player has met. A save from before has met the drill of every step it has sung */
   if (!Array.isArray(o.heard)) {
@@ -399,6 +403,16 @@ export function setFreeTreats(S, on) {
   S.dev = S.dev || {};
   S.dev.freeTreats = !!on;
   return { on: S.dev.freeTreats, total: treatsOf(S) };
+}
+
+/* The ride into a stop (content.js RIDES; ui/ride.js): it plays by itself the first time the stop is reached, once,
+   and can be watched again from the stop's card on the map. `rideToShow` is the ride to play on arriving, or null */
+export const rideSeen = (S, to) => Array.isArray(S.rides) && S.rides.includes(to);
+export const rideToShow = (S, to) => (rideInto(to) && !rideSeen(S, to) ? rideInto(to) : null);
+export function seeRide(S, to) {
+  if (!rideInto(to) || rideSeen(S, to)) return false;
+  S.rides = [...(Array.isArray(S.rides) ? S.rides : []), to];
+  return true;
 }
 
 export function goTo(S, place) {
