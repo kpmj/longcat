@@ -1,8 +1,10 @@
 /* The rides between the stops (content.js RIDES, ui/ride.js): one picture per shot, 180 x 320, drawn to fill the
    phone (sliced). the designer chose them on the board docs/design/longcat-interludes (丁: the train window, then the pouch,
-   2026-12-08). The places, their friends, the engine and the judge are the game's own; the carriage, the station
-   sign, the post box, her nine things, the glove and the pouch are drawn here (Claude's versions on the pick page
-   tools/art/sets/interludes.json) until the designer's picks put pictures in their place.
+   2026-12-08). The places, their friends, the engine and the judge are the game's own; the carriage, her nine things,
+   the post box, the station master's glove and his pouch are GPT's pictures (the designer's picks on the page
+   tools/art/sets/interludes.json, all GPT, 2026-12-08: PICTURES.ride), lit for the time of day; the station sign,
+   the postcards and the letter are drawn here. Each picture's drawing in code stays as its stand-in (RIDE_PARTS, the
+   pick page's "Claude").
    What moves is CSS (ART_CSS, `rd-*`): translate and opacity only, so no pivot can drift in WKWebView. Keep the
    things that matter inside x 18 to 162: on the iPhone app's taller screen the sides are cut. */
 import { PICTURES, inLight, picture } from "../pictures.js";
@@ -59,23 +61,39 @@ export const RIDE_THINGS = {
   mitten: `<path d="M-6 9v-12q0 -8 7 -8q7 0 7 8v12z" fill="${RED}" stroke="#8a2e1e" stroke-width="1.2"/><path d="M-6 -1q-5 -1 -5 -6q0 -3 3 -3" fill="${RED}" stroke="#8a2e1e" stroke-width="1.2"/><path d="M-6 6h14" stroke="#f3e6cf" stroke-width="2.2"/>`,
   yarn: `<circle r="8.5" fill="${RED}" stroke="#8a2e1e" stroke-width="1.2"/><path d="M-6 -4q6 -3 12 2M-7 1q7 -2 13 3M-4 6q4 -1 8 0" fill="none" stroke="#e8846c" stroke-width="1"/><path d="M7 4q8 4 4 10" fill="none" stroke="${RED}" stroke-width="1.4"/>`,
 };
-const thing = (id, x, y, k = 1, cls = "") => `<g transform="translate(${f(x)} ${f(y)})"><g class="${cls}"><g transform="scale(${k})">${RIDE_THINGS[id] || ""}</g></g></g>`;
+const RP = PICTURES.ride || {};
+/* a picture of the rides, `long` units on its long side, lit for the time; flip: turned over left to right */
+const ridePic = (id, time, x, y, long, o = {}) => {
+  const p = RP[id], s = long / Math.max(p.w, p.h), w = p.w * s, h = p.h * s;
+  return `<g${o.flip ? ` transform="translate(${f(2 * x + w)} 0) scale(-1 1)"` : ""}>${picture(inLight(p, time), f(x), f(y), f(w), f(h))}</g>`;
+};
+const thing = (id, x, y, k = 1, cls = "", time = "morning") => {
+  if (RP[id]) { const p = RP[id], long = 17 * k, s = long / Math.max(p.w, p.h); return `<g transform="translate(${f(x)} ${f(y)})"><g class="${cls}">${ridePic(id, time, -(p.w * s) / 2, -(p.h * s) / 2, long)}</g></g>`; }
+  return `<g transform="translate(${f(x)} ${f(y)})"><g class="${cls}"><g transform="scale(${k})">${RIDE_THINGS[id] || ""}</g></g></g>`;
+};
 
 /* the carriage: a box seat by the window, the judge on the left, her seat across on the right */
-const WIN = { x: 14, y: 34, w: 152, h: 112 };
+const WIN = { x: 14, y: 34, w: 152, h: 112, r: 10 }, WIN_PIC = { x: 19, y: 86, w: 142, h: 91, r: 6 };
 let clipN = 0;
 function windowView(from, to, times, o = {}) {
-  const id = `rd-win-${++clipN}`, { x, y, w, h } = WIN, ph = (w * 16) / 9, top = y - ph * 0.22;
+  const pic = !!RP.carriage && !o.drawn, id = `rd-win-${++clipN}`, { x, y, w, h, r } = pic ? WIN_PIC : WIN, ph = (w * 16) / 9, top = y - ph * 0.22;
   const a = picture(backOf(from, times[0]) || {}, x, top, w, ph, "xMidYMid slice");
   /* the next stop comes in from the right, behind a diagonal edge */
   const b = to ? `<g class="rd-pass"><g clip-path="url(#${id}-b)">${picture(backOf(to, times[1]) || {}, x, top, w, ph, "xMidYMid slice")}</g><path d="M${x} ${y}L${x - 26} ${y + h}" stroke="${CARD}" stroke-width="3" opacity=".6"/></g>` : "";
   const snow = o.snow ? `<g class="rd-snow">${Array.from({ length: 26 }, (_, k) => `<circle cx="${f(x + ((k * 37) % w))}" cy="${f(y + ((k * 53) % h))}" r="${1 + (k % 3) * 0.6}" fill="${CARD}" opacity=".9"/>`).join("")}</g>` : "";
-  return `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></clipPath><clipPath id="${id}-b"><path d="M${x} ${y}H${x + w + 30}V${y + h}H${x - 26}Z"/></clipPath></defs>`
+  return `<defs><clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/></clipPath><clipPath id="${id}-b"><path d="M${x} ${y}H${x + w + 30}V${y + h}H${x - 26}Z"/></clipPath></defs>`
     + `<g clip-path="url(#${id})">${a}${b}${to ? speed(x + 8, y + 30, w * 0.6) : ""}${snow}</g>`
-    + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="${WOOD2}" stroke-width="5"/><path d="M${x} ${y + h * 0.42}h${w}" stroke="${WOOD2}" stroke-width="3"/>`;
+    + (pic ? "" : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="none" stroke="${WOOD2}" stroke-width="5"/><path d="M${x} ${y + h * 0.42}h${w}" stroke="${WOOD2}" stroke-width="3"/>`);
 }
 function carriage(win, o = {}) {
   const things = o.things || [];
+  if (RP.carriage && !o.drawn) {
+    /* the right seat's cushion runs from x 123, its top at 230: rows of three, the front row first, the back drawn
+       first so the front lies over it */
+    const heap = things.map((id, k) => ({ id, k, r: Math.floor(k / 3), c: k % 3 })).sort((a, b) => b.r - a.r)
+      .map((t) => thing(t.id, 131 + t.c * 14 + (t.r % 2) * 4, 247 - t.r * 11, 0.86, t.k === things.length - 1 && o.newest ? "rd-pop" : "", o.time)).join("");
+    return win + picture(RP.carriage, 0, 0, RIDE_W, RIDE_H, "xMidYMid slice") + heap + (o.judge ? judgeAt(o.judge, -14, 104, 104) : "");
+  }
   return rr(-4, -4, RIDE_W + 8, RIDE_H + 8, { fill: WOOD, r: 0 }) + Array.from({ length: 6 }, (_, k) => `<path d="M-4 ${8 + k * 26}H${RIDE_W + 4}" stroke="${WOOD2}" stroke-width=".8" opacity=".5"/>`).join("")
     + `<path d="M6 14H174" stroke="${BRASS}" stroke-width="2.6" stroke-linecap="round"/><path d="M6 22H174" stroke="${BRASS}" stroke-width="1.6" stroke-linecap="round"/>${Array.from({ length: 22 }, (_, k) => `<path d="M${10 + k * 7.6} 14l3.8 8" stroke="${BRASS}" stroke-width=".7" opacity=".8"/>`).join("")}`
     + win
@@ -102,15 +120,33 @@ export function rideShot(ride, shot, o = {}) {
   const things = o.things || [ride.thing];
   const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${RIDE_W} ${RIDE_H}" preserveAspectRatio="xMidYMid slice" class="rd-svg" role="img" aria-hidden="true">${inner}</svg>`;
   switch (shot) {
-    case "off": return wrap(back(from, t0) + platform() + judgeAt(J.neutral || "", -10, 120, 108) + friend(from, t0, 84, 234, 76, { bottom: true, cls: "rd-hop" }) + thing(ride.thing, 122, 228, 1.15, "rd-pop"));
-    case "post": return wrap(back(from, t0) + rr(0, 0, RIDE_W, RIDE_H, { fill: CARD, r: 0, op: 0.3 }) + platform(250) + postbox(96, 150, 1.25) + `<g transform="translate(96 150) rotate(-14)"><g class="rd-drop">${postcard(1.05)}</g></g>` + judgeAt(J.look || J.neutral || "", -40, 150, 96));
+    case "off": return wrap(back(from, t0) + platform() + judgeAt(J.neutral || "", -10, 120, 108) + friend(from, t0, 84, 234, 76, { bottom: true, cls: "rd-hop" }) + thing(ride.thing, 122, 226, 1.25, "rd-pop", t0));
+    case "post": {
+      /* GPT's post box: 130 tall, its slot at 30 % of its height */
+      const box = RP.postbox ? ridePic("postbox", t0, 96 - (130 * RP.postbox.w) / RP.postbox.h / 2, 121, 130) : postbox(96, 150, 1.25), slot = RP.postbox ? 121 + 130 * 0.3 : 150;
+      return wrap(back(from, t0) + rr(0, 0, RIDE_W, RIDE_H, { fill: CARD, r: 0, op: 0.3 }) + platform(250) + box + `<g transform="translate(96 ${f(slot)}) rotate(-14)"><g class="rd-drop">${postcard(1.05)}</g></g>` + judgeAt(J.look || J.neutral || "", -40, 150, 96));
+    }
     case "board": return wrap(back(from, t0) + platform() + `<g class="rd-train">${engine(t0, -30, 168, 210)}${steam(36, 160)}</g>` + friend(from, t0, 112, 252, 62, { bottom: true, cls: "rd-hop", flip: true }));
-    case "seat": return wrap(carriage(windowView(from, null, [t0, t1], { snow: from === "onsen" }), { things, newest: true, judge: J.neutral }));
-    case "pass": return wrap(carriage(windowView(from, to, [t0, t1], { snow: to === "station" }), { things, judge: J.ear || J.neutral }));
+    case "seat": return wrap(carriage(windowView(from, null, [t0, t1], { snow: from === "onsen" }), { things, newest: true, judge: J.neutral, time: t0 }));
+    case "pass": return wrap(carriage(windowView(from, to, [t0, t1], { snow: to === "station" }), { things, judge: J.ear || J.neutral, time: t0 }));
     case "arrive": return wrap(back(to, t1) + platform(246, to === "station" ? "#8a7a62" : "#b39a76") + rideSign(24, 120, to) + (to === "station" ? judgeAt(J.neutral || "", 96, 168, 70) : friend(to, t1, 112, 116, 52, { bottom: true })) + `<g transform="translate(64 214) rotate(-8)"><g class="rd-drop">${envelope()}</g></g>`);
     case "pouch": {
       const red = n >= 7 ? 2 : n >= 4 ? 1 : 0;
-      if (to === "station") return wrap(back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>` + `<g transform="translate(92 176) scale(1.25)">${pouch(n, red)}</g>` + `<g transform="translate(176 150) rotate(18) scale(.9)"><g class="rd-glove">${glove()}</g></g>`);
+      const bench = to === "station";
+      if (RP.pouch && RP.glove) {
+        /* GPT's pouch (its opening at 47 % of its height) and the glove turned to reach in from the right edge; the
+           new postcard drops in behind the pouch's front. From ride 4 the hand holds a stamp */
+        /* on the desk (its top at 200), or on the station's bench */
+        const ph = bench ? 74 : 110, pw = (ph * RP.pouch.w) / RP.pouch.h, px = 90 - pw / 2, py = (bench ? 202 : 205) - ph, mouth = py + ph * 0.42;
+        const card = `<g transform="translate(90 ${f(mouth)}) rotate(-4)"><g class="rd-card">${postcard(0.7, red)}</g></g>`;
+        const gy = bench ? py - 8 : py + 10, stamp = n >= 4 && !bench ? `<g transform="translate(${f(px + pw - 6)} ${f(gy + 30)})"><rect x="-6" y="0" width="12" height="7" rx="1.5" fill="${RED}"/><rect x="-3" y="-13" width="6" height="14" rx="3" fill="#8a6040"/></g>` : "";
+        const hand = `<g class="rd-glove">${ridePic("glove", "morning", px + pw - 18, gy, 122, { flip: true })}${stamp}</g>`;
+        const ground = bench
+          ? back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>`
+          : desk();
+        return wrap(ground + card + ridePic("pouch", bench ? "night" : "morning", px, py, ph) + hand);
+      }
+      if (bench) return wrap(back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>` + `<g transform="translate(92 176) scale(1.25)">${pouch(n, red)}</g>` + `<g transform="translate(176 150) rotate(18) scale(.9)"><g class="rd-glove">${glove()}</g></g>`);
       return wrap(desk() + `<path d="M90 30v34" stroke="${INK}" stroke-width="1.4"/><circle cx="90" cy="30" r="3" fill="${BRASS}"/>` + `<g transform="translate(90 102) scale(1.3)">${pouch(n, red)}</g>` + `<g transform="translate(150 ${n >= 4 ? 150 : 70}) rotate(${n >= 4 ? 6 : 24}) scale(.85)"><g class="rd-glove">${glove(n >= 4)}</g></g>`);
     }
     default: return wrap("");

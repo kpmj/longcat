@@ -192,6 +192,25 @@ export const PICTURES = {
     prop: of("sakurabridge/prop.png", 107, 280, { u: 3.6 }),
     head: of("sakurabridge/head.png", 200, 161),
   },
+  /* the rides between the stops (art/print/ride.js): the designer's picks on the page tools/art/sets/interludes.json, all GPT's
+     (2026-12-08). The carriage's window is transparent, the stop's own scenery is drawn behind it (a palette PNG,
+     ffmpeg, to keep it light); her nine things, the post box, the station master's glove and his pouch are lit for
+     each time of day like the places' things (u: px per print unit, as the rides draw them at a phone's width) */
+  ride: {
+    carriage: of("ride/carriage.png", 720, 1280),
+    counter: of("ride/counter.png", 256, 220, { u: 6.8 }),
+    pipe: of("ride/pipe.png", 197, 256, { u: 6.8 }),
+    cup: of("ride/cup.png", 169, 256, { u: 6.8 }),
+    ema: of("ride/ema.png", 246, 256, { u: 6.8 }),
+    book: of("ride/book.png", 256, 169, { u: 6.8 }),
+    seeds: of("ride/seeds.png", 234, 256, { u: 6.8 }),
+    pattern: of("ride/pattern.png", 253, 256, { u: 6.8 }),
+    mitten: of("ride/mitten.png", 256, 200, { u: 6.8 }),
+    yarn: of("ride/yarn.png", 256, 110, { u: 6.8 }),
+    postbox: of("ride/postbox.png", 237, 512, { u: 1.95 }),
+    glove: of("ride/glove.png", 512, 158, { u: 2.06 }),
+    pouch: of("ride/pouch.png", 439, 512, { u: 2.9 }),
+  },
 };
 
 /* the picture lit for the time of day, when it has one (above); any other picture as it is */

@@ -63,7 +63,7 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false, replayRides: false },
   };
 }
 
@@ -417,7 +417,16 @@ export function setFreeTreats(S, on) {
 /* The ride into a stop (content.js RIDES; ui/ride.js): it plays by itself the first time the stop is reached, once,
    and can be watched again from the stop's card on the map. `rideToShow` is the ride to play on arriving, or null */
 export const rideSeen = (S, to) => Array.isArray(S.rides) && S.rides.includes(to);
-export const rideToShow = (S, to) => (rideInto(to) && !rideSeen(S, to) ? rideInto(to) : null);
+export const rideToShow = (S, to) => (rideInto(to) && (!rideSeen(S, to) || replayRides(S)) ? rideInto(to) : null);
+/* A cheat (the designer, 2026-12-08: 「設計一個cheat讓我每當選擇下個地點能夠重複播放這個動畫」): while it is on, the ride into a
+   stop plays every time the stop is reached, seen or not. Off, each plays once again as before; it never touches
+   which rides were seen (S.rides). In Settings → Help and in Dev tools */
+export const replayRides = (S) => !!(S.dev && S.dev.replayRides);
+export function setReplayRides(S, on) {
+  S.dev = S.dev || {};
+  S.dev.replayRides = !!on;
+  return { on: S.dev.replayRides };
+}
 export function seeRide(S, to) {
   if (!rideInto(to) || rideSeen(S, to)) return false;
   S.rides = [...(Array.isArray(S.rides) ? S.rides : []), to];
