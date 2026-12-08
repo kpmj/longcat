@@ -14,7 +14,7 @@ import { chime } from "../audio/synth.js";
 import { openCard } from "./album.js";
 import { revealItem, itemLine } from "./prize.js";
 import { openUnlockSheet } from "./unlock.js";
-import { arriveAt } from "./ride.js";
+import { openLetter } from "./places.js";
 
 function render(root, { place, time }) {
   const S = app.S, real = app.real();
@@ -38,7 +38,9 @@ function render(root, { place, time }) {
       card: !!card,
     },
     {
-      cap: atEnd ? "All ten stops complete." : isEnd ? "Every stop on the map is complete." : `All three are on ${p.at}.`,
+      /* "The Judge wears all three", not "All three are on": a stop's `at` may itself begin with "on" (the
+         sunflower hill, the cloud bridge), and the line read "on on" (the designer, 2026-12-08: 「修」) */
+      cap: atEnd ? "All ten stops complete." : isEnd ? "Every stop on the map is complete." : `The Judge wears all three ${p.at}.`,
       scene: { ...base, time: sky, garments: done, baskets: [], face: St.tutorialDone(S) ? "content-sleep" : "pleased", headItem: true },
       end: true,
       reveal,
@@ -56,7 +58,7 @@ function render(root, { place, time }) {
         <div class="dots">${beats.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div>
         ${b.card ? `<button class="btn ghost tight" data-a="share">Share or save this postcard</button>` : ""}
         ${b.end
-          ? `<div class="row">${nextPlace && !atEnd ? `<button class="btn primary" data-a="travel">${St.isPlacePaywalled(S, nextPlace) ? `Unlock ${esc(placeById(nextPlace).name)} →` : `Go to ${esc(placeById(nextPlace).name)} →`}</button>` : atEnd ? `<button class="btn primary" data-a="ending">✉ Open Her Final Letter →</button>` : ""}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
+          ? `<div class="row">${nextPlace && !atEnd ? `<button class="btn primary" data-a="travel">${St.isPlacePaywalled(S, nextPlace) ? `Unlock ${esc(placeById(nextPlace).name)} →` : `✉ Open the letter →`}</button>` : atEnd ? `<button class="btn primary" data-a="ending">✉ Open Her Final Letter →</button>` : ""}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
              <button class="linkish stop-here" data-a="home">Stay at ${esc(p.name)}</button>`
           : `<button class="btn primary" data-a="next">Next</button>`}
       </div>`;
@@ -73,16 +75,14 @@ function render(root, { place, time }) {
     const sh = $("[data-a=share]", root);
     if (sh && card) sh.onclick = () => openCard(card);
     const tr = $("[data-a=travel]", root);
+    /* The next stop's letter is read before leaving (the designer, 2026-12-08: 「修」): this button used to go at once and
+       mark the letter read, so its words and the return address on its back were never seen. The letter's own
+       "Go there" does the going (places.js travel: the ride the first time, then Home). A stop that needs the
+       pass asks for it first, then shows the letter. */
     if (tr && nextPlace) tr.onclick = () => {
       finishBeat();
-      if (St.isPlacePaywalled(S, nextPlace)) {
-        return openUnlockSheet({ targetPlace: nextPlace, onUnlock: () => { St.readLetter(S, nextPlace); St.goTo(S, nextPlace); app.save(); arriveAt(nextPlace); } });
-      }
-      St.readLetter(S, nextPlace);
-      St.goTo(S, nextPlace);
-      app.save();
-      /* the ride there, the first time (ui/ride.js), then Home */
-      arriveAt(nextPlace);
+      if (St.isPlacePaywalled(S, nextPlace)) return openUnlockSheet({ targetPlace: nextPlace, onUnlock: () => openLetter(nextPlace) });
+      openLetter(nextPlace);
     };
     const endBtn = $("[data-a=ending]", root);
     if (endBtn) endBtn.onclick = () => { finishBeat(); show("ending"); };
