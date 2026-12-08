@@ -164,12 +164,15 @@ function storyStep(root, initialBeat = 0, replay = false) {
     },
     {
       eyebrow: "Her Favourite Line · 10 Stops",
-      line: "Ten stops from the mountain hot spring to the snow-country station — every friend along the line knew her hum.",
+      /* the designer, 2026-12-08: 「為什麼水豚會離開家 然後去尋找她 老婆婆一開始是去哪裡為什麼」, then 「改」. Where she went and
+         why the judge goes after her are said here: every autumn she rode her line to her friends, and last autumn
+         she did not come back (true on a second reading; her death is never said). */
+      line: "Every autumn she rode her line, ten stops, to sing with old friends. The Judge kept the chair warm.",
       dur: 5200,
     },
     {
       eyebrow: "Last Winter",
-      line: "Then winter came. The needles stopped mid-row, the chair grew quiet, and the Judge did not get up.",
+      line: "Last autumn she went as always. Winter came; she did not come back. The Judge did not get up.",
       dur: 5200,
     },
     {
