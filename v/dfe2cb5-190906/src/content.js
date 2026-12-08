@@ -677,8 +677,12 @@ export const HEAD_ITEMS = {
    stop has a deed of its own, and each deed shows the player one thing the game can do. `hint` is what the square
    under the time's seal says when it is pressed. Finishing the stop gives the charm too (the board's question 1):
    nobody is shut out by a deed that takes singing in tune (the shrine's, the bookshop's, the kite valley's).
-   The station's charm, the return ticket, is won by finding her nine notes: the story's second pass, not built
-   yet; until then it comes with the station finished, as before. A stop being tried has no deed.
+   The station's charm, the return ticket, is won by carrying her nine things: the things the friends hand over on
+   the rides between the stops (RIDES above). the designer, 2026-12-08: 「合成一件：車程上拿到的九樣東西就是九樣信物，集滿給回程
+   車票」; the board had proposed nine notes of hers, pressed at each stop, and the rides had come since. So the
+   ticket comes with the ride into the station, and its back tells the twist (RETURN_TICKET below). A stop being
+   tried has no deed.
+     things   so many of her things carried
      garment  so many garments finished here          taps    each of these things pressed
      skies    a step sung under each time of day      combo   so many notes in a row on the note
      steady   one note held still so many seconds     days    sung here on so many days, any days
@@ -694,6 +698,21 @@ export const CHARM_DEEDS = {
   rainyeaves: { kind: "retake", need: 1, hint: "A leaf umbrella. Sing any step again; the frog likes second tries." },
   harbourmarket: { kind: "postcard", need: 1, hint: "A lantern. Make a postcard of tonight." },
   kitevalley: { kind: "ownGold", need: 1, hint: "A paper crane. Land every note of one of the valley’s own drills." },
+  station: { kind: "things", need: 9, hint: "A return ticket. The station master holds it for whoever carries nine things of hers." },
+};
+/* THE RETURN TICKET, and what is written on its back: the twist the story keeps for the end of the line (the board
+   docs/design/longcat-charms.md, twist 甲, which the designer chose: every invitation was written by her). The rides never
+   say it (RIDES above: "the twist is the return ticket's"). Her words, in her hand: DRAFTS, the designer's to edit. The back
+   can be read once all nine of her things are carried. */
+export const RETURN_TICKET = {
+  front: ["RETURN", "One capybara · cats ride free", "Bought last winter"],
+  fare: "Fare: nine things of hers",
+  back: [
+    "I never could finish a scarf. So I made you a road instead.",
+    "Nine friends, nine letters, all in my hand. Nine things left behind, so you would have to come and get them.",
+    "Come home when you’ve worn it.",
+  ],
+  locked: "There is writing on the back, in her hand. It is for someone who carries all nine.",
 };
 
 export const LIVINGROOM = { id: "livingroom", name: "The judge's living room", at: "in its own living room", seat: "the armchair", hit: "a teacup touching its saucer", miss: "the cuckoo clock",

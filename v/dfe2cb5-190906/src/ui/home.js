@@ -17,9 +17,9 @@ import { homeArt, catIconSvg } from "./home-art.js";
 import { fxWanted, startHomeFx, stopHomeFx } from "./home-fx.js";
 import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
-import { PLACES, placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName } from "../content.js";
+import { PLACES, placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName, END_ID } from "../content.js";
 import { tip } from "./tips.js";
-import { revealItem, cheerItem, prizeTap, itemLine } from "./prize.js";
+import { revealItem, cheerItem, prizeTap, itemLine, ticketTap, openTicket } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
 import { openVoiceCard } from "./voice-card.js";
 import { warmTakeAudio } from "./take-screen.js";
@@ -69,7 +69,7 @@ function paintArt(root = document.getElementById("screen")) {
   if (fxWanted(art)) { el.innerHTML = `${art.layers.back}<canvas class="lc-fx-back" aria-hidden="true"></canvas>${art.layers.front}`; startHomeFx(el, art, W, H, { sound: (kind) => { if (S.settings.sound !== false) tapSound(kind, S.here); }, prepare: () => { if (S.settings.sound !== false) prepareStation(); } }); } // (sounds of its own: the station's train coming and going)
   else { el.innerHTML = art.svg; stopHomeFx(el); }
   wireTaps(el); // pat a cat or the judge, tap the yuzu, the lamp, the sun
-  if (!el._lcCheer) { el._lcCheer = true; el.addEventListener("click", cheerOnSun); el.addEventListener("click", prizeTap); }
+  if (!el._lcCheer) { el._lcCheer = true; el.addEventListener("click", cheerOnSun); el.addEventListener("click", prizeTap); el.addEventListener("click", ticketTap); }
 }
 /* the designer, 2026-11-28: "when you click the sun or the moon, if you already finished the entire time stage, then it will
    play the celebration vfx and animation. the one you already made". A time of day whose three garments are all on:
@@ -188,7 +188,9 @@ export function renderHome(root) {
     St.seeItem(S, place);
     app.save();
     const scene = $("#home-scene", root);
-    if (revealItem(scene, { cats: () => ZONES.forEach((z, i) => setTimeout(() => app.screen === "home" && hopCat(scene, z.id), i * 140)) })) setTimeout(() => app.screen === "home" && toast(itemLine(scene)), 1300);
+    if (revealItem(scene, { cats: () => ZONES.forEach((z, i) => setTimeout(() => app.screen === "home" && hopCat(scene, z.id), i * 140)) })) setTimeout(() => app.screen === "home" && !(place === END_ID && !St.ticketRead(S)) && toast(itemLine(scene)), 1300);
+    /* the station's is the return ticket: once it has landed it is held out to be read, the first time (ui/prize.js) */
+    if (place === END_ID && !St.ticketRead(S)) setTimeout(() => app.screen === "home" && app.S.here === END_ID && !document.querySelector("#sheet-root .sheet") && openTicket(), 3200);
   }
   window.removeEventListener("resize", onResize);
   window.addEventListener("resize", onResize);

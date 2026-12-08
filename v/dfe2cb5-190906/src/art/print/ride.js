@@ -116,3 +116,6 @@ export function rideShot(ride, shot, o = {}) {
     default: return wrap("");
   }
 }
+
+/* the drawn parts on their own, for the pick page beside GPT's (tools/art/claude/interludes.mjs) */
+export const RIDE_PARTS = { postbox, glove, pouch, carriage, windowView };

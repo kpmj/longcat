@@ -1077,6 +1077,20 @@ body { background: var(--sky, var(--soft)); }
 /* Live stitch knitted celebration right on the Judge stage */
 .judge-wrap.stitch-glow::after { border: 6px solid #e8aa25; animation: st-glow .9s ease-out; }
 @keyframes st-glow { 0% { box-shadow: inset 0 0 24px rgba(232, 170, 37, .7); } 100% { box-shadow: inset 0 0 0 rgba(232, 170, 37, 0); } }
+/* The return ticket (ui/prize.js openTicket): a card of ticket paper, its back in her hand */
+.tk { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px 14px; border-radius: 10px; background: #cfe0c4; border: 2px solid #262122; color: #262122;
+  box-shadow: 0 4px 0 rgba(38, 33, 34, .18); background-image: linear-gradient(#bf452d, #bf452d); background-size: 100% 12px; background-position: 0 46px; background-repeat: no-repeat; }
+.tk-big { font-family: var(--display); font-size: 28px; letter-spacing: .14em; line-height: 1; margin-bottom: 22px; }
+.tk span { font-size: 14px; font-weight: 700; }
+.tk-fare { margin-top: 8px; padding-top: 8px; border-top: 1.5px dashed rgba(38, 33, 34, .45); display: flex; flex-direction: column; gap: 6px; }
+.tk-fare small { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.tk-things { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+.tk-thing { width: 100%; height: auto; }
+.tk-thing.missing { filter: grayscale(1); opacity: .22; }
+.tk-punch { position: absolute; right: 16px; top: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper, #f6efe0); border: 2px solid #262122; }
+.tk.tk-back { background: #f6f0de; background-image: none; gap: 10px; padding: 20px 20px 18px; transform: rotate(-.6deg); }
+.tk.tk-back p { margin: 0; font: italic 600 17px/1.55 Georgia, "Noto Serif TC", serif; color: #3e2a3c; }
+.tk.tk-back p:last-child { text-align: right; }
 .charm-won { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: #fff3d6; border: 1.5px solid #e8aa25; }
 .charm-won p { margin: 0; font-weight: 800; font-size: 14px; color: #5a3d00; }
 /* The grow beat (take-screen.js growBeat): the piece just sung shows on the note area, then flies to the cat on the judge */

@@ -5,7 +5,7 @@
 import {
   STEPS, ZONE_IDS, TIME_IDS, TIMES, PLACES, PLACE_IDS, ROUTE_IDS, OPEN_AFTER, CALENDAR_LAUNCH, VISIT_MONTHS, VISITORS,
   TUTORIAL_FACES, MIX_LINE, placeById, timeById, garmentLook, garmentName, kindFor, yarnFor,
-  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS, rideInto,
+  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS, rideInto, RIDES,
 } from "./content.js";
 import { drillForStep } from "./drill/drills.js";
 
@@ -55,6 +55,7 @@ export function freshSave(real = new Date()) {
     tips: [],                        // one-time tips already shown
     said: [],                        // syllables the cat has already said once on its own
     heard: [],                       // drills the player has met (ids): their card does not come up by itself again; see heardDrill
+    ticketRead: false,               // the back of the return ticket has been read (content.js RETURN_TICKET)
     rides: [],                       // the stops whose ride in has been seen (content.js RIDES); see rideToShow
     lag: null,                       // seconds this phone and singer run behind the beat, as the last takes measured it; see keepLag
     marks: { album: 0, wardrobe: 0 }, // how much the album and wardrobe held when last opened (the dock's dots)
@@ -297,11 +298,19 @@ export function deedProgress(S, place) {
     : D.kind === "taps" ? D.taps.filter((t) => listOf(d.taps).includes(t)).length
     : D.kind === "skies" ? TIME_IDS.filter((t) => listOf(d.skies).includes(t)).length
     : D.kind === "days" ? new Set(listOf(d.days)).size
+    : D.kind === "things" ? thingsHeld(S).length
     : D.kind === "steady" ? Math.floor(count(d.steady) * 10) / 10
     : count(d[D.kind]);
   return { kind: D.kind, have: Math.min(D.need, have), need: D.need, done: have >= D.need };
 }
 export const deedDone = (S, place) => !!deedProgress(S, place)?.done;
+/* Her things the judge carries: one from each ride it has really taken (the ride seen, and the stop it goes to
+   open: a ride watched from Settings before its stop is reached hands nothing over). All nine give the station's
+   return ticket (content.js CHARM_DEEDS, RETURN_TICKET). */
+export const thingsHeld = (S) => { const open = openedPlaces(S); return RIDES.filter((r) => rideSeen(S, r.to) && open.includes(r.to)).map((r) => r.thing); };
+/* the back of the ticket has been read (the ticket turns itself over the first time it is worn; after that a tap does) */
+export const ticketRead = (S) => !!S.ticketRead;
+export function readTicket(S) { S.ticketRead = true; }
 /* what the square under the time's seal says: the deed's own words, and how far it is where it is counted */
 export function deedHint(S, place) {
   const D = CHARM_DEEDS[place], p = deedProgress(S, place);

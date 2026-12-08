@@ -7,9 +7,10 @@
      patted, the cats hopping and a chime.
    - After that, the sun or moon pressed (ui/home.js cheerOnSun) makes it jump and turn over, with a burst of its own.
    - Until then a square under Home's time seal shows it (ui/home-art.js); pressed, it says what it is. */
-import { app } from "./app.js";
+import { app, sheet, closeSheet, esc } from "./app.js";
 import * as St from "../state.js";
-import { HEAD_ITEMS, placeById } from "../content.js";
+import { HEAD_ITEMS, placeById, RIDES, RETURN_TICKET, END_ID } from "../content.js";
+import { RIDE_THINGS } from "../art/print/ride.js";
 import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
 import { bubble } from "./tips.js";
@@ -60,4 +61,39 @@ export function prizeTap(e) {
   const p = placeById(app.S.here), deed = St.deedHint(app.S, app.S.here);
   /* the stop's own deed (content.js CHARM_DEEDS), and how far it is; a stop without one says what finishing gives */
   bubble(t, deed || `Put all three garments on ${p.at} and the judge gets ${itemName(t.dataset.item)} for its head.`, { at: "below", ms: 6000 });
+}
+
+/* THE RETURN TICKET (the station's charm; content.js RETURN_TICKET). Its front says what it is and shows her nine
+   things, the ones carried in colour; turned over, its back is in her hand and tells what the whole journey was.
+   It opens by itself the first time the ticket is worn at the station (ui/home.js), and after that whenever the
+   ticket on the judge's head is pressed there. */
+const thingIcon = (id, held) => `<svg viewBox="-13 -13 26 26" class="tk-thing${held ? "" : " missing"}" aria-hidden="true">${RIDE_THINGS[id] || ""}</svg>`;
+export function openTicket({ back = false } = {}) {
+  const S = app.S, held = St.thingsHeld(S), all = held.length >= RIDES.length, T = RETURN_TICKET;
+  const paint = (turned) => {
+    const el = sheet(`
+      <p class="eyebrow">${turned ? "The back of the ticket · in her hand" : "The return ticket"}</p>
+      <div class="tk${turned ? " tk-back" : ""}" role="img" aria-label="${turned ? "The back of the return ticket" : "A return train ticket"}">
+        ${turned
+          ? T.back.map((l) => `<p>${esc(l)}</p>`).join("")
+          : `<b class="tk-big">${esc(T.front[0])}</b><span>${esc(T.front[1])}</span><span>${esc(T.front[2])}</span>
+             <div class="tk-fare"><small>${esc(T.fare)} · ${held.length} of ${RIDES.length}</small><div class="tk-things">${RIDES.map((r) => thingIcon(r.thing, held.includes(r.thing))).join("")}</div></div>
+             <i class="tk-punch" aria-hidden="true"></i>`}
+      </div>
+      ${turned || all ? "" : `<p class="muted">${esc(T.locked)}</p>`}
+      <div class="row">${turned
+        ? `<button class="btn" data-a="turn">Turn it back</button><button class="btn primary" data-a="ok">Keep it</button>`
+        : all ? `<button class="btn" data-a="ok">Keep it</button><button class="btn primary" data-a="turn">Turn it over →</button>` : `<button class="btn primary" data-a="ok">Keep it</button>`}</div>`);
+    const turn = el.querySelector("[data-a=turn]");
+    if (turn) turn.onclick = () => paint(!turned);
+    el.querySelector("[data-a=ok]").onclick = () => closeSheet(true);
+    if (turned && !St.ticketRead(S)) { St.readTicket(S); app.save(); }
+  };
+  paint(back && all);
+}
+/* the ticket on the judge's head, pressed at the station */
+export function ticketTap(e) {
+  const t = e.target.closest ? e.target.closest('.lc-item[data-tap="ticket"]') : null;
+  if (!t || app.S.here !== END_ID || !St.wearsItem(app.S, END_ID)) return;
+  openTicket();
 }
