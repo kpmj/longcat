@@ -5,7 +5,7 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
 import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_NODES, mapHeight } from "../art/index.js";
-import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf, rideInto } from "../content.js";
+import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf, rideInto, RETURN_ADDRESS, hasReturnAddress } from "../content.js";
 import { openUnlockSheet, journeyPrice } from "./unlock.js";
 import { arriveAt } from "./ride.js";
 
@@ -307,6 +307,7 @@ export function openLetter(place) {
     <div class="letter">${letterSvg({ place, special })}</div>
     <p class="eyebrow">A letter · Stop ${PLACES.findIndex((x) => x.id === place) + 1} of ${PLACES.length}</p>
     ${lines.map((l) => `<p class="letter-line">${esc(l)}</p>`).join("")}
+    ${hasReturnAddress(place) ? `<p class="letter-back"><small>On the back, in her hand</small>${RETURN_ADDRESS.map((l) => `<span>${esc(l)}</span>`).join("")}</p>` : ""}
     <div class="row">${S.here === place ? `<button class="btn primary" data-a="stay">OK</button>` : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>Go there</button><button class="btn" data-a="stay">Stay here for now</button>`}</div>
     ${canGo ? "" : `<p class="muted small">Finish your first garment at the hot spring, then you can go.</p>`}`, { onClose: () => { St.readLetter(S, place); app.save(); refreshBadge(); } });
   St.readLetter(S, place);

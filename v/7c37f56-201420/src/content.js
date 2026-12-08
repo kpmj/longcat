@@ -541,7 +541,7 @@ export const PLACES = [
     friend: "The Station Master",
     lines: { morning: "The first train is in. It isn't getting on.", golden: "A quiet bench by the tracks. It waits without asking.", night: "The last train left. It kept the bench." },
     letter: ["The station master invites the judge to the bench by the tracks.", "He has kept one last letter for you since last winter."],
-    nextHook: "The station master sits beside the bench and opens his pouch — every postcard you sent home is inside, along with her final letter." },
+    nextHook: "The station master sits beside the bench and opens his pouch — every postcard you wrote her is inside, along with her final letter." },
   /* Five more stops, being tried (the designer, 2026-12-07: 「請你先把他們在遊戲裡面放在車站後面」; docs/place-playbook.md). the designer
      has not settled which stops the journey has, so these stand after the station for now (`trial`): each opens
      when the one before is done, like any stop, and the story's ending stays at the station. Each is a place on her
@@ -579,7 +579,8 @@ export const PLACE_IDS = PLACES.map((p) => p.id);
 
 /* The rides between the stops (the designer chose 丁 on the board docs/design/longcat-interludes, 2026-12-08: the train
    window, then the pouch). The judge follows her down her line, thinking she is a stop ahead. At each stop's end its
-   friend hands the judge one thing of hers; the seat across fills with them. Every ride is the same seven shots
+   friend hands the judge one thing of hers; the seat across fills with them. Before it boards it writes back to
+   her (RETURN_ADDRESS below), and the last shot shows where that postcard goes. Every ride is the same seven shots
    (ui/ride.js): the friend and her thing (`off`), the post box (`post`), the train (`board`), the window (`seat`),
    the window passing to the next stop (`pass`), the platform there (`arrive`), and the pouch at the end of the line
    (`pouch`). One line each, the narrator's: every one stays true read again after the ending, and her death is never
@@ -588,7 +589,7 @@ export const PLACE_IDS = PLACES.map((p) => p.id);
 export const RIDES = [
   { to: "jungle", thing: "counter", time: ["morning", "morning"], lines: {
     off: "The monkey kept her row counter. It clicks it when anyone sings.",
-    post: "A postcard home. It went in on the second try.",
+    post: "It wrote back, to the address on her letter. Second try, it went in.",
     board: "The monkey got on. Then it got off.",
     seat: "It took the window. The seat across stayed empty.",
     pass: "Snow, then steam, then leaves.",
@@ -596,7 +597,7 @@ export const RIDES = [
     pouch: "At the end of the line, someone read the address. He kept it." } },
   { to: "teaterrace", thing: "pipe", time: ["morning", "morning"], lines: {
     off: "The birds had her pitch pipe. She blew one note before every row.",
-    post: "The second postcard home.",
+    post: "The second postcard, to the end of the line.",
     board: "A red bird tapped on the window. In time.",
     seat: "Her pitch pipe went on the seat across.",
     pass: "Leaves, then light, then rows of tea.",
@@ -604,7 +605,7 @@ export const RIDES = [
     pouch: "He kept that one too." } },
   { to: "shrine", thing: "cup", time: ["morning", "golden"], lines: {
     off: "Her cup. The cozy is one row short.",
-    post: "The third postcard home.",
+    post: "The third postcard to her.",
     board: "The tanuki poured tea. The train started. The judge didn't blink.",
     seat: "Three of her things on the seat across.",
     pass: "Tea rows, then maples, then red gates.",
@@ -612,7 +613,7 @@ export const RIDES = [
     pouch: "Three now. He read each one." } },
   { to: "bookterrace", thing: "ema", time: ["golden", "morning"], lines: {
     off: "Her wish, from last autumn. The judge's name is on the string. It didn't read the rest.",
-    post: "The fourth postcard home.",
+    post: "The fourth postcard to her.",
     board: "The fox bowed twice. The judge bowed once. The fox waited.",
     seat: "Her wish went on the seat across, face down.",
     pass: "Red gates, then pines, then the sea.",
@@ -620,7 +621,7 @@ export const RIDES = [
     pouch: "He stamped something on it first." } },
   { to: "sunflower", thing: "book", time: ["morning", "morning"], lines: {
     off: "Her library book. Overdue since autumn. Still on page one.",
-    post: "The fifth postcard home. The owl checked the stamp.",
+    post: "The fifth postcard to her. The owl checked the stamp.",
     board: "The owl stamped the book overdue. The judge paid one dried fish.",
     seat: "How to Cast Off, on the seat across. Page one.",
     pass: "The sea, then a hill of sunflowers.",
@@ -628,7 +629,7 @@ export const RIDES = [
     pouch: "Five. Stamped, and kept." } },
   { to: "rainyeaves", thing: "seeds", time: ["golden", "golden"], lines: {
     off: "She planted these. The packet says: for next summer.",
-    post: "The sixth postcard home.",
+    post: "The sixth postcard to her.",
     board: "The hedgehog hid in its hat. The hat rolled after the train.",
     seat: "Six of her things on the seat across.",
     pass: "Sunflowers, then clouds, then rain.",
@@ -636,7 +637,7 @@ export const RIDES = [
     pouch: "Six. The stamp went thunk." } },
   { to: "harbourmarket", thing: "pattern", time: ["morning", "night"], lines: {
     off: "The frog kept her pattern dry. The last row is written in. Not knitted.",
-    post: "The seventh postcard home, a little damp.",
+    post: "The seventh postcard to her, a little damp.",
     board: "The frog shared its leaf. It covered the judge's nose.",
     seat: "It rained all day. The train waited. So did the judge.",
     pass: "Then the rain stopped. Then lanterns.",
@@ -644,7 +645,7 @@ export const RIDES = [
     pouch: "The ink on the stamp was red." } },
   { to: "kitevalley", thing: "mitten", time: ["night", "morning"], lines: {
     off: "One mitten. She couldn't finish the other. Her hands, he said.",
-    post: "The eighth postcard home.",
+    post: "The eighth postcard to her.",
     board: "Shiba packed takoyaki for the way. The cats ate it.",
     seat: "Eight of her things on the seat across.",
     pass: "Lanterns, then the sea, then clouds below.",
@@ -652,7 +653,7 @@ export const RIDES = [
     pouch: "Eight. Red ink, and kept." } },
   { to: "station", thing: "yarn", time: ["golden", "night"], lines: {
     off: "Her kite's tail was the last of her red wool.",
-    post: "The ninth postcard home.",
+    post: "The ninth postcard to her. Almost there.",
     board: "The momonga rode on the roof to the end of the bridge.",
     seat: "The seat across was full now.",
     pass: "Everyone else got off before the snow.",
@@ -660,6 +661,15 @@ export const RIDES = [
     pouch: "Someone had been waiting, with a bundle." } },
 ].map((r, i) => ({ ...r, from: ROUTE_IDS[i], n: i + 1 }));
 export const RIDE_SHOTS = ["off", "post", "board", "seat", "pass", "arrive", "pouch"];
+/* Where the judge writes back to (the designer, 2026-12-08, 甲: 「既然信件是老婆婆寄出 為什麼她還要叫水豚寄回去 有點不合邏輯」).
+   Her letters come from down the line, so a postcard "home" answered nobody. Now each of her nine letters carries a
+   return address on its back, and the judge's postcards are its replies to it: the station at the end of the line,
+   in the station master's care. It is true (her last letter is in his care), and the judge takes it to mean she is
+   waiting there. Nobody ever collects the postcards; the station master keeps them, stamps them RETURN TO SENDER,
+   and hands them back when the sender gets off the last train (ui/ending.js). */
+export const RETURN_ADDRESS = ["The Knitter", "c/o the Station Master", "End of the Line"];
+/* her nine letters carry it: every stop of the journey but the last, whose letter is the station master's own */
+export const hasReturnAddress = (place) => ROUTE_IDS.includes(place) && place !== END_ID;
 /* the ride that comes into a stop, if one does (none into the first, none into a stop being tried) */
 export const rideInto = (to) => RIDES.find((r) => r.to === to) || null;
 export const HEAD_ITEMS = {

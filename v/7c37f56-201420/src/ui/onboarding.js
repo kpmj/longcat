@@ -9,7 +9,7 @@ import { audioContext, audioSink, wakeAudio, chime, demoNote, now } from "../aud
 import { closeMic } from "../audio/mic.js";
 import { isNativeIos, nativeOpenSettings } from "../native.js";
 import { noteName } from "../audio/pitch.js";
-import { ZONES, placeById } from "../content.js";
+import { ZONES, placeById, RETURN_ADDRESS } from "../content.js";
 import { warmTakeAudio } from "./take-screen.js";
 
 function welcome(root) {
@@ -179,12 +179,12 @@ function storyStep(root, initialBeat = 0, replay = false) {
     },
     {
       eyebrow: "A Familiar Handwriting",
-      line: "It knew the handwriting at once. Ten stops ahead — and unfinished rows still waiting on the needles.",
+      line: "It knew the handwriting at once. On the back, where to write to her.",
       dur: 0,
     },
     {
       eyebrow: "Stop 1 of 10 · Hot Spring",
-      line: "So the Judge packed the basket, gathered the three cats, and set off for the first stop.",
+      line: "So the Judge packed the basket and the unfinished rows, gathered the three cats, and set off for the first stop.",
       dur: 0,
     },
   ];
@@ -243,7 +243,8 @@ function storyStep(root, initialBeat = 0, replay = false) {
       <div class="st-letter-card" id="st-letter-card" hidden>
         <div class="st-let-pic">${letterSvg({ place: "onsen", special: false })}</div>
         ${p.letter.map((l) => `<p>${esc(l)}</p>`).join("")}
-        <div class="st-let-ps">P.S. Bring the cats. Bring whatever is on the needles. Write me a postcard from every stop.</div>
+        <div class="st-let-ps">P.S. Bring the cats. Bring whatever is on the needles. Write back from every stop.</div>
+        <div class="st-let-back"><small>On the back</small>${RETURN_ADDRESS.map((l) => `<span>${esc(l)}</span>`).join("")}</div>
       </div>
       <div class="st-caption">
         <p class="st-eyebrow" id="st-eyebrow"></p>

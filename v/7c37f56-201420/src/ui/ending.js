@@ -13,7 +13,7 @@
 import { app, show, esc, $, $$ } from "./app.js";
 import * as St from "../state.js";
 import { sceneSvg, letterSvg, stampSvg } from "../art/index.js";
-import { PLACES, ZONE_IDS, finaleMelody } from "../content.js";
+import { PLACES, ZONE_IDS, finaleMelody, RETURN_ADDRESS } from "../content.js";
 import { audioContext, chime, demoNote, now } from "../audio/synth.js";
 import { openMic, closeMic, readMic } from "../audio/mic.js";
 import { buzz } from "./haptic.js";
@@ -123,23 +123,23 @@ function render(root, { replay = false } = {}) {
       eyebrow = "Stop 10 · The Station Master’s Pouch";
       title = END.flipped ? "Every postcard came back here." : "He sets a worn bundle on the bench.";
       body = END.flipped
-        ? "Nine postcards, addressed home — every one returned, every one kept safe in his pouch."
-        : "The postcards you sent home along her line. Tap the top postcard to turn it over.";
+        ? "Nine postcards, each one written back to her. Nobody came for them. He kept every one for you."
+        : "The postcards you wrote back to her, from every stop. Tap the top postcard to turn it over.";
       const stamps = ROUTE.slice(0, 4).map((p) => `<span class="end-mini-st">${stampSvg(p.id)}</span>`).join("");
       stageHtml = `
         <div class="end-flip-wrap">
           <button type="button" class="end-pc-card${END.flipped ? " is-flipped" : ""}" id="end-flip" aria-label="Flip postcard over">
             <div class="end-pc-face end-pc-front">
               <div class="end-pc-pic">${sceneSvg({ place: "onsen", time: "golden", garments: doneGarments, baskets: [], animate: false, landscape: true, grain: false, headItem: true, face: "neutral" })}</div>
-              <div class="end-pc-cap"><b>Hot spring · Stop 1</b><span>It wrote a postcard home.</span></div>
+              <div class="end-pc-cap"><b>Hot spring · Stop 1</b><span>It wrote back to her.</span></div>
               <span class="end-tap-badge">↻ Tap to turn over</span>
             </div>
             <div class="end-pc-face end-pc-back">
               <div class="end-pc-back-top">
                 <div class="end-pc-addr">
                   <small>POSTCARD</small>
-                  <b>To: The Knitter</b>
-                  <span>Home</span>
+                  <b>To: ${esc(RETURN_ADDRESS[0])}</b>
+                  ${RETURN_ADDRESS.slice(1).map((l) => `<span>${esc(l)}</span>`).join("")}
                 </div>
                 <div class="end-pc-stamp">${stampSvg("onsen")}</div>
               </div>
@@ -167,6 +167,7 @@ function render(root, { replay = false } = {}) {
             <p>Dear Judge,</p>
             <p>In forty winters of knitting, I have to confess something: <b>I never once learned how to cast off.</b> I only knew how to sing another row.</p>
             <p>You are wearing everything I left on the needles. Please sing my final row for me — and slip the last stitch off the needle.</p>
+            <p>I asked the station master to keep your postcards for you. They were always yours.</p>
             <p>Don’t write to me anymore. Write the tenth postcard to the friends who waited for you along the line.</p>
           </div>
         </div>`;

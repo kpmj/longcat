@@ -1211,7 +1211,7 @@ body { background: var(--sky, var(--soft)); }
   animation: st-card-rise .52s cubic-bezier(.2, .9, .3, 1) both;
 }
 .st-letter-card[hidden] { display: none; }
-.st-let-pic { width: 168px; height: 110px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--line); flex: none; }
+.st-let-pic { width: 150px; height: 96px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--line); flex: none; }
 .st-let-pic svg { width: 100%; height: 100%; display: block; }
 .st-letter-card p { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.38; }
 .st-let-ps {
@@ -1219,6 +1219,10 @@ body { background: var(--sky, var(--soft)); }
   background: #fff0e8; border: 1.5px dashed var(--coral);
   color: var(--coral); font-style: italic; font-weight: 800; font-size: 14.5px;
 }
+/* the return address on the back of her letter, where the judge writes back to (content.js RETURN_ADDRESS) */
+.st-let-back, .letter-back { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 2px 0 0; padding: 7px 14px; border-radius: 10px; background: var(--card); border: 1.5px solid var(--line); font-family: Georgia, "Noto Serif TC", serif; font-style: italic; font-weight: 600; font-size: 14.5px; line-height: 1.35; color: var(--ink); }
+.st-let-back small, .letter-back small { font: 800 10.5px/1.4 var(--body, system-ui, sans-serif); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.letter-back { align-self: center; width: fit-content; margin-inline: auto; margin-block: 6px 10px; text-align: center; }
 @keyframes st-card-rise { from { opacity: 0; transform: translateY(calc(-50% + 26px)) scale(.94); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
 
 .st-caption {
