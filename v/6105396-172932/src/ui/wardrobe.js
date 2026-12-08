@@ -161,6 +161,8 @@ function dressUp(root) {
     const pic = $(".dress-pic", root), from = pic ? pic.getBoundingClientRect() : null, copy = pic ? pic.innerHTML : "";
     const card = St.addMixCard(S, place, p.set, p.bg, app.real());
     if (!card) return;
+    /* the night market's charm is won by a postcard made (content.js CHARM_DEEDS); it falls when Home is next drawn */
+    if (St.notePostcard(S, place)) setTimeout(() => toast("You’ve won this stop’s head charm. It’s waiting at Home."), 1200);
     app.save();
     tick(null, true); // the shutter
     /* the new card is in the Album tab, which gets its dot, and so does the bottom row */

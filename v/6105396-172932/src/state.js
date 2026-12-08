@@ -5,7 +5,7 @@
 import {
   STEPS, ZONE_IDS, TIME_IDS, TIMES, PLACES, PLACE_IDS, ROUTE_IDS, OPEN_AFTER, CALENDAR_LAUNCH, VISIT_MONTHS, VISITORS,
   TUTORIAL_FACES, MIX_LINE, placeById, timeById, garmentLook, garmentName, kindFor, yarnFor,
-  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey,
+  TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS,
 } from "./content.js";
 import { drillForStep } from "./drill/drills.js";
 
@@ -276,8 +276,64 @@ export function setSky(S, place, time) {
 }
 export const currentTime = (S, place) => (monthDone(S, place) ? null : skyOf(S, place));
 
-/* Head item unlocks as soon as all 3 garments of this place are complete! */
-export const itemWon = (S, place) => monthDone(S, place);
+/* THE HEAD CHARM IS WON BY THE STOP'S OWN DEED, or by finishing the stop (content.js CHARM_DEEDS; the designer, 2026-12-07).
+   What a deed needs is kept with the stop (`deed` in its record): the things pressed, the skies sung under, the
+   best run of notes, the longest steady note, the days sung, steps sung again, postcards made, gold stitches on
+   the stop's own drills. All of it only grows, so a charm once won stays won. Nothing here is asked of a singer who
+   cannot sing in tune: the stop finished gives the charm as it always did. */
+const deedOf = (S, place) => { const d = peek(S, place).deed; return d && typeof d === "object" ? d : {}; };
+const deedMark = (S, place) => { const m = monthOf(S, place); if (!m.deed || typeof m.deed !== "object") m.deed = {}; return m.deed; };
+const count = (x) => Math.max(0, Number(x) || 0), listOf = (x) => (Array.isArray(x) ? x : []);
+/* how far the stop's deed is: { kind, have, need, done }, or null where the stop has none */
+export function deedProgress(S, place) {
+  const D = CHARM_DEEDS[place];
+  if (!D) return null;
+  const d = deedOf(S, place);
+  const have = D.kind === "garment" ? garmentsDone(S, place)
+    : D.kind === "taps" ? D.taps.filter((t) => listOf(d.taps).includes(t)).length
+    : D.kind === "skies" ? TIME_IDS.filter((t) => listOf(d.skies).includes(t)).length
+    : D.kind === "days" ? new Set(listOf(d.days)).size
+    : D.kind === "steady" ? Math.floor(count(d.steady) * 10) / 10
+    : count(d[D.kind]);
+  return { kind: D.kind, have: Math.min(D.need, have), need: D.need, done: have >= D.need };
+}
+export const deedDone = (S, place) => !!deedProgress(S, place)?.done;
+/* what the square under the time's seal says: the deed's own words, and how far it is where it is counted */
+export function deedHint(S, place) {
+  const D = CHARM_DEEDS[place], p = deedProgress(S, place);
+  if (!D || !p) return null;
+  const far = p.need > 1 && p.have > 0 && !p.done ? ` (${D.kind === "steady" ? `${p.have} s` : p.have} of ${p.need}${D.kind === "steady" ? " s" : ""})` : "";
+  return `${D.hint}${far}`;
+}
+export const itemWon = (S, place) => monthDone(S, place) || deedDone(S, place);
+/* A counted take, told to the stop's deed. True when this take won the charm (the caller lets it fall at Home). */
+export function noteTakeDeed(S, place, { time = null, combo = 0, steadySec = 0, gold = false, own = false, retake = false } = {}, real = new Date()) {
+  if (!CHARM_DEEDS[place]) return false;
+  const was = itemWon(S, place), d = deedMark(S, place);
+  if (TIME_IDS.includes(time) && !listOf(d.skies).includes(time)) d.skies = [...listOf(d.skies), time];
+  const day = todayKey(S, real);
+  if (!listOf(d.days).includes(day)) d.days = [...listOf(d.days), day].slice(-6);
+  d.combo = Math.max(count(d.combo), Math.floor(count(combo)));
+  d.steady = Math.max(count(d.steady), Math.round(count(steadySec) * 10) / 10);
+  if (gold && own) d.ownGold = count(d.ownGold) + 1;
+  if (retake) d.retake = count(d.retake) + 1;
+  return !was && itemWon(S, place);
+}
+/* a thing pressed at Home: true when it was the last one the stop's deed wanted */
+export function noteTap(S, place, id) {
+  const D = CHARM_DEEDS[place];
+  if (!D || D.kind !== "taps" || !D.taps.includes(id) || listOf(deedOf(S, place).taps).includes(id)) return false;
+  const was = itemWon(S, place), d = deedMark(S, place);
+  d.taps = [...listOf(d.taps), id];
+  return !was && itemWon(S, place);
+}
+/* a postcard of the stop made by the player (Dress up's shutter) */
+export function notePostcard(S, place) {
+  if (!CHARM_DEEDS[place]) return false;
+  const was = itemWon(S, place), d = deedMark(S, place);
+  d.postcard = count(d.postcard) + 1;
+  return !was && itemWon(S, place);
+}
 export const itemSeen = (S, place) => !!peek(S, place).item;
 /* A cheat for looking at them (the designer, 2026-12-06: 「請加unlock所有頭上小物的cheat toggle off的話就是看現在每個地點的進度」):
    while it is on, the judge wears every place's head item, whatever the place's progress. It only changes what is

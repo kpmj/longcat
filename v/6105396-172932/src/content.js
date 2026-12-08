@@ -586,6 +586,30 @@ export const HEAD_ITEMS = {
 };
 /* the judge's living room, out of the calendar since 2026-11-28 (the station took its month). Kept with its drawing
    (art/print/places/all.js), its sounds and its yarns, should it come back */
+/* HOW A STOP'S HEAD CHARM IS WON (the designer, 2026-12-07: 「每個地點的頭上小物 必須要做特定的事情 就可以拿到 … 所以玩家不需要玩到
+   全部結束才拿到」; the board docs/design/longcat-charms.md, on which the designer chose all five of the agent's picks). Each
+   stop has a deed of its own, and each deed shows the player one thing the game can do. `hint` is what the square
+   under the time's seal says when it is pressed. Finishing the stop gives the charm too (the board's question 1):
+   nobody is shut out by a deed that takes singing in tune (the shrine's, the bookshop's, the kite valley's).
+   The station's charm, the return ticket, is won by finding her nine notes: the story's second pass, not built
+   yet; until then it comes with the station finished, as before. A stop being tried has no deed.
+     garment  so many garments finished here          taps    each of these things pressed
+     skies    a step sung under each time of day      combo   so many notes in a row on the note
+     steady   one note held still so many seconds     days    sung here on so many days, any days
+     retake   a step sung again                       postcard  a postcard of this stop made in Dress up
+     ownGold  every note landed in one of the stop's own drills */
+export const CHARM_DEEDS = {
+  onsen: { kind: "garment", need: 1, hint: "An onsen egg. Finish one garment here and it’s cooked." },
+  jungle: { kind: "taps", need: 3, taps: ["bird-1", "bird-2", "monkey"], hint: "An acorn. Somebody up there is holding it. Say hello to all three." },
+  teaterrace: { kind: "skies", need: 3, hint: "Three colours, three skies. Sing one step under each." },
+  shrine: { kind: "combo", need: 10, hint: "A fox mask. Ten notes in a row and the fox lends it." },
+  bookterrace: { kind: "steady", need: 3, hint: "A tiny book. Hold one note still for three seconds. Quiet, please." },
+  sunflower: { kind: "days", need: 3, hint: "A sunflower. It needs three days. Any three." },
+  rainyeaves: { kind: "retake", need: 1, hint: "A leaf umbrella. Sing any step again; the frog likes second tries." },
+  harbourmarket: { kind: "postcard", need: 1, hint: "A lantern. Make a postcard of tonight." },
+  kitevalley: { kind: "ownGold", need: 1, hint: "A paper crane. Land every note of one of the valley’s own drills." },
+};
+
 export const LIVINGROOM = { id: "livingroom", name: "The judge's living room", at: "in its own living room", seat: "the armchair", hit: "a teacup touching its saucer", miss: "the cuckoo clock",
   lines: { morning: "It woke up in the armchair. It did not get up.", golden: "It went nowhere this month. This is home.", night: "Half the lights are off. The other half is cat." },
   letter: ["The armchair writes: “You haven't sat in me for ages.”", "This month the judge stays home."] };

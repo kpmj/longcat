@@ -1,12 +1,14 @@
 /* The thing on the judge's head is a place's reward (the designer, 2026-11-28: 「水豚頭上的小物只有在同一個地點全部都做完才會
    出現 請做一個出現獎勵的animation 加上vfx 可以用點太陽的時候慶祝的vfx 之後點太陽頭上小物會跟著動加上慶祝的vfx」).
-   - It is worn only once all nine garments of the place are on (state.js itemWon).
+   - It is worn once the stop's own deed is done, or all of the place's garments are on (state.js itemWon; the designer,
+     2026-12-07: a deed of the stop's own, so nobody has to finish everything first; content.js CHARM_DEEDS).
    - Then it falls onto the head once: the last picture after the night (ui/beat.js), or Home if that was missed.
      Where it lands, the paper burst of a finished time of day (art/fx.js burstOver), the judge smiling as when
      patted, the cats hopping and a chime.
    - After that, the sun or moon pressed (ui/home.js cheerOnSun) makes it jump and turn over, with a burst of its own.
    - Until then a square under Home's time seal shows it (ui/home-art.js); pressed, it says what it is. */
 import { app } from "./app.js";
+import * as St from "../state.js";
 import { HEAD_ITEMS, placeById } from "../content.js";
 import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
@@ -55,6 +57,7 @@ export function cheerItem(root) {
 export function prizeTap(e) {
   const t = e.target.closest ? e.target.closest('[data-tap="prize"]') : null;
   if (!t) return;
-  const p = placeById(app.S.here);
-  bubble(t, `Put all nine garments on ${p.at} and the judge gets ${itemName(t.dataset.item)} for its head.`, { at: "below", ms: 5000 });
+  const p = placeById(app.S.here), deed = St.deedHint(app.S, app.S.here);
+  /* the stop's own deed (content.js CHARM_DEEDS), and how far it is; a stop without one says what finishing gives */
+  bubble(t, deed || `Put all three garments on ${p.at} and the judge gets ${itemName(t.dataset.item)} for its head.`, { at: "below", ms: 6000 });
 }

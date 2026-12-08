@@ -1,6 +1,6 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, currentTime, skyOf, reachedTimes, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
+import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, noteTap, currentTime, skyOf, reachedTimes, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
 import { nativeSave, nativeRestoreSave } from "../native.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
@@ -10,7 +10,7 @@ import { readMic, openMic, micReady, setMicMode } from "../audio/mic.js";
 import { setMuted } from "../audio/synth.js";
 import { VOICES, late } from "../drill/take.js";
 const LATE_VOICE = late(VOICES.good, 0.12); // in tune, heard 0.12 s after the beat, as a phone's microphone does
-import { applyDrillEdits, drillEditCount } from "../content.js";
+import { applyDrillEdits, drillEditCount, CHARM_DEEDS } from "../content.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -356,6 +356,10 @@ export function wireTaps(el) {
     const group = t.dataset.group, els = group ? [...el.querySelectorAll(`[data-group="${group}"]`)] : [t];
     if (app.S.settings.sound !== false) tapSound(t.dataset.tap, app.S.here);
     countPat(t.dataset.tap);
+    /* the thing may be one the stop's deed asks for (the jungle's three animals): the last of them wins the charm,
+       and Home, drawn again, lets it fall onto the judge's head */
+    if (app.screen === "home" && noteTap(app.S, app.S.here, t.dataset.tap)) { app.save(); setTimeout(() => app.screen === "home" && show("home", { noAutoPick: true }), 650); }
+    else if (app.screen === "home" && CHARM_DEEDS[app.S.here]?.kind === "taps" && CHARM_DEEDS[app.S.here].taps.includes(t.dataset.tap)) app.save();
     /* a thing that stays changed when pressed (the jungle's heart, red or pink): the art names a class with
        data-toggle, and it goes on the page's root, so it holds while the picture is drawn again; it is not saved */
     if (t.dataset.toggle) document.documentElement.classList.toggle(t.dataset.toggle);

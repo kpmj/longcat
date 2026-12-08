@@ -1558,6 +1558,10 @@ function finish(grade) {
   const ms = out.counted
     ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
     : {};
+  /* the stop's own deed for its head charm (content.js CHARM_DEEDS): what this take adds to it. A charm won here
+     falls onto the judge's head when Home is next drawn (ui/home.js), and the ribbon or the sheet says so. */
+  const charmWon = out.counted && !isFinale && St.noteTakeDeed(S, ctx.place, {
+    time: ctx.time, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, gold: !!ms.gold, own: plan?.drill?.place === ctx.place, retake: !!retake }, real);
   app.save();
   /* Warm the next step's audio in the background while the result shows */
   if (out.counted && !isFinale && plan?.drill) {
@@ -1679,7 +1683,8 @@ function finish(grade) {
 
   /* ⚡ Flow Mode Ribbon (Steps 1–11): keeps mic warm and auto-advances across all intermediate steps;
      only the final step (Step 12 garment completion), retakes, or keyfix open the full result sheet! */
-  const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step < STEPS && !keyfix;
+  /* a head charm just won stops the run, so the player goes Home and sees it fall */
+  const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step < STEPS && !keyfix && !charmWon;
   if (flowEligible) {
     keepMicNext = true;
     if (landed) { /* its sound was the piece landing */ }
@@ -1753,6 +1758,7 @@ function finish(grade) {
     ${legend ? `<p class="note-key"><i class="nd good">✓</i> on the note <i class="nd mid">~</i> close <i class="nd off">?</i> off the note</p>` : ""}
     ${steady ? `<p class="steady-line">${esc(steady)}</p>` : ""}
     ${treatLine(out.treats)}
+    ${charmWon ? `<div class="charm-won"><p>🎁 You’ve won this stop’s head charm.</p><button class="btn primary" data-a="charm">See it at Home →</button></div>` : ""}
     ${onward
       ? `<div class="row onward"><button class="btn again" data-a="retake" aria-label="Sing this step again" title="Sing this step again">↻</button><button class="btn primary" data-a="next">Next step · ${onward.step} of ${STEPS}</button></div>
     <button class="linkish stop-here" data-a="ok">Stop here</button>`
@@ -1761,6 +1767,8 @@ function finish(grade) {
       : `<div class="row"><button class="btn" data-a="retake">Sing this step again</button><button class="btn primary" data-a="ok">Keep it</button></div>`}
     ${keyfix ? `<p class="keyfix" id="keyfix">Felt out of reach? <button data-a="lower" ${S.settings.nudge <= -5 ? "disabled" : ""}>Lower the key</button> · <button data-a="higher" ${S.settings.nudge >= 5 ? "disabled" : ""}>Raise the key</button></p>` : ""}`, { dismissable: false });
   el.querySelector("[data-a=ok]").onclick = () => { closeSheet(true); accept(ctx, outcome); };
+  const ch = el.querySelector("[data-a=charm]");
+  if (ch) ch.onclick = () => { closeSheet(true); accept(ctx, outcome); };
   /* once the result has risen (it covers the judge on the singing screen), the paper comes from the judge on it */
   if (mood === "good" || smoothed) setTimeout(() => goodBurst(el), 380);
   const on = el.querySelector("[data-a=next]");
@@ -1800,10 +1808,12 @@ function finish(grade) {
 function accept(ctx, outcome) {
   if (outcome?.timeDone) return show("beat", { place: ctx.place, time: outcome.timeDone });
   if (outcome?.garmentDone) {
+    /* a head charm won by this garment falls onto the judge first (ui/home.js); the picker waits for it to land */
+    const charm = St.itemWon(app.S, ctx.place) && !St.itemSeen(app.S, ctx.place);
     show("home", { glow: { zone: ctx.zone, step: ctx.step }, noAutoPick: true, unlockedSky: outcome.unlockedSky || null });
     const nm = garmentName(ctx.time, ctx.zone).toLowerCase();
     const skyMsg = outcome.unlockedSky === "golden" ? " Golden hour & 3 patterned yarns unlocked!" : outcome.unlockedSky === "night" ? " Night sky & 3 Nordic yarns unlocked!" : "";
-    return setTimeout(() => app.screens.home.openPicker?.({ after: `The ${nm} is on.${skyMsg}`, tipText: `The ${nm} is in the Wardrobe now.` }), 600);
+    return setTimeout(() => app.screens.home.openPicker?.({ after: `The ${nm} is on.${skyMsg}`, tipText: `The ${nm} is in the Wardrobe now.` }), charm ? 3000 : 600);
   }
   /* a step sung again from the Wardrobe goes back there */
   if (!outcome && ctx.back === "wardrobe") return show("wardrobe");
