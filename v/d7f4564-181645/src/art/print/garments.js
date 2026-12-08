@@ -50,13 +50,33 @@ export const ZONE_NAME = { scarf: "Scarf", top: "Top", hat: "Hat", bottom: "Hat"
 export const drawZone = z => (z === "hat" || z === "bottom" ? "hat" : zoneId(z));
 const ZN = 72, AMP = 2, LW = LWC * .9;
 const curve = ([y, sag, x0, x1]) => [[x0, y], ...quad([x0, y], [(x0 + x1) / 2, y + 2 * sag], [x1, y], 24)];
-const ROWS = {}, FINE = {};
-for (const k in ZONES) {
-  ROWS[k] = ZONES[k].rows.map(r => sample(curve(r), ZN));
-  FINE[k] = ZONES[k].rows.map(r => {
-    const pts = curve(r), acc = [0];
-    for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    return { pts, acc, len: acc[acc.length - 1] };
+const fineOf = (pts) => { const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, acc, len: acc[acc.length - 1] }; };
+/* A garment's route is a list of pieces, each taking so many steps: `pts` its body samples (N of them), `fine` its
+   line with the lengths along it, `s0` the steps before it. The hat and the top are rows of the same number of
+   steps (`per`). */
+const SEGS = {};
+for (const k in ZONES) SEGS[k] = ZONES[k].rows.map((r, i) => ({ pts: sample(curve(r), ZN), N: ZN, steps: ZONES[k].per, s0: i * ZONES[k].per, fine: fineOf(curve(r)) }));
+/* THE SCARF: TWO COILS AND AN END THAT HANGS (the designer, 2026-12-08: 「好的 加一段垂下來」, on the board
+   docs/design/longcat-grow.md, question 2, after seeing docs/design/longcat-grow/scarf-route.jpg). Until then it was
+   three coils of four steps, 11 apart under a 20-wide cat, so steps 5 to 12 ran over where the cat already lay and
+   the scarf read as thicker, not longer. Now: steps 1 to 4 the first coil; steps 5 to 12 the second coil, 19 lower,
+   and on from the left shoulder down the judge's side to its lap. Every step's head is somewhere the cat has not
+   been. The whole is about as long as it was (the play test's point was that the length could not be seen).
+   The hand's area for "Wrap it yourself" is not changed by this (wrapArea): a scarf wrapped by hand stays round
+   the neck and shoulders. */
+if (NEW_JUDGE) {
+  const HANG = [[103, 300], [112, 345], [116, 392], [117, 438]];
+  const coil = curve([240, 15, 306, 94]);
+  const tail = (() => { const c = curve([259, 26, 306, 96]), out = [...c]; let a = c[c.length - 1]; for (const b of HANG) { for (let k = 1; k <= 8; k++) out.push([a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8]); a = b; } return out; })();
+  ZONES.scarf.rows = [[240, 15, 306, 94], [259, 26, 306, 96]];
+  ZONES.scarf.turns = 3; // a wrap by hand has as much cat as it had (wrapArea)
+  const pieces = [{ line: coil, steps: 4 }, { line: tail, steps: 8 }];
+  let s0 = 0;
+  SEGS.scarf = pieces.map(({ line, steps }) => {
+    /* the turn from the shoulder into the hang is rounded, as a hand's line is (soften, below) */
+    const pts = steps > 4 ? soften(line) : line, N = 18 * steps, seg = { pts: sample(pts, N), N, steps, s0, fine: fineOf(pts) };
+    s0 += steps;
+    return seg;
   });
 }
 /* ---- a wrap laid by hand ----
@@ -98,7 +118,7 @@ if (NEW_JUDGE) {
 export function wrapArea(zone) {
   const z = drawZone(zone);
   if (!z) return null;
-  const own = FINE[z].reduce((a, F) => a + F.len, 0), P = AREA[z].poly;
+  const own = SEGS[z].reduce((a, S) => a + S.fine.len, 0), P = AREA[z].poly;
   /* enough cat for as many whole turns, side to side across the middle of the shape, as the game's own rows, and
      half a turn more: a turn by hand runs the whole width, which can be longer than a row of the game's */
   const ys = P.map(p => p[1]), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -107,7 +127,7 @@ export function wrapArea(zone) {
     const [ax, ay] = P[j], [bx, by] = P[i];
     if (ay > mid !== by > mid) { const x = ax + (mid - ay) / (by - ay) * (bx - ax); l = Math.min(l, x); r = Math.max(r, x); }
   }
-  const turns = Math.round((ZONES[z].rows.length + .5) * (r - l) * 1.08);
+  const turns = Math.round(((ZONES[z].turns || ZONES[z].rows.length) + .5) * (r - l) * 1.08);
   return { zone: z, poly: P.map(p => [...p]), view: [...AREA[z].view], shut: AREA[z].shut.map(line => line.map(p => [...p])), own: Math.round(own), max: Math.max(Math.round(own * 1.1), turns), min: 60, stroke: 30 };
 }
 /* A finger's line made soft: laid out again in even 5 px steps, then each point pulled towards its neighbours a few
@@ -147,9 +167,9 @@ const dirAt = (pts, end) => { const n = pts.length, a = end ? pts[Math.max(0, n 
 
 /* the point at the end of `step` on the zone's path (0 = the start, where the tail is) */
 export function stepPoint(zone, step) {
-  const z = drawZone(zone) || "hat", Z = ZONES[z], s = int(step, 0, 12, 0);
-  const r = s === 0 ? 0 : Math.floor((s - 1) / Z.per), t = s === 0 ? 0 : (s - r * Z.per) / Z.per;
-  const F = FINE[z][r], target = clamp(t, 0, 1) * F.len;
+  const z = drawZone(zone) || "hat", s = int(step, 0, 12, 0);
+  const S = SEGS[z].find(g => s <= g.s0 + g.steps) || SEGS[z][SEGS[z].length - 1], t = s === 0 ? 0 : (s - S.s0) / S.steps;
+  const F = S.fine, target = clamp(t, 0, 1) * F.len;
   let i = 1;
   while (i < F.acc.length - 1 && F.acc[i] < target) i++;
   const a = F.pts[i - 1], b = F.pts[i], L = (F.acc[i] - F.acc[i - 1]) || 1, u = (target - F.acc[i - 1]) / L;
@@ -219,19 +239,20 @@ export function garmentLayers(g, ctx = {}) {
       g0 += row.len;
     });
   }
-  else ROWS[zone].forEach((row, r) => {
-    let n = Math.round(clamp(stepsF - r * Z.per, 0, Z.per) / Z.per * ZN);
+  else SEGS[zone].forEach((G, r) => {
+    const row = G.pts, ZN = G.N, per = G.steps;
+    let n = Math.round(clamp(stepsF - G.s0, 0, per) / per * ZN);
     if (growing && n > 0 && n < 6) n = 6; // the very start of a piece is still a piece
     if (!n) return;
     const pts = [];
     for (let i = 0; i < n; i++) {
-      const c = row[i], u = (i + .5) / ZN * Z.per, s = r * Z.per + Math.floor(u), t = u % 1;
+      const c = row[i], u = (i + .5) / ZN * per, s = G.s0 + Math.floor(u), t = u % 1;
       const v = shapeAt(shapes[s], t);
       const off = (v == null ? .3 * Math.sin(t * Math.PI * 2 + phase[s]) : v) * AMP * Math.sin(t * Math.PI);
       pts.push({ x: c.x - c.ty * off, y: c.y + c.tx * off, tx: c.tx, ty: c.ty });
     }
-    if (glow && Math.floor((glow - 1) / Z.per) === r) {
-      const a = Math.round(((glow - 1) % Z.per) / Z.per * ZN), b = Math.round(((glow - 1) % Z.per + 1) / Z.per * ZN);
+    if (glow && glow > G.s0 && glow <= G.s0 + per) {
+      const a = Math.round((glow - 1 - G.s0) / per * ZN), b = Math.round((glow - G.s0) / per * ZN);
       const seg = pts.slice(a, Math.min(n, b));
       if (seg.length > 1) newSeg = seg;
     }
@@ -254,11 +275,12 @@ export function garmentLayers(g, ctx = {}) {
     const patches = [];
     for (let c = 0; c * 24 < n; c++) patches.push({ pattern: look.pattern, pts: Array.from({ length: 12 }, (_, j) => (c * 24 + 2 * j < n ? pts[c * 24 + 2 * j] : null)) });
     art += (i ? st(pts, pal.furDk, w + 2.2) : "") + `<g fill="${pal.fur}">${tufts(pts, w, F, 0)}</g>` + st(pts, pal.fur, w) + coatMarkup(patches, w, pal, cat ? 1 : .55);
-    for (let k = 0; !custom && k < Z.per; k++) {
-      const s = r * Z.per + k;
+    const G = custom ? null : SEGS[zone][r], ZN = G ? G.N : 0;
+    for (let k = 0; G && k < G.steps; k++) {
+      const s = G.s0 + k;
       if (s >= (growing ? steps - 1 : steps)) break;
       for (const x of foldSpots(folds[s], tuftFlags[s])) {
-        const j = clamp(Math.round((k + x) / Z.per * ZN), 2, n - 3);
+        const j = clamp(Math.round((k + x) / G.steps * ZN), 2, n - 3);
         if (j >= 2) pills += pillAt(i, j, n);
       }
     }
@@ -270,7 +292,8 @@ export function garmentLayers(g, ctx = {}) {
   }
   const first = rows[0].pts[0], lastRow = rows[rows.length - 1].pts, end = lastRow[lastRow.length - 1], tucked = mood === "asleep";
   /* which way the tail end and the head end run: the rows' own way, or the way the player drew them */
-  const hdT = custom ? dirAt(rows[0].pts, false) : hd, hdH = custom ? dirAt(lastRow, true) : hd;
+  /* (the scarf's own route turns down at the shoulder, so its head end is read off the line too) */
+  const hdT = custom ? dirAt(rows[0].pts, false) : hd, hdH = custom || zone === "scarf" ? dirAt(lastRow, true) : hd;
   /* the trim that says which garment it is: fringe on the scarf, a ribbed hem on the top, a ribbed brim on the hat */
   let trim = "";
   if (zone === "scarf" && !S) trim = [-7, -2, 3, 8].map(dx => `<path d="M${f(first.x + 8 + dx)} ${f(first.y + w * .45)}v${f(13 - Math.abs(dx) * .4)}" fill="none" ${keyLine(1.6)}/>`).join("");
@@ -326,10 +349,10 @@ export function garmentLayers(g, ctx = {}) {
 export function guideMarkup(zone, from = 0, color = "#f8f2e2") {
   const z = drawZone(zone);
   if (!z) return "";
-  const Z = ZONES[z], s0 = int(from, 0, 12, 0);
+  const s0 = int(from, 0, 12, 0);
   let out = "";
-  FINE[z].forEach((F, r) => {
-    const a = clamp(s0 - r * Z.per, 0, Z.per) / Z.per;
+  SEGS[z].forEach((G) => {
+    const F = G.fine, a = clamp(s0 - G.s0, 0, G.steps) / G.steps;
     if (a >= 1) return;
     const pts = F.pts.map(([x, y]) => ({ x, y })), k = Math.round(a * (pts.length - 1));
     out += `<path d="${dPath(pts.slice(k))}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".85"/>`;

@@ -831,7 +831,10 @@ const JUDGE_VIEW = { bust: "0 6 300 220", scarf: "0 34 300 220", top: "0 16 300 
 function paintJudge(Q = R) {
   const el = document.getElementById("judge");
   if (!el || !Q) return;
-  const framing = Q.ctx.zone === "top" ? "torso" : "bust";
+  /* the scarf's last four steps hang from the shoulder down to the lap (art garments.js, 2026-12-08): from step 9
+     on, the judge is shown as for the top, whole, so the end that grows is in the picture */
+  const hang = Q.ctx.zone === "scarf" && (Q.ctx.step || 0) > 8;
+  const framing = Q.ctx.zone === "top" || hang ? "torso" : "bust";
   const box = document.createElement("div");
   box.innerHTML = judgeBustSvg({ face: Q.face, place: Q.ctx.place, time: Q.ctx.time, garments: Q.wearing, rainbow: Q.tier >= 3, headItem: St.wearsItem(app.S, Q.ctx.place), framing });
   const svg = box.firstElementChild;
@@ -844,11 +847,12 @@ function paintJudge(Q = R) {
   /* The look follows the garment being sung: lower still for the scarf, so the scarf itself is in the picture and
      not at its edge, and a little lower for the top, whose first row sat on the strip's lower edge (2026-12-07:
      the play test found the strip showing the face alone, the new piece under the ribbon). */
-  svg.setAttribute("viewBox", JUDGE_VIEW[Q.ctx.zone] || JUDGE_VIEW.bust);
+  const look = hang ? JUDGE_VIEW.top : JUDGE_VIEW[Q.ctx.zone] || JUDGE_VIEW.bust;
+  svg.setAttribute("viewBox", look);
   /* The scenery behind the judge is the place's landscape, a picture file since 2026-11-28 (judgeBustSvg). A new face
      comes many times a take; then only the judge is drawn again and the scenery stays, so the picture is never
      taken down and put back while the player sings (on a phone that can show as a flash). */
-  const backKey = `${Q.ctx.place}|${Q.ctx.time}|${framing}|${JUDGE_VIEW[Q.ctx.zone] || ""}`;
+  const backKey = `${Q.ctx.place}|${Q.ctx.time}|${framing}|${look}`;
   const old = el.firstElementChild, was = old && old.querySelector(".bust-fig"), now = svg.querySelector(".bust-fig");
   const frame = (s) => s.firstElementChild && s.firstElementChild.getAttribute("transform");
   if (was && now && Q.judgeBack === backKey && frame(old) === frame(svg)) was.replaceWith(now);
