@@ -237,6 +237,7 @@ export function openDev() {
       <label><input type="checkbox" name="alltimes" ${S.dev.allTimes ? "checked" : ""}> Every time of day open</label>
       <label><input type="checkbox" name="fulljourney" ${S.fullJourney ? "checked" : ""}> Full Journey unlocked (Stops 2–10 + Otter)</label>
       <label><input type="checkbox" name="alllocations" ${S.dev.allLocations ? "checked" : ""}> All locations &amp; times of day unlocked</label>
+      <label><input type="checkbox" name="reviewstops" ${S.dev.reviewStops ? "checked" : ""}> Review stops: the five being tried after the station (players never see them)</label>
       <label><input type="checkbox" name="freetreats" ${S.dev.freeTreats ? "checked" : ""}> Unlimited treats (9,999)</label>
       <label><input type="checkbox" name="allitems" ${S.dev.allItems ? "checked" : ""}> Every stop’s head item worn (off: its own progress)</label>
     </div>
@@ -313,6 +314,8 @@ export function openDev() {
   };
   const al = el.querySelector("input[name=alllocations]");
   if (al) al.onchange = () => { St.setAllLocations(S, al.checked); app.save(); toast(al.checked ? "All locations & times of day unlocked." : "Normal location & time progression restored."); };
+  const rs = el.querySelector("input[name=reviewstops]");
+  if (rs) rs.onchange = () => { St.setReviewStops(S, rs.checked); app.save(); toast(rs.checked ? "The five stops being tried stand after the station." : "Ten stops, as players have them."); };
   const ft = el.querySelector("input[name=freetreats]");
   if (ft) ft.onchange = () => { St.setFreeTreats(S, ft.checked); app.save(); toast(ft.checked ? "Unlimited treats on." : "Unlimited treats off."); };
   const ai = el.querySelector("input[name=allitems]");

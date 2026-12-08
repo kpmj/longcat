@@ -6,6 +6,9 @@ import { stampArt } from "./cards.js";
 
 export const MAP_W = 360;
 export const MAP_H = 1256;
+/* the player's map is the ten stops; the five being tried are drawn only for the designer's review (state.js placeList) */
+export const MAP_H_ROUTE = 840;
+export const mapHeight = (count = 10) => (count > 10 ? MAP_H : MAP_H_ROUTE);
 
 /* 10 stops laid out along a graceful left/right S-curve with generous room for inward labels
    and Act dividers at y = 192, 428, 664. Order matches content.js PLACES. */
@@ -63,7 +66,7 @@ function actBand(y, label) {
   </g>`;
 }
 
-function terrainArt() {
+function terrainArt(withMore = false) {
   /* Act I (y 0..192): Misty mountain ridges, curling hot-spring steam & bamboo leaves */
   const act1 = `<g opacity=".9">
     <path d="M8 122 Q70 52 146 98 T290 80 L352 108 V192 H8 Z" fill="#d9e4db" opacity=".52"/>
@@ -156,12 +159,12 @@ function terrainArt() {
     <path d="M196 1232 Q250 1224 338 1234" fill="none" stroke="#7fa3b0" stroke-width="2" stroke-linecap="round" opacity=".35"/>
   </g>`;
 
-  return `${act1}${act2}${act3}${act4}${more}`;
+  return `${act1}${act2}${act3}${act4}${withMore ? more : ""}`;
 }
 
-function routePath(unlockedCount, nextIndex) {
+function routePath(unlockedCount, nextIndex, count = MAP_NODES.length) {
   let out = "";
-  for (let i = 0; i < MAP_NODES.length - 1; i++) {
+  for (let i = 0; i < Math.min(count, MAP_NODES.length) - 1; i++) {
     const a = MAP_NODES[i], b = MAP_NODES[i + 1];
     const midY = (a.y + b.y) / 2;
     const d = `M${f(a.x)} ${f(a.y)} C${f(a.x)} ${f(midY)}, ${f(b.x)} ${f(midY)}, ${f(b.x)} ${f(b.y)}`;
@@ -184,16 +187,17 @@ function routePath(unlockedCount, nextIndex) {
 
 /* The route goes under the act labels, and the labels and the stops' cards are solid, so it never crosses what is
    written on the map (the designer, 2026-12-06: "Can you make these red lines behind the Ui instead so it's not blocking the Ui") */
-export function journeyMapBgSvg({ unlockedCount = 1, nextIndex = 1 } = {}) {
-  const bands = ACT_LABELS.map((b) => actBand(b.y, b.text)).join("");
+export function journeyMapBgSvg({ unlockedCount = 1, nextIndex = 1, count = 10 } = {}) {
+  const H = mapHeight(count);
+  const bands = ACT_LABELS.filter((b) => b.y < H).map((b) => actBand(b.y, b.text)).join("");
   return svgDoc(
-    `0 0 ${MAP_W} ${MAP_H}`,
-    `<rect width="${MAP_W}" height="${MAP_H}" rx="16" fill="${PAPER}"/>
-    ${terrainArt()}
-    <rect x="6" y="6" width="${MAP_W - 12}" height="${MAP_H - 12}" rx="12" fill="none" stroke="${KEY}" stroke-width="1.4" opacity=".26"/>
-    <rect x="10" y="10" width="${MAP_W - 20}" height="${MAP_H - 20}" rx="9" fill="none" stroke="${KEY}" stroke-width=".7" stroke-dasharray="3 3" opacity=".22"/>
+    `0 0 ${MAP_W} ${H}`,
+    `<rect width="${MAP_W}" height="${H}" rx="16" fill="${PAPER}"/>
+    ${terrainArt(count > 10)}
+    <rect x="6" y="6" width="${MAP_W - 12}" height="${H - 12}" rx="12" fill="none" stroke="${KEY}" stroke-width="1.4" opacity=".26"/>
+    <rect x="10" y="10" width="${MAP_W - 20}" height="${H - 20}" rx="9" fill="none" stroke="${KEY}" stroke-width=".7" stroke-dasharray="3 3" opacity=".22"/>
     ${compassRose(326, 38)}
-    ${routePath(unlockedCount, nextIndex)}
+    ${routePath(unlockedCount, nextIndex, count)}
     ${bands}`
   );
 }

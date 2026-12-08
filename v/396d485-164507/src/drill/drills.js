@@ -223,12 +223,17 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   /* Warm-up vowel progression across the 12 steps of a garment: 1-4 "mm", 5-8 "oo", 9-12 "ah" */
   const syl = sylFor(zoneId, time, step);
   /* a note's place and the part of it that sounds: the rest of the place is the gap before the next note */
-  const slot = drill.dur, every = slot, len = slot - gapOf(slot);
+  const slot = drill.dur, every = slot;
+  /* `beats`: how many places each note takes (the top's held notes: "walk up three and stay"). A note of two places
+     is twice as long and still starts on a beat; its gap is a long note's (gapOf). Without it every note has one. */
+  const places = Array.isArray(drill.beats) && drill.beats.length === rel.length && drill.beats.every((b) => b >= 1) ? drill.beats : rel.map(() => 1);
+  const at = []; let placeSum = 0;
+  for (const w of places) { at.push(placeSum); placeSum += w; }
   /* The metronome: every note starts on a beat. Notes up to about a second apart get one beat each; slower
      drills get two or more beats to a note. The count-in runs at the same beat, so the tempo never changes
      within a take. A round and the rest after it are a whole number of beats, so the beat runs through the rest. */
   const perNote = Math.max(1, Math.round(every / BEAT_AIM)), beat = every / perNote;
-  const noteBeats = rel.length * perNote;
+  const noteBeats = placeSum * perNote;
   const roundBeats = Math.ceil((noteBeats + REST_BEATS) / BAR - 1e-9) * BAR, restBeats = roundBeats - noteBeats;
   /* how many sets: from the 4-Act place progression (capped by drill.sets when a long phrase needs fewer sets) */
   const stageRounds = ruleOf(step || 1, placeId).rounds;
@@ -239,7 +244,7 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   climb.shifts.forEach((shift, k) => {
     const first = k * roundBeats * beat;
     const i0 = notes.length;
-    rel.forEach((r, j) => notes.push({ midi: root + shift + r, s: first + j * every, e: first + j * every + len }));
+    rel.forEach((r, j) => { const s0 = first + at[j] * every, span = places[j] * every; notes.push({ midi: root + shift + r, s: s0, e: s0 + span - gapOf(span) }); });
     const before = reps[k - 1];
     const chord = chordOf(root + shift + lift, rel);
     reps.push({ i0, n: rel.length, shift, s: first, e: notes[notes.length - 1].e, dir: !before ? "" : shift > before.shift ? "up" : shift < before.shift ? "down" : "same", chord: chord.next });

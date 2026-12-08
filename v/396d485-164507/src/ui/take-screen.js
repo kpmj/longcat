@@ -498,6 +498,7 @@ function openCard() {
   const el = sheet(`
     <p class="eyebrow">${fresh ? "New · " : ""}${esc(garmentName(R.ctx.time, R.ctx.zone))} · ${esc((ZONES.find((z) => z.id === R.ctx.zone) || ZONES[0]).aim)}</p>
     <h3>${esc(d.name)}</h3>
+    ${d.place ? `<p class="dc-own">Only ${esc(placeById(d.place).at)}</p>` : ""}
     <div class="dc-fig">${cardFigure(P)}<b>“${esc(P.syl)}”</b><span>starts on ${noteName(P.notes[0].midi)}${rounds}</span></div>
     ${words ? `<div class="dc-words"><p class="eyebrow">GOAL</p><p class="dc-goal">${esc(words.goal)}</p><p class="eyebrow">HOW</p><p>${esc(words.how)}</p></div>` : ""}
     <div class="row onward"><button class="btn dc-hear" data-a="hear">▶ Hear it</button><button class="btn primary" data-a="start">Start</button></div>`,

@@ -3,7 +3,7 @@
    judge's learned faces, the singing days, each month's postcards, the treats earned and spent and the cats
    brought home. Nothing in it ever goes down (treats are earned minus spent, and both only grow). */
 import {
-  STEPS, ZONE_IDS, TIME_IDS, TIMES, PLACES, PLACE_IDS, OPEN_AFTER, CALENDAR_LAUNCH, VISIT_MONTHS, VISITORS,
+  STEPS, ZONE_IDS, TIME_IDS, TIMES, PLACES, PLACE_IDS, ROUTE_IDS, OPEN_AFTER, CALENDAR_LAUNCH, VISIT_MONTHS, VISITORS,
   TUTORIAL_FACES, MIX_LINE, placeById, timeById, garmentLook, garmentName, kindFor, yarnFor,
   TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey,
 } from "./content.js";
@@ -61,7 +61,7 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false },
   };
 }
 
@@ -131,6 +131,9 @@ export function migrate(o, real = new Date()) {
   if (typeof o.fullJourney === "boolean") S.fullJourney = o.fullJourney;
   else S.fullJourney = S.here !== "onsen" || PLACE_IDS.slice(1).some((id) => takesAt(S, id) > 0);
   S.endingDone = !!o.endingDone;
+  /* 2026-12-07: the journey is the ten stops; the stops being tried after the station are the designer's to look at (Dev
+     tools, "Review stops"). A save that has already been to one keeps seeing them: nothing it has is hidden. */
+  if (typeof o.dev?.reviewStops !== "boolean") S.dev.reviewStops = PLACE_IDS.some((id) => !ROUTE_IDS.includes(id) && (S.here === id || takesAt(S, id) > 0));
   keepVisit(S, real);
   /* 2026-11-14: the recorded voice became the demo voice. A save from before it existed holds whichever synthesised
      voice was picked last; it moves to the recorded one once, and the Dev panel can still choose another. */
@@ -191,17 +194,31 @@ function calendarKey(index) {
   const m0 = CALENDAR_LAUNCH.month - 1 + index;
   return `${CALENDAR_LAUNCH.year + Math.floor(m0 / 12)}-${pad((m0 % 12) + 1)}-01`;
 }
+/* THE STOPS OF THE JOURNEY (the designer, 2026-12-07: 「我只想要十個地點 後面的是給我自己去審核用的 … 正式發行是看不到的」).
+   The player's journey is the ten stops of her line (content.js ROUTE_IDS). The stops being tried after the station
+   (`trial`) exist only while Dev tools → "Review stops" is on: then they stand after the station, each opening when
+   the one before is done. Everything that lists, counts or opens stops for the player asks here, never PLACE_IDS. */
+export const reviewStops = (S) => !!S?.dev?.reviewStops;
+export const placeIds = (S) => (reviewStops(S) ? PLACE_IDS : ROUTE_IDS);
+export const placeList = (S) => (reviewStops(S) ? PLACES : PLACES.filter((p) => !p.trial));
+export function setReviewStops(S, on) {
+  S.dev = S.dev || {};
+  S.dev.reviewStops = !!on;
+  if (!placeIds(S).includes(S.here)) S.here = ROUTE_IDS[ROUTE_IDS.length - 1];
+  return S.dev.reviewStops;
+}
 export function openedPlaces(S) {
-  if (S.dev?.allLocations) return [...PLACE_IDS];
+  const ids = placeIds(S);
+  if (S.dev?.allLocations) return [...ids];
   const kept = Array.isArray(S.opened) ? S.opened : [];
-  return PLACE_IDS.filter((id, i) => i === 0 || kept.includes(id) || monthDone(S, PLACE_IDS[i - 1]));
+  return ids.filter((id, i) => i === 0 || kept.includes(id) || monthDone(S, ids[i - 1]));
 }
 /* the next place to open, the place before it, and how many steps are left to finish its 3 garments */
 export function nextOpening(S) {
-  const open = openedPlaces(S), i = PLACE_IDS.findIndex((id) => !open.includes(id));
+  const ids = placeIds(S), open = openedPlaces(S), i = ids.findIndex((id) => !open.includes(id));
   if (i < 0) return null;
-  const after = PLACE_IDS[i - 1];
-  return { place: PLACE_IDS[i], after, left: ZONE_IDS.reduce((n, z) => n + STEPS - Math.min(STEPS, progress(S, after, SLOT, z)), 0) };
+  const after = ids[i - 1];
+  return { place: ids[i], after, left: ZONE_IDS.reduce((n, z) => n + STEPS - Math.min(STEPS, progress(S, after, SLOT, z)), 0) };
 }
 /* an open place with something left to sing, other than `but` */
 export const placeWaiting = (S, but = null) => openedPlaces(S).find((p) => p !== but && !monthDone(S, p)) || null;
@@ -716,7 +733,7 @@ export function cardScene(S, card, extra = {}) {
 export function drawerCounts(S) {
   return {
     album: allCards(S).length,
-    wardrobe: PLACE_IDS.reduce((n, p) => n + garmentsDone(S, p), 0),
+    wardrobe: placeIds(S).reduce((n, p) => n + garmentsDone(S, p), 0),
   };
 }
 export const newIn = (S, drawer) => drawerCounts(S)[drawer] > (S.marks?.[drawer] || 0);
@@ -726,7 +743,7 @@ export function markSeen(S, drawer) { S.marks = { ...(S.marks || {}), [drawer]: 
 export const tipSeen = (S, id) => S.tips.includes(id);
 export function seeTip(S, id) { if (!S.tips.includes(id)) S.tips.push(id); }
 
-export const allCards = (S) => PLACE_IDS.flatMap((p) => peek(S, p).cards || []);
+export const allCards = (S) => placeIds(S).flatMap((p) => peek(S, p).cards || []);
 
 /* The place-completion beat plays once when all 3 garments of a place are finished. */
 export const beatPending = (S, place) => (monthDone(S, place) && !peek(S, place).seen?.place ? skyOf(S, place) : null);

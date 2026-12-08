@@ -51,10 +51,10 @@ export function openUnlockSheet({ targetPlace = null, onUnlock = null } = {}) {
         <p class="muted small">${dest ? `${esc(dest.name)} and the rest of her line await.` : "Stop 1 (Hot Spring) is always free. Unlock the whole line forever."}</p>
       </div>
     </div>
-    <div class="ulk-stamps" aria-hidden="true">${stamps}<span class="ulk-more">+5 more stops</span></div>
+    <div class="ulk-stamps" aria-hidden="true">${stamps}<span class="ulk-more">and 5 more</span></div>
     <ul class="ulk-list">
-      <li><b>9 more scenic stops (Stops 2–10)</b> — Jungle, Tea Terraces, Torii Shrine, Sea Bookshop, Sunflower Hill, Rainy Eaves, Night Market, Kite Valley &amp; Train Station.</li>
-      <li><b>Complete story &amp; playable 〈Cast Off〉 finale</b> — 324 progressive vocal rows &amp; Face #13.</li>
+      <li><b>9 more stops (Stops 2–10)</b> — Jungle, Tea Terraces, Torii Shrine, Sea Bookshop, Sunflower Hill, Rainy Eaves, Night Market, Kite Valley &amp; Train Station.</li>
+      <li><b>Complete story &amp; playable 〈Cast Off〉 finale</b> — 324 more steps to sing, her last letter &amp; Face #13.</li>
       <li><b>Bonus Long Animal: Little Otter</b> — joins your cats immediately and sings at any stop.</li>
     </ul>
     <p class="ulk-promise">One-time purchase · <span data-price>${esc(journeyPrice())}</span> · No subscription, no ads, yours forever.</p>

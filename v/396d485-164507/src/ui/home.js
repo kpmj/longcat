@@ -154,7 +154,7 @@ export function renderHome(root) {
       ? `${esc(`All three are on. ${placeById(more).name} is waiting.`)} <button class="linkish" data-act="places">Open map ›</button>`
       : "Every stop is complete!";
   }
-  const stopIdx = Math.max(1, PLACES.findIndex((x) => x.id === place) + 1);
+  const stopIdx = Math.max(1, PLACES.findIndex((x) => x.id === place) + 1), stopCount = St.placeIds(S).length;
   const mapIco = `<svg class="home-map-ico" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.2L7.5 3.2L12.5 5.2L17.5 3.2V14.8L12.5 16.8L7.5 14.8L2.5 16.8Z"/><path d="M7.5 3.2V14.8M12.5 5.2V16.8"/></svg>`;
   const T = timeById(shown), nowName = timeById(time || "night").name.toLowerCase();
   const ftue = !away && S.ftue && S.ftue !== "done" ? S.ftue : null;
@@ -168,7 +168,7 @@ export function renderHome(root) {
     <div class="home-art" id="home-scene"></div>
     <header class="home-top">
       <div class="home-where">
-        <button class="home-pill paper map-pill" data-act="places" aria-label="${esc(p.name)}, stop ${stopIdx} of ${PLACES.length}. Open the journey map">${mapIco}<b>${esc(p.name)}</b><span class="map-stop-tag">${stopIdx}/${PLACES.length}</span><i aria-hidden="true">▾</i></button>
+        <button class="home-pill paper map-pill" data-act="places" aria-label="${esc(p.name)}, stop ${stopIdx} of ${stopCount}. Open the journey map">${mapIco}<b>${esc(p.name)}</b><span class="map-stop-tag">${stopIdx}/${stopCount}</span><i aria-hidden="true">▾</i></button>
         <button class="home-pill paper time${away ? " away" : ""}" data-act="times" aria-label="${esc(T.name)}${ahead ? ", looking ahead" : away ? ", looking back" : ""}. Open the times of day"><span>${esc(T.name)}</span><i aria-hidden="true">▾</i></button>
       </div>
       <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper voice" data-act="voice" aria-label="My voice growth">∿</button><button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
@@ -315,9 +315,11 @@ export function openGarment(zone, time = St.currentTime(app.S, app.S.here) || "n
   const lockedBeforeFirst = S.ftue === "pick" || S.ftue === "sing";
   const grid = ladderFor(zone, time, place).map((d, i) => {
     const k = i + 1, isGold = !!(steps[i]?.gold), st = k <= n ? (folds.includes(k) ? "fold" : isGold ? "done gold" : "done") : k === n + 1 && !done ? "next" : "todo";
+    /* the stop's own drill (content.js `place`): its step carries the stop's stamp colour and says "only here" to a reader */
+    const own = d.place ? " own" : "", ownSay = d.place ? `, only ${placeById(d.place).at}` : "";
     return k <= n
-      ? `<button class="gstep ${st}" data-step="${k}" aria-label="Sing step ${k}, ${esc(d.name)}, again"><b>${k}${isGold ? ' <i class="gstar" aria-hidden="true">★</i>' : ""} <i aria-hidden="true">↻</i></b><span>${esc(d.name)}</span></button>`
-      : `<div class="gstep ${st}"><b>${k}</b><span>${esc(d.name)}</span></div>`;
+      ? `<button class="gstep ${st}${own}" data-step="${k}" aria-label="Sing step ${k}, ${esc(d.name)}${esc(ownSay)}, again"><b>${k}${isGold ? ' <i class="gstar" aria-hidden="true">★</i>' : ""} <i aria-hidden="true">↻</i></b><span>${esc(d.name)}</span></button>`
+      : `<div class="gstep ${st}${own}" aria-label="Step ${k}, ${esc(d.name)}${esc(ownSay)}"><b>${k}</b><span>${esc(d.name)}</span></div>`;
   }).join("");
   let buttons = "", note = "";
   if (done) {

@@ -6,7 +6,7 @@ export const STEPS = 12;
 
 export const ZONES = [
   { id: "scarf", name: "Scarf", where: "neck", aim: "Agility", how: "crisp hopping steps and arpeggios" },
-  { id: "top", name: "Top", where: "chest to belly", aim: "Breath", how: "long sustained notes and silky connected glides" },
+  { id: "top", name: "Top", where: "chest to belly", aim: "Breath", how: "long held notes, slow steps and slow scales" },
   { id: "bottom", name: "Hat", where: "head", aim: "Range", how: "gentle fifth & octave sirens and high descending sighs" },
 ];
 export const ZONE_IDS = ZONES.map((z) => z.id);
@@ -114,6 +114,9 @@ export const GUESTS = {
    note gets, the gap before the next note included (drills.js gapOf). What a drill is sung on is not here: the
    sound belongs to the cat (SOUNDS below). How many sets: the step's (drills.js STEP_RULE), unless `sets` says
    fewer.
+   2026-12-07: what a stop sings is no longer the same everywhere. The scarf's and the hat's shapes above stay; the
+   top has shapes of its own (long notes, slow steps ending on a held note, slow scales); and every stop has a
+   drill of its own for each garment (below, and PLACE_LADDERS). `beats`: how many places each note takes.
    Until 2026-11-28 there were nine ladders of twelve different drills, 108 in all, one ladder for each garment at
    each time of day (git history; their board is docs/design/longcat-drill-ladder.md). */
 export const DRILL = {
@@ -130,19 +133,22 @@ export const DRILL = {
   scarf10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.6 },
   scarf11: { name: "Skips to the top, three on top", shape: "arptop", rel: [0, 4, 7, 12, 12, 12, 7, 7, 4, 0], dur: 0.55 },
   scarf12: { name: "Skips to the top and back, twice", shape: "arp8twice", rel: [0, 4, 7, 12, 7, 4, 0, 4, 7, 12, 7, 4, 0], dur: 0.55, sets: 4 },
-  /* Top (Breath / Sustain): long steady holds & smooth legato waves */
+  /* Top (Breath / Sustain), made again 2026-12-07 (the designer: 「讓上衣真的不一樣：用長音、慢的音階，名字也不要和圍巾共用」):
+     long notes, slow steps that end on a held note (`beats`: how many places each note takes), slow scales. No shape
+     and no name here is the scarf's or the hat's. Until then steps 5 to 12 were the scarf's shapes sung slowly. */
   top1: { name: "One long note", shape: "long", rel: [0], dur: 2.27 },
   top2: { name: "One long note", shape: "long", rel: [0], dur: 2.83 },
   top3: { name: "One long note", shape: "long", rel: [0], dur: 3.15 },
   top4: { name: "One long note", shape: "long", rel: [0], dur: 3.64 },
-  top5: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 1.06 },
-  top6: { name: "Two skips up and back", shape: "arpud", rel: [0, 4, 7, 4, 0], dur: 1.01 },
-  top7: { name: "Up three and back", shape: "arc", rel: [0, 2, 4, 2, 0], dur: 0.95 },
-  top8: { name: "Two skips up and back", shape: "arpud", rel: [0, 4, 7, 4, 0], dur: 0.9 },
-  top9: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.97, sets: 3 },
-  top10: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 1.04, sets: 4 },
-  top11: { name: "Climbing five", shape: "climb5", rel: [0, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.92, sets: 3 },
-  top12: { name: "Skips to the top and back", shape: "arp8", rel: [0, 4, 7, 12, 7, 4, 0], dur: 0.99, sets: 4 },
+  top5: { name: "Slow sway", shape: "sway", rel: [0, 2, 0], beats: [1, 1, 2], dur: 1.3 },
+  top6: { name: "Walk up three and stay", shape: "stay3", rel: [0, 2, 4], beats: [1, 1, 2], dur: 1.1 },
+  top7: { name: "Step down and rest", shape: "rest3", rel: [4, 2, 0], beats: [1, 1, 2], dur: 1.1 },
+  top8: { name: "Slow sway, both ways", shape: "sway2", rel: [0, 2, 0, -2, 0], beats: [1, 1, 1, 1, 2], dur: 1.05 },
+  top9: { name: "A slow wave", shape: "wave", rel: [0, 2, 4, 5, 4, 2, 0], beats: [1, 1, 1, 1, 1, 1, 2], dur: 0.96, sets: 3 },
+  top10: { name: "Walk up five and stay", shape: "stay5", rel: [0, 2, 4, 5, 7], beats: [1, 1, 1, 1, 4], dur: 0.95, sets: 3 },
+  top11: { name: "A step up, then the long walk down", shape: "rest5", rel: [5, 7, 5, 4, 2, 0], beats: [1, 1, 1, 1, 1, 3], dur: 0.95, sets: 3 },
+  top12: { name: "Eight slow steps up", shape: "scale8", rel: [0, 2, 4, 5, 7, 9, 11, 12], dur: 0.9, sets: 3 },
+  top13: { name: "Eight slow steps down, and rest", shape: "scale8down", rel: [12, 11, 9, 7, 5, 4, 2, 0], beats: [1, 1, 1, 1, 1, 1, 1, 2], dur: 0.9, sets: 3 },
   /* Hat (Range): distinct from Scarf — wide leaps, high descending sighs, light top-note touches (plain names, no music jargon) */
   bottom1: { name: "Gentle leap up and back", shape: "siren5", rel: [0, 7, 0], dur: 0.86 },
   bottom2: { name: "Easy sigh down", shape: "desc5", rel: [7, 5, 4, 2, 0], dur: 0.68 },
@@ -154,35 +160,101 @@ export const DRILL = {
   bottom8: { name: "Light touch at the top", shape: "siren8", rel: [0, 7, 12, 7, 0], dur: 0.78 },
   bottom9: { name: "Leap up and step home", shape: "umbrella5", rel: [0, 7, 5, 4, 2, 0], dur: 0.72 },
   bottom10: { name: "Spring to the top and back", shape: "echo8", rel: [0, 12, 7, 4, 0], dur: 0.78 },
-  bottom11: { name: "Skips to the top, three on top", shape: "arptop", rel: [0, 4, 7, 12, 12, 12, 7, 7, 4, 0], dur: 0.58 },
+  bottom11: { name: "To the top, twice", shape: "twice8", rel: [0, 7, 12, 7, 12, 7, 0], dur: 0.7 },
   bottom12: { name: "Spring to the top and back", shape: "echo8", rel: [0, 12, 7, 4, 0], dur: 0.76 },
-  /* Stage 3 & 4 expressive progression drills (Beach waves, Rainy Rooftop colour, Her Song motifs) */
-  tide_scarf: { name: "Sea-wave turn", shape: "tide", rel: [0, 2, 4, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.58 },
-  tide_top: { name: "Sea-wave turn", shape: "tide", rel: [0, 2, 4, 5, 4, 2, 0], dur: 0.96, sets: 3 },
-  minor_scarf: { name: "Raindrop shade", shape: "minor5", rel: [0, 3, 5, 7, 5, 3, 0], dur: 0.62 },
-  minor_top: { name: "Raindrop shade", shape: "minor5", rel: [0, 3, 5, 7, 5, 3, 0], dur: 0.96, sets: 3 },
-  minor_hat: { name: "Raindrop wide reach", shape: "minorHigh", rel: [0, 3, 7, 10, 7, 3, 0], dur: 0.72 },
-  her_scarf: { name: "Her humming phrase", shape: "hersong", rel: [0, 2, 4, 7, 4, 2, 0], dur: 0.6 },
-  her_top: { name: "Her humming phrase", shape: "hersong", rel: [4, 0, 2, 4, 7, 4, 0], dur: 0.94, sets: 3 },
-  her_hat: { name: "Her humming phrase", shape: "hersong", rel: [7, 4, 2, 0, 2, 4, 7, 0], dur: 0.72, sets: 3 },
+
+  /* THE STOPS' OWN DRILLS (the designer, 2026-12-07: 「每一站至少有一種只有這一站才有的練習，名字和地點有關」). One for each
+     garment at each of the ten stops, thirty in all: `place` says whose it is, and no other stop's ladder may hold
+     it (tests/engine.test.mjs). Each is the garment's own kind of singing (the scarf's quick, the top's long, the
+     hat's wide) named after something that is at the stop, and it comes three times in its garment: on the last
+     step of each sound (4 "mm", 8 "oo", 12 "ah"), or later where it is too wide for a hum. The notes are mine,
+     DRAFT: plain shapes, nothing to memorise. They replace the sea-wave, raindrop and Her-humming drills of
+     2026-12-06, which three stops shared under one name. */
+  onsen_scarf: { place: "onsen", name: "Water drops", shape: "onsen_scarf", rel: [7, 7, 4, 4, 0], dur: 0.6 },
+  onsen_top: { place: "onsen", name: "A long soak", shape: "onsen_top", rel: [2, 0], beats: [1, 3], dur: 1.2 },
+  onsen_bottom: { place: "onsen", name: "Steam rising", shape: "onsen_bottom", rel: [0, 4, 7], beats: [1, 1, 2], dur: 0.8 },
+  jungle_scarf: { place: "jungle", name: "Bird-call hops", shape: "jungle_scarf", rel: [4, 7, 4, 7, 4, 0], dur: 0.56 },
+  jungle_top: { place: "jungle", name: "Down the waterfall", shape: "jungle_top", rel: [7, 4, 0], beats: [2, 1, 3], dur: 1.0 },
+  jungle_bottom: { place: "jungle", name: "Monkey swing", shape: "jungle_bottom", rel: [0, 5, 0, 7, 0], dur: 0.7 },
+  teaterrace_scarf: { place: "teaterrace", name: "Bamboo clack", shape: "teaterrace_scarf", rel: [0, 2, 4, 5, 7, 0], dur: 0.6 },
+  teaterrace_top: { place: "teaterrace", name: "A slow pour", shape: "teaterrace_top", rel: [5, 4, 2, 0], beats: [1, 1, 1, 2], dur: 1.05 },
+  teaterrace_bottom: { place: "teaterrace", name: "Over the tea rows", shape: "teaterrace_bottom", rel: [0, 12, 11, 9, 7, 5, 4, 2, 0], dur: 0.62 },
+  shrine_scarf: { place: "shrine", name: "Up the torii steps", shape: "shrine_scarf", rel: [0, 2, 4, 5, 7, 9, 7, 5, 4, 2, 0], dur: 0.52 },
+  shrine_top: { place: "shrine", name: "A falling maple leaf", shape: "shrine_top", rel: [7, 4, 5, 2, 4, 0], beats: [1, 1, 1, 1, 1, 3], dur: 0.95 },
+  shrine_bottom: { place: "shrine", name: "Ring the shrine bell", shape: "shrine_bottom", rel: [0, 12, 7, 12, 0], dur: 0.8 },
+  bookterrace_scarf: { place: "bookterrace", name: "Turning pages", shape: "bookterrace_scarf", rel: [0, 4, 2, 5, 4, 7], dur: 0.56 },
+  bookterrace_top: { place: "bookterrace", name: "The owl’s long hoot", shape: "bookterrace_top", rel: [4, 4, 0], beats: [1, 1, 3], dur: 0.95 },
+  bookterrace_bottom: { place: "bookterrace", name: "Gull over the sea arch", shape: "bookterrace_bottom", rel: [0, 7, 4, 12, 7, 4, 0], dur: 0.74 },
+  sunflower_scarf: { place: "sunflower", name: "Bumblebee loops", shape: "sunflower_scarf", rel: [0, 2, 4, 2, 4, 5, 7, 5, 4, 2, 0], dur: 0.55 },
+  sunflower_top: { place: "sunflower", name: "A long note in the breeze", shape: "sunflower_top", rel: [0, 2, 0], beats: [3, 1, 2], dur: 1.0 },
+  sunflower_bottom: { place: "sunflower", name: "Turn to the sun", shape: "sunflower_bottom", rel: [0, 2, 4, 5, 7, 12], beats: [1, 1, 1, 1, 1, 2], dur: 0.64 },
+  rainyeaves_scarf: { place: "rainyeaves", name: "Raindrops on the eaves", shape: "rainyeaves_scarf", rel: [0, 3, 5, 7, 5, 3, 0], dur: 0.62 },
+  rainyeaves_top: { place: "rainyeaves", name: "Down the rain chain", shape: "rainyeaves_top", rel: [7, 5, 3, 2, 0], beats: [1, 1, 1, 1, 4], dur: 0.98, sets: 3 },
+  rainyeaves_bottom: { place: "rainyeaves", name: "Frog hops", shape: "rainyeaves_bottom", rel: [0, 3, 0, 7, 0, 12, 0], dur: 0.66 },
+  harbourmarket_scarf: { place: "harbourmarket", name: "Flip the takoyaki", shape: "harbourmarket_scarf", rel: [0, 4, 7, 12, 7, 12, 7, 4, 0], dur: 0.55 },
+  harbourmarket_top: { place: "harbourmarket", name: "A string of lanterns", shape: "harbourmarket_top", rel: [7, 4, 0, 4, 7], dur: 1.2 },
+  harbourmarket_bottom: { place: "harbourmarket", name: "The ferry’s horn", shape: "harbourmarket_bottom", rel: [7, 0, -5, 0], beats: [1, 1, 2, 1], dur: 0.8 },
+  kitevalley_scarf: { place: "kitevalley", name: "Pinwheel spin", shape: "kitevalley_scarf", rel: [0, 4, 7, 4, 7, 12, 7, 12, 7, 4, 0], dur: 0.5 },
+  kitevalley_top: { place: "kitevalley", name: "A long glide", shape: "kitevalley_top", rel: [9, 7, 4, 2, 0], beats: [3, 1, 1, 1, 2], dur: 0.85, sets: 3 },
+  kitevalley_bottom: { place: "kitevalley", name: "Let the kite up", shape: "kitevalley_bottom", rel: [0, 7, 12, 14, 12, 7, 0], dur: 0.74 },
+  /* the station's three are the three lines of her song; the hat's is the row sung at the ending (FINALE_MELODIES.station) */
+  station_scarf: { place: "station", name: "Her tune, humming along", shape: "station_scarf", rel: [0, 2, 4, 7, 4, 2, 0], dur: 0.6 },
+  station_top: { place: "station", name: "Her tune, the long line", shape: "station_top", rel: [4, 0, 2, 4, 7, 4, 0], beats: [1, 1, 1, 1, 1, 1, 2], dur: 0.94, sets: 3 },
+  station_bottom: { place: "station", name: "Her tune, the last row", shape: "station_bottom", rel: [7, 4, 2, 0, 2, 4, 7, 0], dur: 0.72, sets: 3 },
 };
 export const DRILL_CARD = {
-  long: ["Find the note and stay.", "Breathe in low, start gently, and let the sound run to the end without pushing."],
   arc: ["One smooth curve.", "Sing it on one breath, up and back, like drawing a small hill."],
   arpud: ["Up and back on one breath.", "Don’t stop at the top. Turn round and come home the way you came."],
   climb5: ["Keep it easy all the way up.", "The same hill each round, one step higher. If it gets tight, sing softer, not harder."],
   arp8: ["The whole height in one go.", "Four notes up and the same way down. Let the top one be the lightest."],
   arptop: ["Land on the top and stay a moment.", "Sing the high note three times, lightly, without pushing. Then come home the way you went up."],
   arp8twice: ["Twice to the top without a stop.", "The same arch two times on one breath. Keep the second one as light as the first."],
+  long: ["Find the note and stay.", "Breathe in low, start gently, and let the sound run to the end without pushing."],
+  sway: ["Lean a step away and come back.", "Three slow notes on one breath, the last one long. Move as little as a boat on still water."],
+  sway2: ["Lean up, lean down, come home.", "A step above, home, a step below, home, on one breath. Keep the middle note where it was."],
+  stay3: ["Arrive, then stay.", "Two slow steps up and a long note at the top. Save half your breath for the last one."],
+  rest3: ["Come down and settle.", "Two slow steps down, then rest on the low note until it is quite still."],
+  wave: ["One slow wave, one breath.", "Up four steps and back with no gap between the notes. Pour them together; rest on the last."],
+  stay5: ["Five slow steps, and hold the view.", "Walk up without hurrying and stay long on the top note. Short of breath? Start quieter."],
+  rest5: ["Over the top, and down to rest.", "Touch the note above, then spend your breath evenly all the way down to a long, still rest."],
+  scale8: ["The whole staircase, slowly.", "Eight even steps up on one breath. Keep every step the same size and the same loudness."],
+  scale8down: ["All the way down, and rest.", "Eight even steps down. Don’t let the notes sag as you go; land on the last one and stay."],
   siren5: ["A gentle five-step lift.", "Float up to the fifth like a soft yawn, then glide right back down."],
   desc5: ["Start high, sigh down.", "Begin lightly on the top note and let your voice cascade downhill effortlessly."],
   umbrella5: ["Lift up, then coast home.", "Jump lightly to the fifth, then step gently down each note on one smooth breath."],
   siren8: ["Touch the top lightly.", "Rise through the fifth to the octave like a floating feather, then glide back."],
   echo8: ["Leap to the summit.", "Spring straight up to the octave without pushing, then float back through the chord."],
-  tide: ["Ride the rising wave.", "Let the phrase swell forward like a tide and settle gently back to shore."],
-  minor5: ["A rainy minor colour.", "Listen for the softer third step — warm, unhurried, like rain on an eave."],
-  minorHigh: ["A rainy wide reach.", "Float up the minor chord with a light head voice, then drift gently down."],
-  hersong: ["One of her own phrases.", "The exact little tune she used to hum while knitting — sing it easy, like remembering."],
+  twice8: ["Touch the top, and once more.", "Up to the top, half-way down, and up again. The second touch should be as light as the first."],
+  onsen_scarf: ["Plink, plink, down the rocks.", "Two short notes on each stone, light as drops of water. Don’t hold them; let each one fall."],
+  onsen_top: ["Ease in, then stay.", "One note to step into the water, then sink onto the long one. Let it last, like a sigh."],
+  onsen_bottom: ["Float up and hang there.", "Two skips up, then stay on the top note like steam over the water. Don’t push; let it rise."],
+  jungle_scarf: ["Answer the birds.", "Two quick chirps up and back, then hop home. Short and bright, like a call from a branch."],
+  jungle_top: ["Stand at the top, then pour down.", "Hold the high note, slip through the middle, and let the low one spread like the pool below."],
+  jungle_bottom: ["Swing out, then swing further.", "A small swing up and back, then a bigger one. Let go at the top; don’t grab the high note."],
+  teaterrace_scarf: ["Fill, fill, fill, clack.", "Climb step by step like the bamboo filling with water, then drop straight home in one go."],
+  teaterrace_top: ["Pour without spilling.", "Four slow steps down on one breath, as even as tea from the kettle. Rest on the last one."],
+  teaterrace_bottom: ["One leap up, then walk the rows down.", "Spring lightly to the top, then come down every step of the hill without hurrying."],
+  shrine_scarf: ["Up under the gates and back.", "One light step for each gate, one past the top, and down again. Keep your feet quick and quiet."],
+  shrine_top: ["Drift down, side to side.", "A leaf never falls straight. Slide down, lift a little, slide again, and settle long."],
+  shrine_bottom: ["Ring it twice, clear and light.", "Leap up like pulling the bell rope, let it swing down, ring once more. Ring; don’t shout."],
+  bookterrace_scarf: ["Skip ahead, step back, read on.", "A skip up, a step back, again and again, like flicking through a book. Keep each turn crisp."],
+  bookterrace_top: ["Hoo, hoo, hooo.", "Two short calls on one note, then a long low one, round and quiet. It’s a bookshop."],
+  bookterrace_bottom: ["Glide up, dip, glide higher.", "Ride up to the middle, dip a little, then soar to the top and come down in three easy glides."],
+  sunflower_scarf: ["Loop from flower to flower.", "Up three, back one, up again, then all the way home. Small, busy notes; let them hum."],
+  sunflower_top: ["Hold steady while the wind leans on you.", "A long note, a small lift when the breeze comes, and back. She held long notes here."],
+  sunflower_bottom: ["Climb the stalk, then lift your face.", "Five easy steps up, then one light leap to the top, and stay there a moment in the light."],
+  rainyeaves_scarf: ["A rainy colour.", "The second note sits a little lower and sadder than you expect. Let the drops fall evenly."],
+  rainyeaves_top: ["One slow drop at a time.", "Come down link by link in the rainy colour, and let the last note pool at the bottom."],
+  rainyeaves_bottom: ["Each hop a little bigger.", "A small hop, a middle one, a big one, landing each time on the same lily pad. Spring up."],
+  harbourmarket_scarf: ["Up, toss, toss, down.", "Skip to the top, flick it twice like Chef Shiba’s wrist, skip home. Quick hands, light notes."],
+  harbourmarket_top: ["Hang each one and let it glow.", "Five long notes on a sagging line, down to the middle and up. Give each the same light."],
+  harbourmarket_bottom: ["Low and round, across the water.", "Step down to home, drop to the horn’s low note, let it sound. Low notes want less air."],
+  kitevalley_scarf: ["Spin, and spin higher.", "Two skips up, one back, up to the top, round again and home. The wind turns it; stay light."],
+  kitevalley_top: ["Jump, then float.", "Hold the high note like the flying squirrel’s leap, then drift down slowly and land soft."],
+  kitevalley_bottom: ["Up, and a little more string.", "Rise to the top, let out one more step above it, reel back in. She sang her highest here."],
+  station_scarf: ["The start of her tune.", "The little phrase she hummed while knitting. Sing it easy, like remembering."],
+  station_top: ["Her tune, slowly.", "The middle of her song on one long breath. No hurry: she never knitted fast."],
+  station_bottom: ["The row she never finished.", "The whole last line of her song. You will need it at the end of the line."],
 };
 /* the drill's card and whether it has been met go by its shape: a shape met once is met (2026-11-28) */
 export const drillKey = (d) => (d && (d.shape || d.id)) || null;
@@ -195,15 +267,16 @@ export const LADDER_KEYS = Object.keys(LADDERS);
 export const ladderKey = (zoneId, timeId) => { const k = `${timeId}.${zoneId}`; return LADDERS[k] ? k : LADDERS[`golden.${zoneId}`] ? `golden.${zoneId}` : "golden.scarf"; };
 export const LADDER_HOW = Object.fromEntries(["morning", "golden", "night"].flatMap((t) => [
   [`${t}.scarf`, "crisp hopping patterns, light and nimble"],
-  [`${t}.top`, "steady long notes and smooth legato waves"],
+  [`${t}.top`, "long held notes, slow steps that end on a stay, slow scales"],
   [`${t}.bottom`, "fifth & octave sirens and light descending sighs"],
 ]));
 
 /* 10-Place 4-Act Vocal Progression:
    Act 1 (Places 1-2: onsen, jungle)                           -> gentle 1-2 set foundation
    Act 2 (Places 3-5: teaterrace, shrine, bookterrace)         -> 3-set climbs & descending sighs
-   Act 3 (Places 6-8: sunflower, rainyeaves, harbourmarket)    -> waves, minor color, top repeats (3-4 sets)
-   Act 4 (Places 9-10: kitevalley, station)                    -> wide octave resonance & Her Song motifs (4 sets) */
+   Act 3 (Places 6-8: sunflower, rainyeaves, harbourmarket)    -> the top sung again and again, the rainy colour (3-4 sets)
+   Act 4 (Places 9-10: kitevalley, station)                    -> her highest notes, then her song (4 sets)
+   What a stop sings is its own ladder (PLACE_LADDERS below); the stage only says how many sets (drills.js ruleOf). */
 export const PLACE_STAGE = {
   onsen: 1, jungle: 1,
   teaterrace: 2, shrine: 2, bookterrace: 2,
@@ -214,52 +287,91 @@ export const PLACE_STAGE = {
 };
 export const stageOf = (placeId) => PLACE_STAGE[placeId] || 1;
 
+/* THE LADDERS, DEALT AGAIN 2026-12-07 (the designer: 「請重新製作和assign所有的drill」, after the play test found the first two
+   stops singing the same thirty-six steps and the next three another same thirty-six). Every stop has its own
+   ladder for each garment now: the garment's shapes in an order of its own, and the stop's own drill (`S`) three
+   times, or more at the station, whose own drills are her song. `1` to `4` are a stage's plain ladders, without
+   any stop's own drill: the stops being tried sing these (Dev tools, Review stops). */
+const lad = (prefix, own, steps) => steps.map((k) => (k === "S" ? own : `${prefix}${k}`));
+const S = "S";
 const PLACE_LADDERS = {
-  /* Stage 1 (Onsen, Jungle): approachable short shapes, building confidence */
   1: {
-    scarf: ["scarf1", "scarf2", "scarf1", "scarf2", "scarf3", "scarf4", "scarf3", "scarf4", "scarf5", "scarf2", "scarf5", "scarf6"],
-    top: ["top1", "top2", "top2", "top3", "top3", "top4", "top5", "top6", "top5", "top6", "top7", "top8"],
-    bottom: ["bottom1", "bottom2", "bottom1", "bottom2", "bottom3", "bottom4", "bottom3", "bottom5", "bottom4", "bottom5", "bottom6", "bottom6"],
+    scarf: lad("scarf", null, [1, 2, 1, 2, 3, 4, 3, 4, 5, 2, 5, 6]),
+    top: lad("top", null, [1, 2, 2, 3, 3, 4, 5, 6, 5, 7, 6, 8]),
+    bottom: lad("bottom", null, [1, 2, 1, 2, 3, 4, 3, 5, 4, 5, 6, 6]),
   },
-  /* Stage 2 (Campsite, Bus, Library): introducing full 5-note climbs, descending sighs, octave arpeggios */
   2: {
-    scarf: ["scarf1", "scarf2", "scarf3", "scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "scarf5", "scarf6", "scarf7", "scarf8"],
-    top: ["top2", "top3", "top4", "top5", "top5", "top6", "top7", "top8", "top9", "top10", "top9", "top10"],
-    bottom: ["bottom1", "bottom2", "bottom3", "bottom4", "bottom5", "bottom6", "bottom7", "bottom8", "bottom9", "bottom10", "bottom9", "bottom10"],
+    scarf: lad("scarf", null, [1, 2, 3, 4, 5, 6, 7, 8, 5, 6, 7, 8]),
+    top: lad("top", null, [2, 3, 4, 5, 6, 7, 8, 9, 10, 8, 9, 11]),
+    bottom: lad("bottom", null, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 10]),
   },
-  /* Stage 3 (Sunflower Hill, Rainy Eaves, Night Market Pier): waves, minor colors, top-note agility */
+  3: {
+    scarf: lad("scarf", null, [2, 4, 5, 6, 7, 8, 9, 10, 11, 10, 11, 12]),
+    top: lad("top", null, [3, 4, 6, 7, 9, 10, 11, 12, 13, 10, 12, 13]),
+    bottom: lad("bottom", null, [2, 4, 5, 6, 7, 8, 9, 10, 8, 10, 11, 12]),
+  },
+  4: {
+    scarf: lad("scarf", null, [4, 5, 6, 7, 8, 9, 10, 11, 12, 10, 11, 12]),
+    top: lad("top", null, [4, 9, 10, 11, 12, 13, 10, 11, 12, 13, 12, 13]),
+    bottom: lad("bottom", null, [4, 6, 8, 9, 10, 11, 12, 10, 11, 12, 11, 12]),
+  },
+  /* Act 1: short shapes, one set, then two */
+  onsen: {
+    scarf: lad("scarf", "onsen_scarf", [1, 2, 1, S, 3, 2, 5, S, 4, 3, 5, S]),
+    top: lad("top", "onsen_top", [1, 2, 3, S, 5, 4, 6, S, 7, 5, 6, S]),
+    bottom: lad("bottom", "onsen_bottom", [1, 2, 1, S, 3, 4, 5, S, 4, 5, 6, S]),
+  },
+  jungle: {
+    scarf: lad("scarf", "jungle_scarf", [2, 3, 4, S, 5, 4, 6, S, 7, 6, 5, S]),
+    top: lad("top", "jungle_top", [2, 3, 5, S, 4, 7, 8, S, 6, 8, 9, S]),
+    bottom: lad("bottom", "jungle_bottom", [2, 1, 4, S, 3, 5, 6, S, 5, 7, 6, S]),
+  },
+  /* Act 2: three sets from step 5; the whole climbs, the first slow scale */
+  teaterrace: {
+    scarf: lad("scarf", "teaterrace_scarf", [1, 2, 3, S, 5, 6, 7, S, 8, 5, 6, S]),
+    top: lad("top", "teaterrace_top", [2, 3, 4, S, 5, 6, 8, S, 9, 7, 10, S]),
+    bottom: lad("bottom", "teaterrace_bottom", [1, 2, 3, 5, 6, S, 7, 8, S, 9, 10, S]),
+  },
+  shrine: {
+    scarf: lad("scarf", "shrine_scarf", [3, 4, 1, S, 6, 7, 8, S, 5, 6, 7, S]),
+    top: lad("top", "shrine_top", [3, 4, 5, S, 6, 8, 9, S, 10, 7, 11, S]),
+    bottom: lad("bottom", "shrine_bottom", [2, 3, 4, 6, S, 5, 8, S, 9, 10, 8, S]),
+  },
+  bookterrace: {
+    scarf: lad("scarf", "bookterrace_scarf", [2, 1, 4, S, 7, 8, 5, S, 6, 7, 8, S]),
+    top: lad("top", "bookterrace_top", [2, 4, 7, S, 8, 9, 10, S, 11, 12, 10, S]),
+    bottom: lad("bottom", "bookterrace_bottom", [3, 4, 1, 5, 8, S, 9, 10, S, 7, 10, S]),
+  },
+  /* Act 3: two sets from the start, four by the end; the top notes sung again and again, the rainy colour */
   sunflower: {
-    scarf: ["scarf2", "scarf4", "scarf5", "tide_scarf", "scarf6", "tide_scarf", "scarf7", "scarf8", "tide_scarf", "scarf10", "scarf11", "tide_scarf"],
-    top: ["top3", "top4", "top5", "tide_top", "top6", "tide_top", "top7", "top8", "tide_top", "top10", "tide_top", "top12"],
-    bottom: ["bottom2", "bottom4", "bottom5", "bottom6", "bottom7", "bottom8", "bottom9", "bottom10", "bottom8", "bottom10", "bottom11", "bottom12"],
+    scarf: lad("scarf", "sunflower_scarf", [3, 4, 5, S, 6, 7, 8, S, 10, 11, 9, S]),
+    top: lad("top", "sunflower_top", [3, 4, 6, S, 9, 10, 7, S, 11, 12, 13, S]),
+    bottom: lad("bottom", "sunflower_bottom", [2, 3, 5, 6, S, 8, 9, S, 10, 11, 12, S]),
   },
   rainyeaves: {
-    scarf: ["scarf2", "minor_scarf", "scarf4", "minor_scarf", "scarf5", "minor_scarf", "scarf7", "minor_scarf", "scarf9", "minor_scarf", "scarf11", "minor_scarf"],
-    top: ["top3", "top4", "minor_top", "top6", "minor_top", "top7", "minor_top", "top9", "minor_top", "top10", "minor_top", "top12"],
-    bottom: ["bottom2", "minor_hat", "bottom4", "minor_hat", "bottom6", "minor_hat", "bottom8", "minor_hat", "bottom10", "minor_hat", "bottom11", "minor_hat"],
+    scarf: lad("scarf", "rainyeaves_scarf", [2, S, 4, 5, 6, S, 7, 8, S, 10, 11, S]),
+    top: lad("top", "rainyeaves_top", [3, S, 5, 8, S, 10, 11, 12, S, 9, 13, S]),
+    bottom: lad("bottom", "rainyeaves_bottom", [2, 3, S, 6, 5, S, 9, 10, S, 11, 12, S]),
   },
   harbourmarket: {
-    scarf: ["scarf3", "scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "scarf9", "scarf10", "scarf11", "scarf10", "scarf11", "scarf12"],
-    top: ["top4", "top5", "top6", "top7", "top8", "tide_top", "top9", "top10", "top11", "top10", "top11", "top12"],
-    bottom: ["bottom3", "bottom4", "bottom5", "bottom6", "bottom8", "bottom9", "bottom10", "bottom11", "bottom10", "bottom11", "bottom12", "bottom11"],
+    scarf: lad("scarf", "harbourmarket_scarf", [3, 4, 5, S, 6, 7, 8, S, 10, 11, 12, S]),
+    top: lad("top", "harbourmarket_top", [4, 6, 7, S, 9, 10, 11, S, 12, 13, 10, S]),
+    bottom: lad("bottom", "harbourmarket_bottom", [3, 4, 5, S, 8, 9, 10, S, 11, 12, 9, S]),
   },
-  /* Stage 4 (Cloud Suspension Bridge, Train Station): wide resonance & Her Song motifs */
+  /* Act 4: four sets from step 4; her highest notes, then her song */
   kitevalley: {
-    scarf: ["scarf4", "scarf5", "scarf6", "scarf7", "scarf8", "tide_scarf", "scarf9", "scarf10", "scarf11", "scarf12", "scarf11", "scarf12"],
-    top: ["top4", "top6", "top7", "top8", "tide_top", "top9", "top10", "minor_top", "top11", "top12", "her_top", "top12"],
-    bottom: ["bottom4", "bottom6", "bottom8", "bottom9", "bottom10", "minor_hat", "bottom10", "bottom11", "bottom12", "her_hat", "bottom12", "her_hat"],
+    scarf: lad("scarf", "kitevalley_scarf", [4, 5, 6, 7, S, 8, 9, S, 10, 11, 12, S]),
+    top: lad("top", "kitevalley_top", [4, 9, 10, S, 11, 12, S, 13, 10, 12, 13, S]),
+    bottom: lad("bottom", "kitevalley_bottom", [4, 6, 5, S, 9, 10, S, 11, 12, 8, 11, S]),
   },
   station: {
-    scarf: ["scarf4", "her_scarf", "scarf6", "her_scarf", "scarf8", "minor_scarf", "scarf10", "her_scarf", "scarf11", "her_scarf", "scarf12", "her_scarf"],
-    top: ["top4", "her_top", "top6", "her_top", "top8", "minor_top", "top10", "her_top", "top11", "her_top", "top12", "her_top"],
-    bottom: ["bottom4", "her_hat", "bottom6", "her_hat", "bottom8", "minor_hat", "bottom10", "her_hat", "bottom11", "her_hat", "bottom12", "her_hat"],
+    scarf: lad("scarf", "station_scarf", [4, S, 6, S, 8, 9, 10, S, 11, S, 12, S]),
+    top: lad("top", "station_top", [4, S, 9, S, 10, 11, 12, S, 13, S, 12, S]),
+    bottom: lad("bottom", "station_bottom", [4, S, 6, S, 8, 9, 10, S, 11, S, 12, S]),
   },
 };
-
-/* the stops being tried sing the ladders of the stops whose colour they share, until the designer settles the ten: the cape
-   the market pier's climbs, the indigo river the rainy eaves' minor, the wool hill the sunflower hill's waves, the
-   moon-viewing hill the bridge's wide notes, the blossom bridge, where her tune began, the station's Her Song */
-Object.assign(PLACE_LADDERS, { lighthouse: PLACE_LADDERS.harbourmarket, dyeriver: PLACE_LADDERS.rainyeaves, woolhill: PLACE_LADDERS.sunflower, moonhill: PLACE_LADDERS.kitevalley, sakurabridge: PLACE_LADDERS.station });
+/* the stop whose own drill this is, or null: the garment sheet and the drill's card say so */
+export const drillPlace = (d) => (d && d.place) || null;
 
 export function ladderFor(zoneId, timeId = "morning", placeId = null) {
   const z = ZONE_IDS.includes(zoneId) ? zoneId : "scarf";
@@ -297,6 +409,9 @@ export function cleanDrill(d) {
   const out = { name, rel, dur };
   if (typeof d.shape === "string" && /^[a-z0-9_]{1,24}$/.test(d.shape)) out.shape = d.shape;
   if (Number.isInteger(d.sets) && d.sets >= 1 && d.sets <= 5) out.sets = d.sets;
+  /* how many places each note takes (the top's held notes): kept only where it fits the notes */
+  if (Array.isArray(d.beats) && d.beats.length === rel.length && d.beats.every((b) => Number.isInteger(b) && b >= 1 && b <= 4)) out.beats = [...d.beats];
+  if (typeof d.place === "string" && /^[a-z]{1,24}$/.test(d.place)) out.place = d.place;
   return out;
 }
 /* The whole set of edits, cleaned: anything that does not fit is dropped, never half applied. */

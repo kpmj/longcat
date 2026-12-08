@@ -2,9 +2,14 @@
    Five interactive beats at the end of Her Line (Train Station):
    1. Return to Sender: tap to flip a postcard from Stops 1-9 and reveal the red "RETURN TO SENDER" stamp.
    2. Her Final Letter: the Station Master hands over the last envelope she wrote before winter.
-   3. Her Final Row: an un-graded, no-metronome, pressure-free 8-note sing-along (works with live mic OR tap-to-hum).
-   4. Cast Off Gesture: drag the final red wool loop off the bamboo needle tip to finish the scarf.
-   5. Face #13 ("tear-smile") & the 10th Postcard addressed to all nine friends along the line. */
+   3. Her Final Row: her row is played once to listen to, then sung stitch by stitch: un-graded, no metronome, at the
+      singer's own pace (any voice lights a stitch; a stitch sung near its note turns gold, and nothing is said of
+      the others). It is the row the station's hat has been practising ("Her tune, the last row"). A quiet tap
+      stands in for a voice, so nobody is stuck.
+   4. Cast Off Gesture: drag the final red wool loop off the bamboo needle tip, with the judge and its cats looking on.
+   5. Face #13 ("tear-smile") & the 10th Postcard addressed to the friends along the line (content.js PLACES' friends).
+   Until 2026-12-07 beat 3 was eight presses of a "Hum stitch" button with no melody heard first, beat 4 showed a
+   needle and no judge, and the postcard named the cast of the stops of before 2026-12-06 (the designer's play-test fix). */
 import { app, show, esc, $, $$ } from "./app.js";
 import * as St from "../state.js";
 import { sceneSvg, letterSvg, stampSvg } from "../art/index.js";
@@ -13,12 +18,24 @@ import { audioContext, chime, demoNote, now } from "../audio/synth.js";
 import { openMic, closeMic, readMic } from "../audio/mic.js";
 import { buzz } from "./haptic.js";
 
+/* the journey's own stops: the stops being tried after the station are no part of the story */
+const ROUTE = PLACES.filter((p) => !p.trial);
+/* who the tenth postcard goes to: the friend at every stop before the station, and the station master */
+export function postcardFriends() {
+  const names = ROUTE.slice(0, -1).map((p) => p.friend).filter(Boolean);
+  const last = ROUTE[ROUTE.length - 1].friend || "the Station Master";
+  return `${names.join(", ")} & ${last.replace(/^The /, "the ")}`;
+}
+const HUM_HOLD = 0.6;   // seconds of voice that light a stitch: about a note of her row
+const NEAR_HOLD = 0.25; // seconds near the stitch's own note (any octave) that turn it gold
+
 let END = null;
 
 function stopEnding() {
   if (!END) return;
   if (END.raf) cancelAnimationFrame(END.raf);
   clearTimeout(END.timer);
+  for (const t of END.timers || []) clearTimeout(t);
   if (END.micOn) closeMic();
   END = null;
 }
@@ -34,7 +51,7 @@ function playNotes(midis, step = 0.34, vol = 0.42) {
 
 function countJourneyStats(S) {
   let rows = 0, folds = 0, stops = 0;
-  for (const p of PLACES) {
+  for (const p of ROUTE) {
     const t = St.takesAt(S, p.id);
     rows += t;
     if (t > 0) stops++;
@@ -66,6 +83,11 @@ function render(root, { replay = false } = {}) {
     flipped: false,
     noteIdx: 0,
     holdSec: 0,
+    nearSec: 0,
+    phase: "listen",   // beat 3: "listen" (her row is played), then "sing"
+    heard: false,
+    gold: [],
+    timers: [],
     castPct: 0,
     castDone: false,
     micOn: false,
@@ -85,7 +107,8 @@ function render(root, { replay = false } = {}) {
   const paint = () => {
     if (!END) return;
     if (END.raf) { cancelAnimationFrame(END.raf); END.raf = 0; }
-    if (END.micOn && END.beat !== 2) { closeMic(); END.micOn = false; }
+    if (END.micOn && (END.beat !== 2 || END.phase !== "sing")) { closeMic(); END.micOn = false; }
+    if (END.beat !== 2) { for (const t of END.timers) clearTimeout(t); END.timers = []; }
 
     const b = END.beat;
     const dots = [0, 1, 2, 3, 4].map((i) => `<i class="${i === b ? "on" : i < b ? "done" : ""}"></i>`).join("");
@@ -102,7 +125,7 @@ function render(root, { replay = false } = {}) {
       body = END.flipped
         ? "Nine postcards, addressed home — every one returned, every one kept safe in his pouch."
         : "The postcards you sent home along her line. Tap the top postcard to turn it over.";
-      const stamps = PLACES.slice(0, 4).map((p) => `<span class="end-mini-st">${stampSvg(p.id)}</span>`).join("");
+      const stamps = ROUTE.slice(0, 4).map((p) => `<span class="end-mini-st">${stampSvg(p.id)}</span>`).join("");
       stageHtml = `
         <div class="end-flip-wrap">
           <button type="button" class="end-pc-card${END.flipped ? " is-flipped" : ""}" id="end-flip" aria-label="Flip postcard over">
@@ -149,16 +172,20 @@ function render(root, { replay = false } = {}) {
         </div>`;
       ctaHtml = `<button type="button" class="btn primary big" id="end-next">🎵 Sing Her Final Row →</button>`;
     } else if (b === 2) {
-      /* Beat 3: Playable Un-Graded Final Row */
-      eyebrow = "No Metronome · No Scores";
-      title = END.noteIdx >= finalMidis.length ? "Every note of her song is warm." : "Sing or hum Her Final Row";
-      body = END.noteIdx >= finalMidis.length
-        ? "The last row is knitted. Only one stitch remains on the wooden needle."
-        : "Hum gently at your own pace — every breath lights up the next golden stitch.";
+      /* Beat 3: Her Final Row: listen once, then sing it stitch by stitch (un-graded, no metronome) */
+      const allDone = END.noteIdx >= finalMidis.length, listening = END.phase === "listen" && !allDone;
+      const golds = END.gold.filter(Boolean).length;
+      eyebrow = listening ? "Her Final Row · Listen" : "No Metronome · No Scores";
+      title = allDone ? "Every note of her song is warm." : listening ? "This is the row she left on the needle." : "Now sing Her Final Row";
+      body = allDone
+        ? (golds >= 6 ? "Sung in her own key. Only one stitch remains on the wooden needle." : "The last row is knitted. Only one stitch remains on the wooden needle.")
+        : listening
+          ? "The row you practised at the station. Listen to it once, all the way through."
+          : "One note for each stitch, at your own pace. Each one you sing lights the next.";
       const stitches = finalMidis.map((m, i) => {
         const y = 62 - (melody.rel[i] * 3.4);
-        const cls = i < END.noteIdx ? "done" : i === END.noteIdx ? "now" : "todo";
-        return `<g class="end-st-node ${cls}" transform="translate(${36 + i * 41} ${y.toFixed(1)})">
+        const cls = i < END.noteIdx ? `done${END.gold[i] ? " gold" : ""}` : i === END.noteIdx && !listening ? "now" : "todo";
+        return `<g class="end-st-node ${cls}" data-st="${i}" transform="translate(${36 + i * 41} ${y.toFixed(1)})">
           <circle r="13" class="end-st-ring"/>
           <text y="4" text-anchor="middle">${i < END.noteIdx ? "✓" : "♪"}</text>
         </g>`;
@@ -166,16 +193,19 @@ function render(root, { replay = false } = {}) {
       const pathPts = finalMidis.map((_, i) => `${36 + i * 41},${(62 - melody.rel[i] * 3.4).toFixed(1)}`).join(" L");
       stageHtml = `
         <div class="end-sing-stage">
-          <div class="end-sing-judge">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: END.noteIdx >= finalMidis.length ? "pleased" : "ear-flick" })}</div>
+          <div class="end-sing-judge">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: allDone ? "pleased" : listening ? "slow-blink" : "ear-flick" })}</div>
           <svg class="end-stave" viewBox="0 0 360 96" aria-label="Her Final Row melody">
             <path d="M${pathPts}" fill="none" stroke="#d4961a" stroke-width="2.5" stroke-dasharray="4 4" opacity=".5"/>
             ${stitches}
           </svg>
-          <div class="end-sing-meter"><span id="end-mic-say">${END.noteIdx >= finalMidis.length ? "Final row complete ✨" : `Stitch ${END.noteIdx + 1} of ${finalMidis.length} · hum with your voice or tap below`}</span></div>
+          <div class="end-sing-meter"><span id="end-mic-say">${allDone ? "Final row complete ✨" : listening ? (END.heard ? "That is the whole row." : "Listening to her row…") : `Stitch ${END.noteIdx + 1} of ${finalMidis.length} · sing its note`}</span></div>
         </div>`;
-      ctaHtml = END.noteIdx >= finalMidis.length
+      ctaHtml = allDone
         ? `<button type="button" class="btn primary big" id="end-next">Cast off the last stitch →</button>`
-        : `<div class="row"><button type="button" class="btn primary big" id="end-hum-btn">🎵 Hum stitch ${END.noteIdx + 1} / ${finalMidis.length}</button></div>`;
+        : listening
+          ? `<div class="row"><button type="button" class="btn" id="end-hear">▶ Hear it again</button><button type="button" class="btn primary big" id="end-ready"${END.heard ? "" : " disabled"}>🎵 Sing it →</button></div>`
+          : `<div class="row"><button type="button" class="btn" id="end-hear">▶ Hear her row</button></div>
+             <button type="button" class="linkish" id="end-hum-btn">Can’t sing right now? Tap for stitch ${END.noteIdx + 1}</button>`;
     } else if (b === 3) {
       /* Beat 4: Interactive Finger "Cast Off" Gesture */
       eyebrow = "The Final Stitch · Cast Off";
@@ -186,9 +216,10 @@ function render(root, { replay = false } = {}) {
       const loopX = 96 + END.castPct * 188;
       const tailEnd = 290 + END.castPct * 32;
       stageHtml = `
+        <div class="end-cast-judge" id="end-cast-judge">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: END.castDone ? "pleased" : "ear-flick" })}</div>
         <div class="end-cast-stage" id="end-cast-pad">
-          <svg viewBox="0 0 360 220" class="end-cast-svg" aria-label="Knitting needle cast off gesture">
-            <rect width="360" height="220" rx="18" fill="#f7eedb"/>
+          <svg viewBox="0 24 360 180" class="end-cast-svg" aria-label="Knitting needle cast off gesture">
+            <rect y="24" width="360" height="180" rx="18" fill="#f7eedb"/>
             <!-- Soft finished red knitted fabric hanging down -->
             <path d="M46 112 Q118 104 196 112 L188 192 Q118 198 52 190 Z" fill="#bf452d" stroke="#3e2a3c" stroke-width="2.2" stroke-linejoin="round"/>
             <path d="M56 130 Q120 124 186 130 M56 150 Q120 144 185 150 M56 170 Q120 164 184 170" fill="none" stroke="#f6efe0" stroke-width="1.8" opacity=".55" stroke-linecap="round"/>
@@ -230,7 +261,7 @@ function render(root, { replay = false } = {}) {
             <span class="end-tenth-st">${stampSvg("station")}</span>
             <div>
               <b>Postcard #10 · Sent along her line</b>
-              <small>To: Snow Monkey, Songbirds, Old Squirrel, Bus Driver, Librarian, Hermit Crab, Carrier Pigeon, Egg-Cake Auntie &amp; the Station Master.</small>
+              <small>To: ${esc(postcardFriends())}.</small>
             </div>
           </div>
         </div>`;
@@ -270,38 +301,77 @@ function render(root, { replay = false } = {}) {
     } else if (b === 1) {
       $("#end-next", root).onclick = () => { END.beat = 2; paint(); };
     } else if (b === 2) {
-      const advanceNote = () => {
-        if (!END || END.beat !== 2 || END.noteIdx >= finalMidis.length) return;
+      const allDone = () => END.noteIdx >= finalMidis.length;
+      const stepSec = Math.max(0.6, melody.dur || 0.76);
+      const clearTimers = () => { for (const t of END.timers) clearTimeout(t); END.timers = []; $$(".end-st-node.lit", root).forEach((g) => g.classList.remove("lit")); };
+      /* her row, played through once: each stitch glows as its note sounds */
+      const hearRow = (then) => {
+        clearTimers();
+        /* while the game plays her row itself, the microphone's stitches wait: the loudspeaker is not the singer */
+        END.deafUntil = performance.now() + finalMidis.length * stepSec * 1000 + 700;
+        playNotes(finalMidis, stepSec, 0.46);
+        finalMidis.forEach((_, i) => END.timers.push(setTimeout(() => {
+          if (!END || END.beat !== 2) return;
+          $$(".end-st-node.lit", root).forEach((g) => g.classList.remove("lit"));
+          const g = $(`.end-st-node[data-st="${i}"]`, root);
+          if (g) g.classList.add("lit");
+        }, 40 + i * stepSec * 1000)));
+        END.timers.push(setTimeout(() => {
+          if (!END || END.beat !== 2) return;
+          $$(".end-st-node.lit", root).forEach((g) => g.classList.remove("lit"));
+          if (then) then();
+        }, 40 + finalMidis.length * stepSec * 1000 + 500));
+      };
+      const advanceNote = (near = false) => {
+        if (!END || END.beat !== 2 || END.phase !== "sing" || allDone()) return;
+        clearTimers();
         const m = finalMidis[END.noteIdx];
-        playNotes([m], 0.35, 0.45);
+        END.gold[END.noteIdx] = !!near;
+        playNotes([m], 0.35, 0.34);
+        END.deafUntil = performance.now() + 520; // the stitch's own note is not the next stitch's voice
         buzz("light");
         END.noteIdx++;
         END.holdSec = 0;
-        if (END.noteIdx >= finalMidis.length) {
-          chime([523, 659, 784, 1046]);
+        END.nearSec = 0;
+        if (allDone()) {
           if (END.micOn) { closeMic(); END.micOn = false; }
+          paint();
+          /* the whole row once more, as one phrase: what was just knitted */
+          END.timers.push(setTimeout(() => { if (END && END.beat === 2) { playNotes(finalMidis, stepSec * 0.8, 0.46); chime([523, 659, 784, 1046]); } }, 520));
+          return;
         }
         paint();
       };
+      const hear = $("#end-hear", root);
+      if (hear) hear.onclick = () => hearRow(() => { if (END.phase === "listen" && !END.heard) { END.heard = true; paint(); } });
+      const ready = $("#end-ready", root);
+      if (ready) ready.onclick = () => { clearTimers(); END.phase = "sing"; paint(); };
       const hb = $("#end-hum-btn", root);
-      if (hb) hb.onclick = advanceNote;
+      if (hb) hb.onclick = () => advanceNote(false);
       const nx = $("#end-next", root);
-      if (nx) nx.onclick = () => { END.beat = 3; paint(); };
+      if (nx) nx.onclick = () => { clearTimers(); END.beat = 3; paint(); };
+      /* arriving: her row plays by itself, and Sing waits for its end */
+      if (END.phase === "listen" && !END.heard && !END.timers.length) hearRow(() => { END.heard = true; paint(); });
 
-      /* Live gentle mic listener (zero grading: any comfortable voiced hum advances stitch by stitch) */
-      if (END.noteIdx < finalMidis.length) {
+      /* The gentle listener (no grade): any steady voice lights the stitch; a voice near the stitch's own note, in
+         any octave, for a moment turns it gold. Nothing is said about a stitch that is not gold. */
+      if (END.phase === "sing" && !allDone()) {
         const startLoop = () => {
           END.lastTs = performance.now();
           const tick = (ts) => {
-            if (!END || END.beat !== 2 || END.noteIdx >= finalMidis.length) return;
+            if (!END || END.beat !== 2 || END.phase !== "sing" || allDone()) return;
             const dt = Math.min(0.1, (ts - END.lastTs) / 1000);
             END.lastTs = ts;
-            const f = readMic();
+            const f = ts < (END.deafUntil || 0) ? null : readMic();
             if (f && f.conf >= 0.45 && (f.rms || 0) > 0.008) {
               END.holdSec += dt;
+              if (Number.isFinite(f.midi)) {
+                const off = ((((f.midi - finalMidis[END.noteIdx]) % 12) + 18) % 12) - 6;
+                if (Math.abs(off) <= 1) END.nearSec += dt;
+              }
               const say = $("#end-mic-say", root);
-              if (say) say.textContent = `Listening… stitch ${END.noteIdx + 1} warming up`;
-              if (END.holdSec >= 0.45) return advanceNote();
+              if (say) say.textContent = `Listening… stitch ${END.noteIdx + 1} is warming up`;
+              if (END.holdSec >= HUM_HOLD) return advanceNote(END.nearSec >= NEAR_HOLD);
             } else {
               END.holdSec = Math.max(0, END.holdSec - dt * 0.6);
             }
@@ -310,7 +380,7 @@ function render(root, { replay = false } = {}) {
           END.raf = requestAnimationFrame(tick);
         };
         if (END.micOn) startLoop();
-        else openMic().then((ok) => { if (ok && END && END.beat === 2) { END.micOn = true; startLoop(); } }).catch(() => {});
+        else openMic().then((ok) => { if (ok && END && END.beat === 2 && END.phase === "sing") { END.micOn = true; startLoop(); } }).catch(() => {});
       }
     } else if (b === 3) {
       const completeCast = () => {
@@ -319,7 +389,7 @@ function render(root, { replay = false } = {}) {
         END.castDone = true;
         buzz("success");
         playNotes([60, 64, 67, 72], 0.24, 0.46);
-        paint();
+        paint(); // the judge, looking on above the needle, is pleased now
       };
       const pad = $("#end-cast-pad", root);
       if (pad && !END.castDone) {

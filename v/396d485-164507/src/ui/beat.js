@@ -26,7 +26,8 @@ function render(root, { place, time }) {
   const special = St.visiting(S);
   const base = { place, special, animate: true, cushion: null, landscape: true, headItem: true };
   const reveal = !St.itemSeen(S, place);
-  const nextPlace = PLACE_IDS[PLACE_IDS.indexOf(place) + 1] || null;
+  /* the next stop of this save's journey: after the station there is none, unless the stops being tried are on */
+  const ids = St.placeIds(S), nextPlace = ids[ids.indexOf(place) + 1] || null;
   /* the story ends at the station, whatever stops are being tried after it (content.js END_ID) */
   const atEnd = place === END_ID, isEnd = atEnd || !nextPlace;
   const beats = [
@@ -50,7 +51,7 @@ function render(root, { place, time }) {
       <div class="beat-foot">
         <p class="beat-cap">${esc(b.cap)}</p>
         ${b.end && p.nextHook ? `<p class="muted">${esc(p.nextHook)}</p>` : ""}
-        ${b.end && nextPlace ? `<p class="muted">✉ A letter has arrived: <b>${esc(placeById(nextPlace).name)}</b> is now open!</p>` : ""}
+        ${b.end && nextPlace && !atEnd ? `<p class="muted">✉ A letter has arrived: <b>${esc(placeById(nextPlace).name)}</b> is now open!</p>` : ""}
         <div class="dots">${beats.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div>
         ${b.card ? `<button class="btn ghost tight" data-a="share">Share or save this postcard</button>` : ""}
         ${b.end

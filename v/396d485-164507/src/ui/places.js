@@ -4,10 +4,12 @@
    preview upcoming stops. Unfinished stops keep everything; "not visited yet", never "missed". */
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
-import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_H, MAP_NODES } from "../art/index.js";
-import { PLACES, NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf } from "../content.js";
+import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_NODES, mapHeight } from "../art/index.js";
+import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf } from "../content.js";
 import { openUnlockSheet, journeyPrice } from "./unlock.js";
 
+/* the stops this save's journey has: the ten of her line, and the five being tried only under Dev tools → Review stops */
+const stops = () => St.placeList(app.S);
 /* a stop being tried after the station says so, in place of its act */
 const actOf = (place) => (placeById(place).trial ? "Further stops · trial" : ACT_NAME[stageOf(place)] || "");
 const ACT_NAME = {
@@ -18,6 +20,7 @@ const ACT_NAME = {
 };
 
 export function openPlaces() {
+  const PLACES = stops(), MAP_H = mapHeight(PLACES.length);
   const S = app.S, real = app.real();
   St.keepVisit(S, real);
   const opened = St.openedPlaces(S);
@@ -160,7 +163,7 @@ export function openPlaces() {
     ${spotlight}
     ${visit}
     <div class="jmap" role="region" aria-label="Journey map" style="aspect-ratio:${MAP_W} / ${MAP_H}">
-      <div class="jmap-bg" aria-hidden="true">${journeyMapBgSvg({ unlockedCount: opened.length, nextIndex })}</div>
+      <div class="jmap-bg" aria-hidden="true">${journeyMapBgSvg({ unlockedCount: opened.length, nextIndex, count: PLACES.length })}</div>
       <div class="jmap-nodes">${nodes}</div>
     </div>
     <p class="sub">${!St.canTravel(S) ? "Finish your first garment at the hot spring, then you can travel anywhere that’s open." : `Tap any of the ${PLACES.length} stops to travel, read its letter, or peek ahead.`}</p>
@@ -201,6 +204,7 @@ export function openPlaces() {
 
 /* Detail card for an opened stop (including the current stop, with a shortcut to Skies or Travel). */
 function openPlace(place) {
+  const PLACES = stops(), MAP_H = mapHeight(PLACES.length);
   const S = app.S, p = placeById(place), here = S.here === place;
   const idx = PLACES.findIndex((x) => x.id === place) + 1;
   const canGo = place === "onsen" || St.canTravel(S), visited = St.takesAt(S, place) > 0;
@@ -242,6 +246,7 @@ function openPlace(place) {
 
 /* Preview card for the Next Stop or any future locked stop along the 10-stop journey. */
 function openFuturePlace(place) {
+  const PLACES = stops(), MAP_H = mapHeight(PLACES.length);
   const S = app.S, p = placeById(place);
   const idx = PLACES.findIndex((x) => x.id === place);
   const nx = St.nextOpening(S);
@@ -286,6 +291,7 @@ function travel(place) {
 
 /* A letter: two lines of invitation, and a choice. Reading it never moves the player. */
 export function openLetter(place) {
+  const PLACES = stops(), MAP_H = mapHeight(PLACES.length);
   if (!place) return;
   if (St.isVisitLetter(place)) return openVisitLetter(place);
   const S = app.S, p = placeById(place), special = false;
