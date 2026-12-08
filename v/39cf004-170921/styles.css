@@ -1077,6 +1077,16 @@ body { background: var(--sky, var(--soft)); }
 /* Live stitch knitted celebration right on the Judge stage */
 .judge-wrap.stitch-glow::after { border: 6px solid #e8aa25; animation: st-glow .9s ease-out; }
 @keyframes st-glow { 0% { box-shadow: inset 0 0 24px rgba(232, 170, 37, .7); } 100% { box-shadow: inset 0 0 0 rgba(232, 170, 37, 0); } }
+/* The grow beat (take-screen.js growBeat): the piece just sung shows on the note area, then flies to the cat on the judge */
+.grow-piece { position: fixed; z-index: 40; pointer-events: none; transform-origin: 50% 50%; border-radius: 16px;
+  background: rgba(255, 253, 246, .94); border: 2px solid #e8aa25; box-shadow: 0 0 0 5px rgba(232, 170, 37, .2), 0 8px 22px rgba(62, 42, 60, .2);
+  animation: grow-in .3s cubic-bezier(.2, 1.4, .4, 1) both; }
+.grow-piece svg { width: 100%; height: 100%; display: block; }
+.grow-piece.fly { animation: none; transition: transform .52s cubic-bezier(.5, 0, .75, .4), opacity .18s linear .36s; opacity: 0; }
+@keyframes grow-in { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.psegs i.tick { animation: pseg-tick .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pseg-tick { 0% { transform: scaleY(1); } 40% { transform: scaleY(3.2); background: #e8aa25; } 100% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .grow-piece, .psegs i.tick { animation: none; } }
 .stitch-pop { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 5;
   padding: 5px 12px; border-radius: 999px; background: #fff3c7; border: 2px solid #c48e1a; color: #6e4600;
   font-family: var(--display); font-size: 13px; font-weight: 800; white-space: nowrap; pointer-events: none;

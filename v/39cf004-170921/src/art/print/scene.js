@@ -207,6 +207,8 @@ const rainbowMarkup = () => `<g fill="none" stroke-width="9.5">${RAINBOW.map((c,
    2026-11-28: 「全部換成新背景」); until then it was the H scene, a flat ground with the view in a round window.
    `landscape: false` brings that back. The scenery and the judge are two groups, `bust-back` and `bust-fig`, so the
    singing screen can change the judge's face without drawing the scenery (a picture file) again. */
+/* `.bust-char` holds the judge and its garments in the scene's own coordinates, whatever the framing: the singing
+   screen asks it where a point of a garment is on the screen (take-screen.js growBeat) */
 export function judgeBustSvg(o = {}) {
   const torso = o.framing === "torso";
   const p = sceneParts({ place: o.place, time: o.time, face: o.face || "neutral", garments: o.garments, animate: o.animate !== false, holdUp: !torso, landscape: o.landscape !== false, headItem: o.headItem });
@@ -214,12 +216,12 @@ export function judgeBustSvg(o = {}) {
     /* Torso framing for Top (Breath) drills: keep scenery & seat full-width (scale .75 of 400 -> 300) and scale the
        judge + garments (.7) round its seat so the face AND all 12 rows of the belly sweater stay in frame together */
     const down = p.itemLift * .525;
-    const fig = `<g transform="translate(200 452) scale(.7) translate(-200 -452)">${p.character}</g>`;
+    const fig = `<g class="bust-char" transform="translate(200 452) scale(.7) translate(-200 -452)">${p.character}</g>`;
     return svgDoc("0 0 300 220", `<g transform="translate(0 ${f(-108 + down)}) scale(.75)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${fig}${p.L.front}</g></g>`);
   }
   /* a tall hat lifts the fruit out of the frame's top: the picture slides down by as much as it needs */
   const down = p.itemLift * .8;
-  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}${p.character}</g></g>`);
+  return svgDoc("0 0 300 220", `<g transform="translate(-10 ${f(-33.6 + down)}) scale(.8)"><g class="bust-back">${p.L.back}</g><g class="bust-fig">${o.rainbow ? (p.grain ? grained(rainbowMarkup()) : rainbowMarkup()) : ""}${p.special}${p.L.seat}<g class="bust-char">${p.character}</g></g></g>`);
 }
 /* UI colours beside each backdrop: bg = the scene's ground, ink = text on it, accent = the place's button colour */
 export const PLACE_UI = Object.fromEntries(PLACE_IDS.map(p => [p, Object.fromEntries(["morning", "golden", "night"].map(t => {

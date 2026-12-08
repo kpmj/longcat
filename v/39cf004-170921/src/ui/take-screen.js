@@ -14,7 +14,7 @@ import { planTake, planFinale, HEAD_DELAY } from "../drill/drills.js";
 import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex } from "../drill/take.js";
 import { takeMood } from "../drill/grade.js";
 import { steadiness, steadyLine } from "../drill/steady.js";
-import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg } from "../art/index.js";
+import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg, stepPoint } from "../art/index.js";
 import { burstOver, makeFx, puff, comboSky, paperBurst, lessMotion } from "../art/fx.js";
 import { laneShape, laneInside, onChart, sweepSeconds, sweepView, FAR_DRAW, OUTLIER_SECONDS, lagToDraw, easeLag, LAG_GUESS } from "./lane-body.js";
 import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill, noteCue } from "../audio/synth.js";
@@ -57,6 +57,17 @@ let R = null;
 let keepMicNext = false; // keep mic & audio context warm across chained Next-step / Flow-run takes
 let flowTimer = 0;
 let quickCueTimer = 0;
+/* the grow beat after a take (growBeat below): its timers, and what leaving the screen in the middle of it must undo */
+let growTimers = [];
+let growPending = false;
+function cancelGrow(release = false) {
+  growTimers.forEach(clearTimeout); growTimers = [];
+  document.querySelectorAll(".grow-piece").forEach((el) => el.remove());
+  const was = growPending;
+  growPending = false;
+  /* left in the middle: the take is recorded already; only the sound is put back as a finished take leaves it */
+  if (was && release) { setBoost(1); holdAudio(false); markAudioStale(); endDrill(); }
+}
 /* One level for the whole take. the designer, 2026-11-24: first "When player starts singing the sound becomes too quiet so
    players can't hear the notes and the tempo", then, with the beat and the cues booked louder under the
    microphone, "The total volume of the singing part is still too low. Please make it the same as the demo", and
@@ -345,6 +356,7 @@ const dirWords = (P, rep) => (DIR_WORDS[rep.dir] || DIR_WORDS.same)[P.by === 2 ?
 function render(root, { ctx, retake = false, outcome = null, card = false, carded = false, skipDemoOnce = false, keepMic = false, onboardWarmup = false }) {
   const S = app.S;
   if (!ctx) return show("home");
+  cancelGrow();
   clearTimeout(flowTimer); flowTimer = 0;
   clearTimeout(quickCueTimer); quickCueTimer = 0;
   audioContext(); // inside the tap that opened this screen, so the browser lets sound start
@@ -695,6 +707,7 @@ function stop() {
   clearTimeout(quickCueTimer); quickCueTimer = 0;
   clearTimeout(quickCueTimer); quickCueTimer = 0;
   if (!R) {
+    cancelGrow(!keepMicNext);
     if (!keepMicNext) closeMic();
     return;
   }
@@ -813,12 +826,14 @@ function hint(big, small = "", level = "") {
   if (b) b.textContent = small;
 }
 
-function paintJudge() {
+const JUDGE_VIEW = { bust: "0 6 300 220", scarf: "0 34 300 220", top: "0 16 300 220" };
+/* `Q`: the take whose judge is drawn. The grow beat goes on drawing it after the take itself is over (R is null then). */
+function paintJudge(Q = R) {
   const el = document.getElementById("judge");
-  if (!el) return;
-  const framing = R.ctx.zone === "top" ? "torso" : "bust";
+  if (!el || !Q) return;
+  const framing = Q.ctx.zone === "top" ? "torso" : "bust";
   const box = document.createElement("div");
-  box.innerHTML = judgeBustSvg({ face: R.face, place: R.ctx.place, time: R.ctx.time, garments: R.wearing, rainbow: R.tier >= 3, headItem: St.wearsItem(app.S, R.ctx.place), framing });
+  box.innerHTML = judgeBustSvg({ face: Q.face, place: Q.ctx.place, time: Q.ctx.time, garments: Q.wearing, rainbow: Q.tier >= 3, headItem: St.wearsItem(app.S, Q.ctx.place), framing });
   const svg = box.firstElementChild;
   if (!svg) return;
   /* the judge's box is as wide as the screen: fill it, and if it is shorter than the bust keep the body and its
@@ -826,15 +841,18 @@ function paintJudge() {
   svg.setAttribute("preserveAspectRatio", "xMidYMax slice");
   /* the bust is framed from the sky down to the chest (0 0 300 220): look a little lower, so more of the scarf and
      the shoulders is in view and less empty sky. The fruit on a full hat still clears the top. */
-  svg.setAttribute("viewBox", "0 6 300 220");
+  /* The look follows the garment being sung: lower still for the scarf, so the scarf itself is in the picture and
+     not at its edge, and a little lower for the top, whose first row sat on the strip's lower edge (2026-12-07:
+     the play test found the strip showing the face alone, the new piece under the ribbon). */
+  svg.setAttribute("viewBox", JUDGE_VIEW[Q.ctx.zone] || JUDGE_VIEW.bust);
   /* The scenery behind the judge is the place's landscape, a picture file since 2026-11-28 (judgeBustSvg). A new face
      comes many times a take; then only the judge is drawn again and the scenery stays, so the picture is never
      taken down and put back while the player sings (on a phone that can show as a flash). */
-  const backKey = `${R.ctx.place}|${R.ctx.time}|${framing}`;
+  const backKey = `${Q.ctx.place}|${Q.ctx.time}|${framing}|${JUDGE_VIEW[Q.ctx.zone] || ""}`;
   const old = el.firstElementChild, was = old && old.querySelector(".bust-fig"), now = svg.querySelector(".bust-fig");
   const frame = (s) => s.firstElementChild && s.firstElementChild.getAttribute("transform");
-  if (was && now && R.judgeBack === backKey && frame(old) === frame(svg)) was.replaceWith(now);
-  else { el.replaceChildren(svg); R.judgeBack = backKey; }
+  if (was && now && Q.judgeBack === backKey && frame(old) === frame(svg)) was.replaceWith(now);
+  else { el.replaceChildren(svg); Q.judgeBack = backKey; }
 }
 
 function setFace(face, hold = 0.9) {
@@ -1468,6 +1486,58 @@ function milestoneChips(ms, S) {
   return chips.length ? `<div class="ms-row">${chips.join("")}</div>` : "";
 }
 
+/* THE GROW BEAT (the designer, 2026-12-07: 「要怎麼讓玩家看到貓正在變長 而不是唱完之後跳出去貓就默默的變長」; the designer chose 乙 on the
+   board docs/design/longcat-grow.md). After the last note of a counted take of a new step, before any ribbon or
+   sheet: the piece just sung (the same strand the result shows, shaped by this take) appears on the note area,
+   flies down to the front end of the cat on the judge, and the cat grows by one step where the player is looking;
+   the header's measure fills in one mark. It is the same for every counted take, in tune or not: the growth is
+   the step's, never the grade's. Nothing here reads the microphone. With reduced motion there is no beat. */
+export const GROW_BEAT = { show: 420, fly: 520, grow: 380, frames: 8, hold: 560 };
+function growBeat({ J, ctx, grade, spec, wear, land, onLand, done }) {
+  cancelGrow();
+  growPending = true;
+  const lane = document.getElementById("lane-wrap"), jw = document.getElementById("judge-wrap");
+  const alive = () => growPending && app.screen === "take" && document.getElementById("judge-wrap") === jw;
+  const later = (ms, fn) => growTimers.push(setTimeout(() => { if (alive()) fn(); }, ms));
+  if (!lane || !jw) { growPending = false; land(); return done(); }
+  const lr = lane.getBoundingClientRect(), jr = jw.getBoundingClientRect();
+  const w = Math.min(230, lr.width * .58), h = w * 90 / 320, x0 = lr.left + lr.width / 2, y0 = lr.top + lr.height * .56;
+  const piece = document.createElement("div");
+  piece.className = "grow-piece";
+  piece.setAttribute("aria-hidden", "true");
+  piece.innerHTML = segmentSvg({ shape: grade.shape, folds: [], look: spec.look, yarn: spec.yarn, kind: spec.kind, animal: spec.animal });
+  piece.style.cssText = `left:${(x0 - w / 2).toFixed(1)}px;top:${(y0 - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
+  document.body.appendChild(piece);
+  /* where the cat's front end is on the screen: the end of the step before this one, in the judge's own picture */
+  const frontEnd = () => {
+    const fallback = { x: jr.left + jr.width / 2, y: jr.top + jr.height * .55 };
+    try {
+      const ch = jw.querySelector(".bust-char"), svg = jw.querySelector("svg"), m = ch && ch.getScreenCTM && ch.getScreenCTM();
+      if (!m || !svg.createSVGPoint) return fallback;
+      const p0 = stepPoint(ctx.zone, Math.max(0, ctx.step - 1)), pt = svg.createSVGPoint();
+      pt.x = p0.x; pt.y = p0.y;
+      const q = pt.matrixTransform(m);
+      if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) return fallback;
+      return { x: Math.min(jr.right - 22, Math.max(jr.left + 22, q.x)), y: Math.min(jr.bottom - 16, Math.max(jr.top + 16, q.y)) };
+    } catch { return fallback; }
+  };
+  later(GROW_BEAT.show, () => {
+    const t = frontEnd();
+    piece.classList.add("fly");
+    piece.style.transform = `translate(${(t.x - x0).toFixed(1)}px, ${(t.y - y0).toFixed(1)}px) scale(.3)`;
+  });
+  const landAt = GROW_BEAT.show + GROW_BEAT.fly;
+  later(landAt, () => { piece.remove(); onLand(); });
+  /* the cat grows into the step: a few pictures of it, each longer, the last one the step whole (with its hop and sparkles) */
+  for (let k = 1; k <= GROW_BEAT.frames; k++) later(landAt + (GROW_BEAT.grow * k) / GROW_BEAT.frames, () => {
+    const u = k / GROW_BEAT.frames;
+    if (k === GROW_BEAT.frames) return land();
+    J.wearing = wear(1 - (1 - u) ** 2.4);
+    paintJudge(J);
+  });
+  later(landAt + GROW_BEAT.grow + GROW_BEAT.hold, () => { growPending = false; growTimers = []; done(); });
+}
+
 function finish(grade) {
   const heardBy = micInfo();
   try { keepTake({ raw: R.raw, plan: R.plan, grade, latency: latOf(R.T), extra: { headDelay: R.T.delay, voice: app.S.dev.voice, mic: heardBy, retake: !!R.retake, sound: audioState(), soundDelay: R.micDelay ?? audioDelay(), ...(R.plan.reps.length > 1 ? { rounds: R.plan.reps.map((r) => [r.i0, r.n, r.shift]) } : {}) } }); } catch { /* debugging aid only */ }
@@ -1496,23 +1566,37 @@ function finish(grade) {
     const upcoming = St.nextTake(S, ctx.place);
     if (upcoming) setTimeout(() => warmTakeAudio(upcoming), 40);
   }
-  /* Live-knit feedback: repaint the Judge below wearing the newly added stitch with a warm glow! */
-  if (out.counted && !isFinale) {
-    R.wearing = ["scarf", "top", "bottom"].map((z) => {
-      const spec = St.garmentSpec(S, ctx.place, ctx.time, z);
-      return z === ctx.zone ? { ...spec, glow: ctx.step } : spec;
-    });
-    R.face = takeFace(smoothed ? "good" : takeMood(grade), learnedAll, !retake && out.learned);
-    R.judgeBack = ""; // force full judge+garment redraw so the new stitch visibly appears on the capybara!
-    paintJudge();
+  /* Live-knit feedback: the judge below wears the step just sung. `J` is the take's own state, kept for the grow
+     beat, which goes on drawing the judge after the take is over. */
+  const J = R;
+  const wearNow = (grow) => ["scarf", "top", "bottom"].map((z) => {
+    const spec = St.garmentSpec(S, ctx.place, ctx.time, z);
+    return z !== ctx.zone ? spec : grow == null ? { ...spec, glow: ctx.step } : { ...spec, grow };
+  });
+  const landKnit = () => {
+    J.wearing = wearNow(null);
+    J.judgeBack = ""; // force full judge+garment redraw so the new stitch visibly appears on the capybara!
+    paintJudge(J);
     const jw = document.getElementById("judge-wrap");
     if (jw) { jw.classList.remove("stitch-glow"); void jw.offsetWidth; jw.classList.add("stitch-glow"); }
     const sp = document.getElementById("stitch-pop");
     if (sp) { sp.textContent = ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+    /* the measure in the header: this step's mark fills in */
+    const seg = document.querySelector("#take-head .psegs i.now");
+    if (seg && !retake) { seg.classList.remove("now"); seg.classList.add("done", "tick"); }
+  };
+  /* a new step grows where the player can watch (growBeat); a step sung again, or a player who asked for less
+     motion, gets the judge as it now is at once */
+  const grows = out.counted && !isFinale && !retake && !lessMotion();
+  if (out.counted && !isFinale) {
+    J.face = takeFace(smoothed ? "good" : takeMood(grade), learnedAll, !retake && out.learned);
+    if (grows) paintJudge(J); else landKnit();
   }
   const outcome = retake ? props.outcome : out;
   const name = isFinale ? `${placeById(ctx.place).name} Melody` : garmentName(ctx.time, ctx.zone);
   R = null;
+  let landed = false; // the grow beat has played the take's sound, at the moment the piece lands
+  const rest = () => {
 
   const releaseMic = () => {
     keepMicNext = false;
@@ -1600,10 +1684,14 @@ function finish(grade) {
   const flowEligible = S.settings.flowMode !== false && !retake && onward && ctx.step < STEPS && !keyfix;
   if (flowEligible) {
     keepMicNext = true;
-    if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
+    if (landed) { /* its sound was the piece landing */ }
+    else if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
     else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
     const rib = document.getElementById("flow-ribbon");
     if (rib) {
+      /* the ribbon sits on the note area's lower edge, clear of the judge: the piece just knitted is not under it */
+      const jw = document.getElementById("judge-wrap");
+      if (jw) rib.style.bottom = `${Math.max(12, Math.round(window.innerHeight - jw.getBoundingClientRect().top + 8))}px`;
       const flowMs = ctx.step >= 4 ? 3200 : 2400;
       rib.style.setProperty("--flow-sec", `${(flowMs / 1000).toFixed(1)}s`);
       const countsTxt = `${grade.counts.good}/${grade.notes.length} on the note`;
@@ -1652,6 +1740,7 @@ function finish(grade) {
   let line = resultLine(grade, mood);
   if (smoothed) line = `🧶 Fold smoothed out! The cat purrs.`;
   if (smoothed) { buzz("success"); chime([523, 659, 784, 1046]); placeSfx(ctx.place, ctx.time, "hit", 0.9); }
+  else if (landed) { /* its sound was the piece landing */ }
   else if (mood === "good") { buzz("success"); chime(); placeSfx(ctx.place, ctx.time, "hit", 0.8); }
   else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.7);
 
@@ -1691,6 +1780,22 @@ function finish(grade) {
   el.querySelector("[data-a=lower]")?.addEventListener("click", () => key(-1));
   el.querySelector("[data-a=higher]")?.addEventListener("click", () => key(1));
   if (grade.counts.off > 0) setTimeout(() => tip("fold", el.querySelector(".seg"), { at: "below", x: 0.6 }), 380);
+  };
+  if (!grows) return rest();
+  /* a take's own sounds wait for the sheets that have their own (the first take ever, the fast-start warm-up) */
+  const ownSound = (S.ftue === "sing" && !retake) || onboardWarmup;
+  growBeat({
+    J, ctx, grade, spec: St.garmentSpec(S, ctx.place, ctx.time, ctx.zone), wear: wearNow, land: landKnit,
+    onLand: () => {
+      buzz(ownSound ? "light" : "medium");
+      if (ownSound) return;
+      landed = true;
+      const mood = takeMood(grade);
+      if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.75); }
+      else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
+    },
+    done: rest,
+  });
 }
 
 /* After "Keep it": a finished place plays the completion beat; a finished garment asks for the next one. */

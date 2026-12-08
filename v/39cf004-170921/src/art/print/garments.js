@@ -186,6 +186,11 @@ export function garmentLayers(g, ctx = {}) {
   if (!zone) return null;
   const steps = int(g.steps, 0, 12, 0);
   if (!steps) return null;
+  /* g.grow (0 to 1): the step just sung is still growing, and the cat is drawn that far into it (the singing
+     screen's grow beat, 2026-12-07: the cat is seen to get longer, not swapped for a longer one). Without it the
+     garment is as long as its steps. */
+  const growing = Number.isFinite(g.grow) && g.grow < 1;
+  const stepsF = growing ? steps - 1 + clamp(g.grow, .05, 1) : steps;
   const Z = ZONES[zone], time = timeId(ctx.time), look = lookOf(g.look, zone === "hat" ? "bottom" : zone, time), animal = animalId(g.animal), kind = kindId(g.kind);
   const yarn = yarnOf(g.yarn), cat = animal === "cat", pal = palFor(animal, look), hd = Math.sign(Z.rows[0][3] - Z.rows[0][2]);
   /* inside a sleeve the cat is short-furred and a little narrower than the knitting */
@@ -198,7 +203,7 @@ export function garmentLayers(g, ctx = {}) {
   let under = "", newSeg = null;
   const rows = [];
   /* a finished garment the player has wrapped by hand: its rows are the strokes */
-  const custom = steps === 12 ? wrapRows(g.wrap) : null;
+  const custom = steps === 12 && !growing ? wrapRows(g.wrap) : null;
   const total = custom ? custom.reduce((a, r) => a + r.len, 0) : 0;
   if (custom) {
     let g0 = 0;
@@ -215,7 +220,8 @@ export function garmentLayers(g, ctx = {}) {
     });
   }
   else ROWS[zone].forEach((row, r) => {
-    const n = Math.round(clamp(steps - r * Z.per, 0, Z.per) / Z.per * ZN);
+    let n = Math.round(clamp(stepsF - r * Z.per, 0, Z.per) / Z.per * ZN);
+    if (growing && n > 0 && n < 6) n = 6; // the very start of a piece is still a piece
     if (!n) return;
     const pts = [];
     for (let i = 0; i < n; i++) {
@@ -250,7 +256,7 @@ export function garmentLayers(g, ctx = {}) {
     art += (i ? st(pts, pal.furDk, w + 2.2) : "") + `<g fill="${pal.fur}">${tufts(pts, w, F, 0)}</g>` + st(pts, pal.fur, w) + coatMarkup(patches, w, pal, cat ? 1 : .55);
     for (let k = 0; !custom && k < Z.per; k++) {
       const s = r * Z.per + k;
-      if (s >= steps) break;
+      if (s >= (growing ? steps - 1 : steps)) break;
       for (const x of foldSpots(folds[s], tuftFlags[s])) {
         const j = clamp(Math.round((k + x) / Z.per * ZN), 2, n - 3);
         if (j >= 2) pills += pillAt(i, j, n);
