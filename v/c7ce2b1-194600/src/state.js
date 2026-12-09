@@ -55,7 +55,7 @@ export function freshSave(real = new Date()) {
     tips: [],                        // one-time tips already shown
     said: [],                        // syllables the cat has already said once on its own
     heard: [],                       // drills the player has met (ids): their card does not come up by itself again; see heardDrill
-    ticketRead: false,               // the back of the return ticket has been read (content.js RETURN_TICKET)
+    ticketRead: false,               // the return ticket has been looked at (content.js RETURN_TICKET)
     rides: [],                       // the stops whose ride in has been seen (content.js RIDES); see rideToShow
     lag: null,                       // seconds this phone and singer run behind the beat, as the last takes measured it; see keepLag
     marks: { album: 0, wardrobe: 0 }, // how much the album and wardrobe held when last opened (the dock's dots)
@@ -253,6 +253,10 @@ export const stepsOf = (S, place, _time, zone) => peek(S, place).g[gkey(SLOT, zo
 export const progress = (S, place, _time, zone) => stepsOf(S, place, SLOT, zone).length;
 export const garmentDone = (S, place, _time, zone) => progress(S, place, SLOT, zone) >= STEPS;
 export const garmentsDone = (S, place) => ZONE_IDS.filter((z) => garmentDone(S, place, SLOT, z)).length;
+/* The cards her friends hand the judge to take home to her (content.js PLACES' nextHook): one from every stop of
+   her line it has finished, but the last, where the station master hands over her bag instead. They are given back
+   on the way home, in the ending, and the count is gone. */
+export const cardsForHer = (S) => (S.endingDone ? 0 : ROUTE_IDS.slice(0, -1).filter((id) => garmentsDone(S, id) >= 3).length);
 export const takesAt = (S, place) => ZONE_IDS.reduce((n, z) => n + progress(S, place, SLOT, z), 0);
 export const monthDone = (S, place) => garmentsDone(S, place) >= ZONE_IDS.length;
 export const timeDone = (S, place) => monthDone(S, place);

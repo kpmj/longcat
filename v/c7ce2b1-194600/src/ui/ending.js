@@ -1,33 +1,71 @@
 /* Stop 10 Terminus Playable Ending: <Cast Off> (收針)
-   Five interactive beats at the end of Her Line (Train Station):
-   1. Return to Sender: tap to flip a postcard from Stops 1-9 and reveal the red "RETURN TO SENDER" stamp.
-   2. Her Final Letter: the Station Master hands over the last envelope she wrote before winter.
+   Six beats at the end of her line (Train Station). The story is content.js PLACES' "the story in one sentence"; the designer
+   chose every part of this on the board docs/design/longcat-story-line (2026-12-08: 「三題都甲」) and asked for the
+   red wool (「在最後一站拿到他要的東西然後 把他拿到的東西加進每封信 代表老婆婆」).
+   1. Her knitting bag: on the bench, where it has sat since last autumn (the station master's letter: "I have not
+      moved it", so his white glove dusts it off and does not set it down); opened, a red scarf
+      on the needles, one row short. The station master is never drawn whole.
+   2. Her row counter (the monkey's thing of hers, ride 1): the rows the player really sang. She never learned to
+      cast off; the judge is wearing everything she left on the needles; one row is left.
    3. Her Final Row: her row is played once to listen to, then sung stitch by stitch: un-graded, no metronome, at the
       singer's own pace (any voice lights a stitch; a stitch sung near its note turns gold, and nothing is said of
       the others). It is the row the station's hat has been practising ("Her tune, the last row"). A quiet tap
       stands in for a voice, so nobody is stuck.
-   4. Cast Off Gesture: drag the final red wool loop off the bamboo needle tip, with the judge and its cats looking on.
-   5. Face #13 ("tear-smile") & the 10th Postcard addressed to the friends along the line (content.js PLACES' friends).
-   Until 2026-12-07 beat 3 was eight presses of a "Hum stitch" button with no melody heard first, beat 4 showed a
-   needle and no judge, and the postcard named the cast of the stops of before 2026-12-06 (the designer's play-test fix). */
+   4. The last stitch: no demo and no note to match, because nobody ever heard her cast off. Any note, held, slides
+      the loop off the needle; the judge opens its mouth for the first time. A finger can slide it too.
+   5. Face #13 ("tear-smile"); what was left of her red wool, the judge keeps.
+   6. The way home, on her own unused return ticket: at each of the nine platforms the judge ties a length of her
+      red wool round that friend's card and gives it back, which is how they are told; then home, and the next
+      autumn's letters are for the judge.
+   Until 2026-12-08 beat 1 was a pouch of the judge's own postcards stamped RETURN TO SENDER, beat 2 her last letter
+   (she had planned the journey), beat 4 a finger only, and beat 5 carried her P.S. and a tenth postcard. the designer chose
+   the story in which she planned nothing and nobody posts anything. Her death is never said in words, and every
+   line stays true read again. */
 import { app, show, esc, $, $$ } from "./app.js";
 import * as St from "../state.js";
-import { sceneSvg, letterSvg, stampSvg } from "../art/index.js";
-import { PLACES, ZONE_IDS, finaleMelody, RETURN_ADDRESS } from "../content.js";
+import { sceneSvg, stampSvg } from "../art/index.js";
+import { benchShot, thingSvg } from "../art/print/ride.js";
+import { PLACES, ZONE_IDS, finaleMelody } from "../content.js";
 import { audioContext, chime, demoNote, now } from "../audio/synth.js";
 import { openMic, closeMic, readMic } from "../audio/mic.js";
 import { buzz } from "./haptic.js";
 
 /* the journey's own stops: the stops being tried after the station are no part of the story */
 const ROUTE = PLACES.filter((p) => !p.trial);
-/* who the tenth postcard goes to: the friend at every stop before the station, and the station master */
-export function postcardFriends() {
-  const names = ROUTE.slice(0, -1).map((p) => p.friend).filter(Boolean);
-  const last = ROUTE[ROUTE.length - 1].friend || "the Station Master";
-  return `${names.join(", ")} & ${last.replace(/^The /, "the ")}`;
-}
+/* the nine friends who handed over a card for her, in the order the train passes them going home */
+export const cardFriends = () => ROUTE.slice(0, -1).reverse();
 const HUM_HOLD = 0.6;   // seconds of voice that light a stitch: about a note of her row
 const NEAR_HOLD = 0.25; // seconds near the stitch's own note (any octave) that turn it gold
+export const LAST_HOLD = 1.6; // seconds of any voice that slide the last stitch off
+
+const RED = "#bf452d", KEY = "#3e2a3c";
+/* what is in her bag: the scarf on the needle, the wool it is knitted from */
+const scarfSvg = () => `<svg viewBox="0 0 200 92" aria-hidden="true">
+  <rect x="1" y="1" width="198" height="90" rx="12" fill="#f7eedb" stroke="${KEY}" stroke-width="1.6"/>
+  <path d="M30 28 Q80 24 132 28 L128 80 Q80 84 34 80 Z" fill="${RED}" stroke="${KEY}" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M35 42 Q80 38 129 42 M35 55 Q80 51 128 55 M35 68 Q80 64 127 68" fill="none" stroke="#f6efe0" stroke-width="1.3" opacity=".55" stroke-linecap="round"/>
+  <line x1="16" y1="26" x2="152" y2="26" stroke="${KEY}" stroke-width="7" stroke-linecap="round"/>
+  <line x1="16" y1="26" x2="152" y2="26" stroke="#e5c896" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="16" cy="26" r="5.5" fill="${RED}" stroke="${KEY}" stroke-width="1.4"/>
+  ${Array.from({ length: 9 }, (_, i) => `<path d="M${33 + i * 11} 30a4.6 7 0 0 1 9.2 0" fill="none" stroke="${RED}" stroke-width="2.6" stroke-linecap="round" transform="translate(0 -3)"/>`).join("")}
+  <path d="M131 30 Q150 34 161 52" fill="none" stroke="${RED}" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="172" cy="64" r="15" fill="${RED}" stroke="${KEY}" stroke-width="1.6"/><path d="M161 58q11 -6 22 3M160 66q12 -4 24 5M165 75q7 -2 14 0" fill="none" stroke="#e8846c" stroke-width="1.2" stroke-linecap="round"/>
+</svg>`;
+/* a friend's card for her; `wool`: a length of her red wool tied round it */
+const cardSvg = (wool) => `<svg viewBox="-25 -18 50 36" aria-hidden="true">
+  <rect x="-22" y="-14" width="44" height="28" rx="2.5" fill="#fffaf0" stroke="#c9b991" stroke-width="1.2"/>
+  <path d="M-15 -6h15M-15 -1h19M-15 4h11" stroke="#d9ccb2" stroke-width="1.5" stroke-linecap="round"/>
+  ${wool ? `<path d="M-22 1H22M9 -14V14" stroke="${RED}" stroke-width="2"/><path d="M9 1q-8 -10 -12 -4q-2 5 12 4q8 -10 12 -4q2 5 -12 4" fill="${RED}" stroke="#8f2f1f" stroke-width=".8"/><path d="M9 1l-5 9M9 1l6 8" stroke="${RED}" stroke-width="1.6" stroke-linecap="round"/>` : ""}
+</svg>`;
+/* her chair at home, the finished scarf hung over its back */
+const chairSvg = () => `<svg viewBox="0 0 44 54" class="end-chair" aria-hidden="true">
+  <path d="M11 5V51M33 5V51M11 18H33M11 46H33" fill="none" stroke="#7a5236" stroke-width="3" stroke-linecap="round"/>
+  <rect x="7" y="29" width="30" height="6" rx="2" fill="#a9834c" stroke="#7a5236" stroke-width="1.2"/>
+  <path d="M6 7Q22 2 38 7V13Q22 8 6 13Z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/>
+  <path d="M5 9h8v24h-8z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/><path d="M6.5 33v4M9 33v4M11.500 33v4" stroke="${RED}" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M31 9h8v13h-8z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/><path d="M32.500 22v4M35 22v4M37.500 22v4" stroke="${RED}" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M6 16h6M6 23h6M32 15h6" stroke="#f6efe0" stroke-width="1" opacity=".55"/>
+</svg>`;
 
 let END = null;
 
@@ -80,7 +118,7 @@ function render(root, { replay = false } = {}) {
 
   END = {
     beat: 0,
-    flipped: false,
+    opened: false,     // beat 1: her bag has been opened
     noteIdx: 0,
     holdSec: 0,
     nearSec: 0,
@@ -90,11 +128,22 @@ function render(root, { replay = false } = {}) {
     timers: [],
     castPct: 0,
     castDone: false,
+    singSec: 0,        // beat 4: how long a voice has been held
+    sung: [],          // beat 4: the notes heard, so the row can end on the one that was sung
+    home: 0,           // beat 6: 0 the platforms, 1 the cards given back, 2 home
     micOn: false,
     raf: 0,
     timer: 0,
     lastTs: 0,
     replay,
+  };
+  /* the note the last stitch was sung on, brought into the music box's middle; a finger's stitch ends on C */
+  const sungMidi = () => {
+    const a = END.sung.slice().sort((x, y) => x - y);
+    let m = a.length ? Math.round(a[a.length >> 1]) : 60;
+    while (m > 66) m -= 12;
+    while (m < 55) m += 12;
+    return m;
   };
 
   const leave = () => {
@@ -107,11 +156,12 @@ function render(root, { replay = false } = {}) {
   const paint = () => {
     if (!END) return;
     if (END.raf) { cancelAnimationFrame(END.raf); END.raf = 0; }
-    if (END.micOn && (END.beat !== 2 || END.phase !== "sing")) { closeMic(); END.micOn = false; }
+    const micWanted = (END.beat === 2 && END.phase === "sing") || (END.beat === 3 && !END.castDone);
+    if (END.micOn && !micWanted) { closeMic(); END.micOn = false; }
     if (END.beat !== 2) { for (const t of END.timers) clearTimeout(t); END.timers = []; }
 
     const b = END.beat;
-    const dots = [0, 1, 2, 3, 4].map((i) => `<i class="${i === b ? "on" : i < b ? "done" : ""}"></i>`).join("");
+    const dots = [0, 1, 2, 3, 4, 5].map((i) => `<i class="${i === b ? "on" : i < b ? "done" : ""}"></i>`).join("");
     let stageHtml = "";
     let eyebrow = "";
     let title = "";
@@ -119,57 +169,30 @@ function render(root, { replay = false } = {}) {
     let ctaHtml = "";
 
     if (b === 0) {
-      /* Beat 1: Station Master's Pouch & Flipped Postcards (RETURN TO SENDER) */
-      eyebrow = "Stop 10 · The Station Master’s Pouch";
-      title = END.flipped ? "Every postcard came back here." : "He sets a worn bundle on the bench.";
-      body = END.flipped
-        ? "Nine postcards, each one written back to her. Nobody came for them. He kept every one for you."
-        : "The postcards you wrote back to her, from every stop. Tap the top postcard to turn it over.";
-      const stamps = ROUTE.slice(0, 4).map((p) => `<span class="end-mini-st">${stampSvg(p.id)}</span>`).join("");
+      /* Beat 1: her knitting bag, on the bench since last autumn */
+      eyebrow = "Stop 10 · The Bench";
+      title = END.opened ? "A red scarf on the needles. One row short." : "A white glove dusts off her knitting bag.";
+      body = END.opened ? "" : "It has sat on this bench since last autumn. He has not moved it.";
       stageHtml = `
-        <div class="end-flip-wrap">
-          <button type="button" class="end-pc-card${END.flipped ? " is-flipped" : ""}" id="end-flip" aria-label="Flip postcard over">
-            <div class="end-pc-face end-pc-front">
-              <div class="end-pc-pic">${sceneSvg({ place: "onsen", time: "golden", garments: doneGarments, baskets: [], animate: false, landscape: true, grain: false, headItem: true, face: "neutral" })}</div>
-              <div class="end-pc-cap"><b>Hot spring · Stop 1</b><span>It wrote back to her.</span></div>
-              <span class="end-tap-badge">↻ Tap to turn over</span>
-            </div>
-            <div class="end-pc-face end-pc-back">
-              <div class="end-pc-back-top">
-                <div class="end-pc-addr">
-                  <small>POSTCARD</small>
-                  <b>To: ${esc(RETURN_ADDRESS[0])}</b>
-                  ${RETURN_ADDRESS.slice(1).map((l) => `<span>${esc(l)}</span>`).join("")}
-                </div>
-                <div class="end-pc-stamp">${stampSvg("onsen")}</div>
-              </div>
-              <div class="end-pc-msg">
-                <p>“${stats.rows} rows sung across ${stats.stops} ${stats.stops === 1 ? "stop" : "stops"}.${stats.folds ? ` ${stats.folds} dropped ${stats.folds === 1 ? "stitch" : "stitches"}, kept.` : " Every stitch held warm."}”</p>
-                <p class="end-sig">— Your Judge</p>
-              </div>
-              <div class="end-rts-stamp" aria-label="Return to sender">RETURN TO SENDER</div>
-              <div class="end-stack-row" aria-hidden="true">${stamps}<span class="end-stack-more">+5 more</span></div>
-            </div>
-          </button>
-        </div>`;
-      ctaHtml = END.flipped
-        ? `<button type="button" class="btn primary big" id="end-next">Take the last envelope →</button>`
-        : `<button type="button" class="btn primary big" id="end-flip-btn">Turn the postcard over</button>`;
+        <button type="button" class="end-bench${END.opened ? " is-open" : ""}" id="end-bag" aria-label="Her knitting bag${END.opened ? ", open" : ". Open it"}">
+          ${benchShot({ hand: !END.opened })}
+          ${END.opened ? `<span class="end-inside">${scarfSvg()}</span>` : `<span class="end-tap-badge">Tap the bag to open</span>`}
+        </button>`;
+      ctaHtml = END.opened
+        ? `<button type="button" class="btn primary big" id="end-next">Her row counter →</button>`
+        : `<button type="button" class="btn primary big" id="end-open-btn">Open her bag</button>`;
     } else if (b === 1) {
-      /* Beat 2: Her Final Letter */
-      eyebrow = "Kept Since Last Winter";
-      title = "Her Final Letter";
-      body = "";
+      /* Beat 2: her row counter, and the rows that were really sung */
+      eyebrow = "Her Row Counter";
+      title = `${stats.rows} ${stats.rows === 1 ? "row" : "rows"}.`;
+      body = [
+        "In forty winters she never learned to cast off. She only knew how to sing another row.",
+        "The Judge is wearing everything she left on the needles. One row is left.",
+      ];
       stageHtml = `
-        <div class="end-letter-sheet">
-          <div class="end-let-head">${letterSvg({ place: "station", special: false })}</div>
-          <div class="end-let-body">
-            <p>Dear Judge,</p>
-            <p>In forty winters of knitting, I have to confess something: <b>I never once learned how to cast off.</b> I only knew how to sing another row.</p>
-            <p>You are wearing everything I left on the needles. Please sing my final row for me — and slip the last stitch off the needle.</p>
-            <p>I asked the station master to keep your postcards for you. They were always yours.</p>
-            <p>Don’t write to me anymore. Write the tenth postcard to the friends who waited for you along the line.</p>
-          </div>
+        <div class="end-count">
+          <div class="end-count-pic">${thingSvg("counter")}</div>
+          <p>Sung across ${stats.stops} ${stats.stops === 1 ? "stop" : "stops"}.${stats.folds ? ` ${stats.folds} dropped ${stats.folds === 1 ? "stitch" : "stitches"}, kept.` : " Every stitch held warm."}</p>
         </div>`;
       ctaHtml = `<button type="button" class="btn primary big" id="end-next">🎵 Sing Her Final Row →</button>`;
     } else if (b === 2) {
@@ -208,16 +231,18 @@ function render(root, { replay = false } = {}) {
           : `<div class="row"><button type="button" class="btn" id="end-hear">▶ Hear her row</button></div>
              <button type="button" class="linkish" id="end-hum-btn">Can’t sing right now? Tap for stitch ${END.noteIdx + 1}</button>`;
     } else if (b === 3) {
-      /* Beat 4: Interactive Finger "Cast Off" Gesture */
-      eyebrow = "The Final Stitch · Cast Off";
-      title = END.castDone ? "Cast off. Clean and warm." : "Slide the last loop off the needle";
+      /* Beat 4: the last stitch. Every row of the game was sung after a demo; this stitch has none and no note to
+         match, because nobody ever heard her cast off. Any note, held, slides the loop off: the judge, silent all
+         the way, opens its mouth (the "yawn" face is its only open one). A finger can slide it too. */
+      eyebrow = "The Last Stitch";
+      title = END.castDone ? "Cast off. Clean and warm." : "Nobody ever heard her cast off.";
       body = END.castDone
         ? "For the first time in forty winters, the row is finished."
-        : "Drag the glowing red loop gently to the right, past the tip of the bamboo needle.";
+        : "So there is nothing to listen to first. The Judge opens its mouth. Sing one note, any note, and hold it.";
       const loopX = 96 + END.castPct * 188;
       const tailEnd = 290 + END.castPct * 32;
       stageHtml = `
-        <div class="end-cast-judge" id="end-cast-judge">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: END.castDone ? "pleased" : "ear-flick" })}</div>
+        <div class="end-cast-judge" id="end-cast-judge">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: END.castDone ? "pleased" : "yawn" })}</div>
         <div class="end-cast-stage" id="end-cast-pad">
           <svg viewBox="0 24 360 180" class="end-cast-svg" aria-label="Knitting needle cast off gesture">
             <rect y="24" width="360" height="180" rx="18" fill="#f7eedb"/>
@@ -241,32 +266,37 @@ function render(root, { replay = false } = {}) {
             </g>
             ${END.castDone ? `<g fill="#f4b93c"><circle cx="288" cy="70" r="5"/><circle cx="314" cy="96" r="4"/><circle cx="268" cy="138" r="4.5"/><circle cx="308" cy="132" r="3.5"/></g>` : ""}
           </svg>
-          <p class="end-cast-hint">${END.castDone ? "Knot tied · The scarf is complete." : "← Drag the loop to the right →"}</p>
+          <p class="end-cast-hint">${END.castDone ? "Knot tied · The scarf is complete." : "Any note at all · hold it"}</p>
         </div>`;
       ctaHtml = END.castDone
-        ? `<button type="button" class="btn primary big" id="end-next">Turn her letter over →</button>`
-        : `<button type="button" class="btn big" id="end-cast-tap">Slip the last stitch off →</button>`;
-    } else {
-      /* Beat 5: Face #13 ("tear-smile") + Back of Letter P.S. + 10th Postcard to the Nine Friends */
+        ? `<button type="button" class="btn primary big" id="end-next">Look at the Judge →</button>`
+        : `<button type="button" class="linkish" id="end-cast-tap">Can’t sing right now? Slide the loop off</button>`;
+    } else if (b === 4) {
+      /* Beat 5: Face #13 ("tear-smile"), and the wool that is left */
       eyebrow = "Face #13 · End of the Line";
       title = "The Judge smiles through a single tear.";
-      body = "";
+      body = "What was left of her red wool, the Judge kept.";
       stageHtml = `
         <div class="end-final-wrap">
-          <div class="end-final-art">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: "tear-smile" })}</div>
-          <div class="end-ps-card">
-            <span class="eyebrow">Back of Her Letter</span>
-            <p>“P.S. The face you are making right now is number thirteen.”</p>
-          </div>
-          <div class="end-tenth-card">
-            <span class="end-tenth-st">${stampSvg("station")}</span>
-            <div>
-              <b>Postcard #10 · Sent along her line</b>
-              <small>To: ${esc(postcardFriends())}.</small>
-            </div>
-          </div>
+          <div class="end-final-art big">${sceneSvg({ place: "station", time: "golden", garments: doneGarments, baskets: [], animate: true, landscape: true, grain: false, headItem: true, face: "tear-smile" })}</div>
         </div>`;
-      ctaHtml = `<button type="button" class="btn primary big" id="end-finish">${replay ? "Back to Settings" : "Return to the Station"}</button>`;
+      ctaHtml = `<button type="button" class="btn primary big" id="end-next">Ride home →</button>`;
+    } else {
+      /* Beat 6: the way home. The nine platforms in the order the train passes them; then each friend's card, her
+         red wool tied round it, given back; then home, and the next autumn */
+      const h = END.home;
+      eyebrow = h < 2 ? "The Way Home" : "Home";
+      title = h === 0 ? "It rode home on her return ticket." : h === 1 ? "It tied a length of her red wool round every card." : "At home it hung the scarf on her chair.";
+      body = h === 0 ? "At every platform, someone was waiting to ask." : h === 1 ? "Then it gave each one back. Nobody asked after that." : "The next autumn the letters came again. They were for the Judge. Each was tied with red wool.";
+      stageHtml = h < 2
+        ? `<div class="end-home${h === 1 ? " is-giving" : ""}">${cardFriends().map((p, i) => `<div class="end-plat" style="--i:${i}"><span class="end-plat-st">${stampSvg(p.id)}</span><span class="end-plat-card">${h === 1 ? cardSvg(true) : ""}</span><small>${esc(p.friend || p.name)}</small></div>`).join("")}</div>`
+        : `<div class="end-final-wrap">
+            <div class="end-final-art big">${sceneSvg({ place: "livingroom", time: "golden", garments: doneGarments, animate: true, landscape: true, grain: false, headItem: false, face: "content-sleep" })}</div>
+            <div class="end-letters" aria-hidden="true">${chairSvg()}${[0, 1, 2].map(() => cardSvg(true)).join("")}</div>
+          </div>`;
+      ctaHtml = h < 2
+        ? `<button type="button" class="btn primary big" id="end-next">${h === 0 ? "Give the cards back →" : "Go home →"}</button>`
+        : `<button type="button" class="btn primary big" id="end-finish">${replay ? "Back to Settings" : "Return to the Station"}</button>`;
     }
 
     root.innerHTML = `
@@ -279,7 +309,7 @@ function render(root, { replay = false } = {}) {
         <div class="end-foot">
           <p class="eyebrow">${esc(eyebrow)}</p>
           <h2>${esc(title)}</h2>
-          ${body ? `<p class="muted">${esc(body)}</p>` : ""}
+          ${[].concat(body || []).map((l) => `<p class="muted">${esc(l)}</p>`).join("")}
           <div class="end-cta">${ctaHtml}</div>
         </div>
       </section>`;
@@ -287,16 +317,16 @@ function render(root, { replay = false } = {}) {
     $("#end-skip", root).onclick = leave;
 
     if (b === 0) {
-      const doFlip = () => {
-        if (END.flipped) return;
-        END.flipped = true;
+      const open = () => {
+        if (END.opened) return;
+        END.opened = true;
         buzz("light");
         playNotes([64, 60], 0.45, 0.34);
         paint();
       };
-      $("#end-flip", root).onclick = doFlip;
-      const fb = $("#end-flip-btn", root);
-      if (fb) fb.onclick = doFlip;
+      $("#end-bag", root).onclick = open;
+      const ob = $("#end-open-btn", root);
+      if (ob) ob.onclick = open;
       const nx = $("#end-next", root);
       if (nx) nx.onclick = () => { END.beat = 1; playNotes([67, 64, 60], 0.32, 0.34); paint(); };
     } else if (b === 1) {
@@ -384,12 +414,16 @@ function render(root, { replay = false } = {}) {
         else openMic().then((ok) => { if (ok && END && END.beat === 2 && END.phase === "sing") { END.micOn = true; startLoop(); } }).catch(() => {});
       }
     } else if (b === 3) {
+      /* what the game itself was playing a moment ago (her row, once more) is not the singer */
+      if (!END.castStarted) { END.castStarted = true; END.deafUntil = performance.now() + 900; }
       const completeCast = () => {
         if (!END || END.castDone) return;
         END.castPct = 1;
         END.castDone = true;
         buzz("success");
-        playNotes([60, 64, 67, 72], 0.24, 0.46);
+        /* the row ends on the note that was sung: its chord, on that note */
+        const m = sungMidi();
+        playNotes([m, m + 4, m + 7, m + 12], 0.24, 0.46);
         paint(); // the judge, looking on above the needle, is pleased now
       };
       const pad = $("#end-cast-pad", root);
@@ -408,12 +442,52 @@ function render(root, { replay = false } = {}) {
         pad.addEventListener("pointermove", (e) => { if (dragging) updateFromEvent(e); });
         pad.addEventListener("pointerup", () => { dragging = false; });
       }
+      /* The voice: any note at all, LAST_HOLD seconds of it, slides the loop off. No demo is played first and
+         there is no note to match. Nothing can go wrong here: a breath in the middle does not start it over, and
+         the loop never slides back. */
+      if (!END.castDone) {
+        const startLoop = () => {
+          END.lastTs = performance.now();
+          const tick = (ts) => {
+            if (!END || END.beat !== 3 || END.castDone) return;
+            const dt = Math.min(0.1, (ts - END.lastTs) / 1000);
+            END.lastTs = ts;
+            const fr = ts < (END.deafUntil || 0) ? null : readMic();
+            if (fr && fr.conf >= 0.45 && (fr.rms || 0) > 0.008) {
+              END.singSec += dt;
+              if (Number.isFinite(fr.midi)) END.sung.push(fr.midi);
+              const pct = Math.min(1, END.singSec / LAST_HOLD);
+              if (pct > END.castPct) {
+                END.castPct = pct;
+                const h = $("#end-loop-handle", root);
+                if (h) h.setAttribute("transform", `translate(${(96 + END.castPct * 188).toFixed(1)} 104)`);
+              }
+              if (END.singSec >= LAST_HOLD) return completeCast();
+            }
+            END.raf = requestAnimationFrame(tick);
+          };
+          END.raf = requestAnimationFrame(tick);
+        };
+        if (END.micOn) startLoop();
+        else openMic().then((ok) => { if (ok && END && END.beat === 3 && !END.castDone) { END.micOn = true; startLoop(); } }).catch(() => {});
+      }
       const tapBtn = $("#end-cast-tap", root);
       if (tapBtn) tapBtn.onclick = completeCast;
       const nx = $("#end-next", root);
       if (nx) nx.onclick = () => { END.beat = 4; S.endingDone = true; app.save(); playNotes([67, 64, 62, 60, 64, 67, 72], 0.34, 0.44); paint(); };
+    } else if (b === 4) {
+      $("#end-next", root).onclick = () => { END.beat = 5; END.home = 0; paint(); };
     } else {
-      $("#end-finish", root).onclick = leave;
+      const nx = $("#end-next", root);
+      if (nx) nx.onclick = () => {
+        END.home++;
+        paint();
+        /* nine cards, one after another: a soft note each */
+        if (END.home === 1) [60, 62, 64, 67, 69, 72, 74, 76, 79].forEach((m, i) => END.timers.push(setTimeout(() => { if (END && END.beat === 5 && END.home === 1) { playNotes([m], 0.3, 0.24); buzz("light"); } }, 380 + i * 340)));
+        else playNotes([67, 64, 62, 60], 0.36, 0.36);
+      };
+      const fin = $("#end-finish", root);
+      if (fin) fin.onclick = leave;
     }
   };
 

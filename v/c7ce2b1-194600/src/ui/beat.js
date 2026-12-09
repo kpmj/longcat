@@ -9,7 +9,7 @@
 import { app, show, esc, $ } from "./app.js";
 import * as St from "../state.js";
 import { sceneSvg, postcardSvg } from "../art/index.js";
-import { TIME_IDS, ZONE_IDS, PLACE_IDS, END_ID, OPEN_AFTER, timeById, placeById } from "../content.js";
+import { TIME_IDS, ZONE_IDS, PLACE_IDS, END_ID, OPEN_AFTER, timeById, placeById, onHerLine } from "../content.js";
 import { chime } from "../audio/synth.js";
 import { openCard } from "./album.js";
 import { revealItem, itemLine } from "./prize.js";
@@ -54,11 +54,11 @@ function render(root, { place, time }) {
       <div class="beat-foot">
         <p class="beat-cap">${esc(b.cap)}</p>
         ${b.end && p.nextHook ? `<p class="muted">${esc(p.nextHook)}</p>` : ""}
-        ${b.end && nextPlace && !atEnd ? `<p class="muted">✉ A letter has arrived: <b>${esc(placeById(nextPlace).name)}</b> is now open!</p>` : ""}
+        ${b.end && nextPlace && !atEnd ? `<p class="muted">✉ ${onHerLine(nextPlace) ? "A letter for her" : "A letter"} has arrived: <b>${esc(placeById(nextPlace).name)}</b> is now open!</p>` : ""}
         <div class="dots">${beats.map((_, i) => `<i class="${i === k ? "on" : ""}"></i>`).join("")}</div>
         ${b.card ? `<button class="btn ghost tight" data-a="share">Share or save this postcard</button>` : ""}
         ${b.end
-          ? `<div class="row">${nextPlace && !atEnd ? `<button class="btn primary" data-a="travel">${St.isPlacePaywalled(S, nextPlace) ? `Unlock ${esc(placeById(nextPlace).name)} →` : `✉ Open the letter →`}</button>` : atEnd ? `<button class="btn primary" data-a="ending">✉ Open Her Final Letter →</button>` : ""}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
+          ? `<div class="row">${nextPlace && !atEnd ? `<button class="btn primary" data-a="travel">${St.isPlacePaywalled(S, nextPlace) ? `Unlock ${esc(placeById(nextPlace).name)} →` : `✉ Open the letter →`}</button>` : atEnd ? `<button class="btn primary" data-a="ending">Open her knitting bag →</button>` : ""}<button class="btn" data-a="wardrobe">Mix a postcard</button></div>
              <button class="linkish stop-here" data-a="home">Stay at ${esc(p.name)}</button>`
           : `<button class="btn primary" data-a="next">Next</button>`}
       </div>`;

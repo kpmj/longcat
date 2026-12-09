@@ -63,33 +63,24 @@ export function prizeTap(e) {
   bubble(t, deed || `Put all three garments on ${p.at} and the judge gets ${itemName(t.dataset.item)} for its head.`, { at: "below", ms: 6000 });
 }
 
-/* THE RETURN TICKET (the station's charm; content.js RETURN_TICKET). Its front says what it is and shows her nine
-   things, the ones carried in colour; turned over, its back is in her hand and tells what the whole journey was.
-   It opens by itself the first time the ticket is worn at the station (ui/home.js), and after that whenever the
-   ticket on the judge's head is pressed there. */
+/* THE RETURN TICKET (the station's charm; content.js RETURN_TICKET): her own return half from last autumn, not
+   used. Its front says so and shows her nine things, the ones carried in colour. It opens by itself the first time
+   the ticket is worn at the station (ui/home.js), and after that whenever the ticket on the judge's head is pressed
+   there. Until 2026-12-08 it could be turned over, and its back told her plan in her hand; she planned nothing now,
+   and the back is blank. */
 const thingIcon = (id, held) => `<svg viewBox="-13 -13 26 26" class="tk-thing${held ? "" : " missing"}" aria-hidden="true">${RIDE_THINGS[id] || ""}</svg>`;
-export function openTicket({ back = false } = {}) {
-  const S = app.S, held = St.thingsHeld(S), all = held.length >= RIDES.length, T = RETURN_TICKET;
-  const paint = (turned) => {
-    const el = sheet(`
-      <p class="eyebrow">${turned ? "The back of the ticket · in her hand" : "The return ticket"}</p>
-      <div class="tk${turned ? " tk-back" : ""}" role="img" aria-label="${turned ? "The back of the return ticket" : "A return train ticket"}">
-        ${turned
-          ? T.back.map((l) => `<p>${esc(l)}</p>`).join("")
-          : `<b class="tk-big">${esc(T.front[0])}</b><span>${esc(T.front[1])}</span><span>${esc(T.front[2])}</span>
-             <div class="tk-fare"><small>${esc(T.fare)} · ${held.length} of ${RIDES.length}</small><div class="tk-things">${RIDES.map((r) => thingIcon(r.thing, held.includes(r.thing))).join("")}</div></div>
-             <i class="tk-punch" aria-hidden="true"></i>`}
-      </div>
-      ${turned || all ? "" : `<p class="muted">${esc(T.locked)}</p>`}
-      <div class="row">${turned
-        ? `<button class="btn" data-a="turn">Turn it back</button><button class="btn primary" data-a="ok">Keep it</button>`
-        : all ? `<button class="btn" data-a="ok">Keep it</button><button class="btn primary" data-a="turn">Turn it over →</button>` : `<button class="btn primary" data-a="ok">Keep it</button>`}</div>`);
-    const turn = el.querySelector("[data-a=turn]");
-    if (turn) turn.onclick = () => paint(!turned);
-    el.querySelector("[data-a=ok]").onclick = () => closeSheet(true);
-    if (turned && !St.ticketRead(S)) { St.readTicket(S); app.save(); }
-  };
-  paint(back && all);
+export function openTicket() {
+  const S = app.S, held = St.thingsHeld(S), T = RETURN_TICKET;
+  const el = sheet(`
+    <p class="eyebrow">Her return ticket</p>
+    <div class="tk" role="img" aria-label="A return train ticket, not used">
+      <b class="tk-big">${esc(T.front[0])}</b><span>${esc(T.front[1])}</span><span>${esc(T.front[2])}</span>
+      <div class="tk-fare"><small>${esc(T.fare)} · ${held.length} of ${RIDES.length}</small><div class="tk-things">${RIDES.map((r) => thingIcon(r.thing, held.includes(r.thing))).join("")}</div></div>
+      <i class="tk-punch" aria-hidden="true"></i>
+    </div>
+    <div class="row"><button class="btn primary" data-a="ok">Keep it</button></div>`);
+  el.querySelector("[data-a=ok]").onclick = () => closeSheet(true);
+  if (!St.ticketRead(S)) { St.readTicket(S); app.save(); }
 }
 /* the ticket on the judge's head, pressed at the station */
 export function ticketTap(e) {

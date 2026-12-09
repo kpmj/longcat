@@ -53,7 +53,9 @@ const STAMP = {
 };
 export const stampArt = (place, special) => (special ? STAMP.newyear : STAMP[place] || (PLACES[place] && PLACES[place].stamp()) || `<g stroke="${KEY}" stroke-width=".8" stroke-linejoin="round">${oldStamp(place, false)}</g>`);
 
-/* the monthly letter: an envelope addressed to the judge, an airmail edge in red and indigo, a stamp, a postmark */
+/* a stop's letter: an envelope with an airmail edge in red and indigo, a stamp, a postmark. `to`: whose name is on
+   it. On her line it is hers (content.js HER_NAME: her friends write to her, and the judge goes in her place); a stop
+   being tried and the visit's letter are the judge's own. */
 export function letterSvg(o = {}) {
   o = o || {};
   const special = !!o.special, place = placeId(o.place);
@@ -65,7 +67,7 @@ export function letterSvg(o = {}) {
   for (let x = 22, i = 0; x < 298; x += 13, i++) bars += `<path d="M${x} 22l6 0l-4 6l-6 0zM${x} 172l6 0l-4 6l-6 0z" fill="${i % 2 ? IND : RED}"/>`;
   return svgDoc("0 0 320 200", `<rect x="14" y="18" width="292" height="164" rx="4" fill="${paper}" stroke="${KEY}" stroke-width="2"/>${bars}
     <path d="M14 32L160 112L306 32" fill="none" stroke="${KEY}" stroke-width="1" opacity=".3"/>
-    <text x="38" y="124" ${FONT} font-weight="800" font-size="17" fill="${KEY}">To: The Judge</text>
+    <text x="38" y="124" ${FONT} font-weight="800" font-size="17" fill="${KEY}">To: ${String(o.to || "The Judge").replace(/[<>&]/g, "")}</text>
     <path d="M38 138H192M38 152H160" stroke="${KEY}" stroke-width="1" opacity=".35"/>${stamp}${postmark}${seal(272, 146, 18)}`);
 }
 

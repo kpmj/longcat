@@ -1088,9 +1088,6 @@ body { background: var(--sky, var(--soft)); }
 .tk-thing { width: 100%; height: auto; }
 .tk-thing.missing { filter: grayscale(1); opacity: .22; }
 .tk-punch { position: absolute; right: 16px; top: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper, #f6efe0); border: 2px solid #262122; }
-.tk.tk-back { background: #f6f0de; background-image: none; gap: 10px; padding: 20px 20px 18px; transform: rotate(-.6deg); }
-.tk.tk-back p { margin: 0; font: italic 600 17px/1.55 Georgia, "Noto Serif TC", serif; color: #3e2a3c; }
-.tk.tk-back p:last-child { text-align: right; }
 .charm-won { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 14px; background: #fff3d6; border: 1.5px solid #e8aa25; }
 .charm-won p { margin: 0; font-weight: 800; font-size: 14px; color: #5a3d00; }
 /* The grow beat (take-screen.js growBeat): the piece just sung shows on the note area, then flies to the cat on the judge */
@@ -1214,15 +1211,6 @@ body { background: var(--sky, var(--soft)); }
 .st-let-pic { width: 150px; height: 96px; border-radius: 10px; overflow: hidden; border: 1.5px solid var(--line); flex: none; }
 .st-let-pic svg { width: 100%; height: 100%; display: block; }
 .st-letter-card p { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.38; }
-.st-let-ps {
-  margin-top: 4px; padding: 7px 13px; border-radius: 10px;
-  background: #fff0e8; border: 1.5px dashed var(--coral);
-  color: var(--coral); font-style: italic; font-weight: 800; font-size: 14.5px;
-}
-/* the return address on the back of her letter, where the judge writes back to (content.js RETURN_ADDRESS) */
-.st-let-back, .letter-back { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 2px 0 0; padding: 7px 14px; border-radius: 10px; background: var(--card); border: 1.5px solid var(--line); font-family: Georgia, "Noto Serif TC", serif; font-style: italic; font-weight: 600; font-size: 14.5px; line-height: 1.35; color: var(--ink); }
-.st-let-back small, .letter-back small { font: 800 10.5px/1.4 var(--body, system-ui, sans-serif); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-.letter-back { align-self: center; width: fit-content; margin-inline: auto; margin-block: 6px 10px; text-align: center; }
 @keyframes st-card-rise { from { opacity: 0; transform: translateY(calc(-50% + 26px)) scale(.94); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
 
 .st-caption {
@@ -1274,6 +1262,9 @@ body { background: var(--sky, var(--soft)); }
 .jmap-count { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .jmap-count b { font-family: var(--display); font-size: 19px; color: var(--brand); font-variant-numeric: tabular-nums; }
 .jmap-count span { font-size: 11px; font-weight: 700; color: var(--muted); }
+/* the cards her friends hand the judge to take home to her (state.js cardsForHer) */
+.jmap-cards { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.jmap-cards b { color: #bf452d; font-variant-numeric: tabular-nums; }
 
 .jmap-track { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: -4px 0 2px; }
 .jmap-track i { height: 6px; border-radius: 99px; background: rgba(62, 42, 60, .14); }
@@ -1401,42 +1392,21 @@ body { background: var(--sky, var(--soft)); }
 .end-foot h2 { font-size: 22px; }
 .end-cta { margin-top: 4px; }
 
-/* Beat 1: Flippable Postcard with RETURN TO SENDER stamp */
-.end-flip-wrap { width: 100%; max-width: 340px; perspective: 1100px; }
-.end-pc-card { position: relative; width: 100%; aspect-ratio: 3 / 4; transform-style: preserve-3d; transition: transform .72s cubic-bezier(.22, .85, .32, 1); display: block; text-align: left; }
-.end-pc-card.is-flipped { transform: rotateY(180deg); }
-.end-pc-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px;
-  background: #fffdf6; border: 2px solid var(--key); box-shadow: 0 12px 30px rgba(62, 42, 60, .18), var(--flat); overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.end-pc-pic { flex: 1; border-radius: 10px; overflow: hidden; border: 1.4px solid var(--key); background: #efe1c6; }
-.end-pc-pic svg { width: 100%; height: 100%; display: block; }
-.end-pc-cap { display: flex; flex-direction: column; }
-.end-pc-cap b { font-family: var(--display); font-size: 16px; }
-.end-pc-cap span { font-size: 13px; color: var(--muted); }
+/* Beat 1: her knitting bag on the bench (art/print/ride.js benchShot), and what is in it */
+.end-bench { position: relative; width: 100%; max-width: min(320px, 39dvh); aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; border: 2px solid var(--key); box-shadow: 0 12px 30px rgba(62, 42, 60, .18), var(--flat); display: block; padding: 0; background: #1b1830; }
+.end-bench > svg.rd-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.end-bench .end-tap-badge { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; }
+.end-bench.is-open > svg.rd-svg { filter: brightness(.72); }
+.end-inside { position: absolute; left: 7%; right: 7%; bottom: 6%; display: block; animation: end-rise .5s ease-out both; }
+.end-inside svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .35)); }
+@keyframes end-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .end-tap-badge { align-self: center; font-size: 12px; font-weight: 800; color: var(--coral); background: #fff0e8; border: 1.5px dashed var(--coral); padding: 4px 12px; border-radius: 999px; }
 
-.end-pc-back { transform: rotateY(180deg); background: #f8f0dc; justify-content: space-between; padding: 16px; }
-.end-pc-back-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1.5px dashed rgba(62, 42, 60, .24); padding-bottom: 10px; }
-.end-pc-addr { display: flex; flex-direction: column; gap: 1px; }
-.end-pc-addr small { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--muted); }
-.end-pc-addr b { font-family: var(--display); font-size: 18px; }
-.end-pc-addr span { font-size: 14px; color: var(--muted); }
-.end-pc-stamp { width: 46px; height: 54px; border-radius: 5px; overflow: hidden; border: 1.5px solid var(--key); background: #fffdf6; }
-.end-pc-stamp svg { width: 100%; height: 100%; }
-.end-pc-msg { font-size: 15px; line-height: 1.5; color: var(--ink); }
-.end-sig { font-family: var(--display); font-size: 15px; text-align: right; margin-top: 6px; color: var(--muted); }
-.end-rts-stamp { align-self: center; padding: 6px 14px; border: 3px solid var(--coral); border-radius: 8px; color: var(--coral);
-  font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: .08em; transform: rotate(-9deg); opacity: .9; }
-.end-stack-row { display: flex; align-items: center; gap: 5px; justify-content: center; }
-.end-mini-st { width: 24px; height: 28px; border-radius: 4px; overflow: hidden; border: 1px solid var(--key); }
-.end-mini-st svg { width: 100%; height: 100%; }
-.end-stack-more { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 4px; }
-
-/* Beat 2: Her Final Letter */
-.end-letter-sheet { width: 100%; max-width: 380px; background: #fbf4e4; border: 2px solid var(--key); border-radius: 20px; padding: 14px 16px;
-  box-shadow: var(--flat); display: flex; flex-direction: column; gap: 10px; }
-.end-let-head { width: 190px; margin: 0 auto; }
-.end-let-head svg { width: 100%; height: auto; }
-.end-let-body { display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+/* Beat 2: her row counter and the rows that were sung */
+.end-count { width: 100%; max-width: 340px; background: #fbf4e4; border: 2px solid var(--key); border-radius: 20px; padding: 16px 16px 14px; box-shadow: var(--flat); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.end-count-pic { width: min(150px, 22dvh); }
+.end-count-pic svg { width: 100%; height: auto; display: block; }
+.end-count p { font-size: 15px; line-height: 1.5; color: var(--muted); }
 
 /* Beat 3: Un-Graded Final Row */
 .end-sing-stage { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
@@ -1462,17 +1432,26 @@ body { background: var(--sky, var(--soft)); }
 .end-cast-svg { width: 100%; height: auto; border-radius: 18px; border: 2px solid var(--key); box-shadow: var(--flat); }
 .end-cast-hint { font-size: 13px; font-weight: 800; color: var(--coral); }
 
-/* Beat 5: Face #13 + Letter Back P.S. + 10th Postcard */
+/* Beat 5: Face #13. Beat 6: the way home (the nine platforms, the cards given back), and home */
 .end-final-wrap { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
 .end-final-art { width: 100%; max-width: min(250px, 27dvh); margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; border: 2px solid var(--key); box-shadow: var(--flat); }
 .end-final-art svg { width: 100%; height: 100%; display: block; }
-.end-ps-card { background: #fff0e8; border: 1.8px dashed var(--coral); border-radius: 14px; padding: 10px 14px; text-align: center; }
-.end-ps-card p { font-family: var(--display); font-size: 16.5px; color: var(--coral); margin-top: 2px; }
-.end-tenth-card { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1.5px solid var(--key); border-radius: 14px; padding: 10px 12px; }
-.end-tenth-st { width: 38px; height: 45px; flex: none; border-radius: 5px; overflow: hidden; border: 1.3px solid var(--key); }
-.end-tenth-st svg { width: 100%; height: 100%; }
-.end-tenth-card b { display: block; font-size: 14px; }
-.end-tenth-card small { font-size: 11.5px; color: var(--muted); line-height: 1.3; display: block; }
+.end-final-art.big { max-width: min(300px, 42dvh); }
+.end-home { width: 100%; max-width: 360px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.end-plat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.end-plat-st { width: min(64px, 9dvh); aspect-ratio: 6 / 7; border-radius: 6px; overflow: hidden; border: 1.5px solid var(--key); background: #fffdf6; box-shadow: var(--flat); }
+.end-plat-st svg { width: 100%; height: 100%; display: block; }
+.end-plat small { font-size: 10.5px; font-weight: 800; line-height: 1.2; color: var(--muted); text-align: center; text-wrap: balance; min-height: 2.4em; }
+.end-plat-card { position: absolute; top: min(36px, 5dvh); left: 50%; width: min(58px, 8.4dvh); margin-left: min(2px, .4dvh); pointer-events: none; }
+.end-plat-card svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(62, 42, 60, .3)); }
+.end-home.is-giving .end-plat-card svg { animation: end-give .5s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(.38s + var(--i) * .34s); }
+@keyframes end-give { from { opacity: 0; transform: translateY(-16px) rotate(-10deg) scale(.7); } to { opacity: 1; transform: rotate(-5deg); } }
+.end-letters { display: flex; justify-content: center; align-items: flex-end; gap: 6px; margin-top: -4px; }
+.end-letters svg { width: 54px; height: auto; filter: drop-shadow(0 2px 3px rgba(62, 42, 60, .25)); }
+.end-letters svg.end-chair { width: 48px; margin-right: 10px; filter: none; }
+.end-letters svg:nth-child(2) { transform: rotate(-7deg); }
+.end-letters svg:nth-child(4) { transform: rotate(6deg); }
+@media (prefers-reduced-motion: reduce) { .end-inside, .end-home.is-giving .end-plat-card svg { animation: none; } }
 
 /* ---------- Full Journey Unlock Sheet & Store Treats Meter ---------- */
 .ulk-hero { display: flex; align-items: center; gap: 12px; }
@@ -1527,10 +1506,6 @@ body { background: var(--sky, var(--soft)); }
 @keyframes rd-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .rd-svg .rd-hop { animation: rd-hop 1.6s ease-in-out .3s 2; }
 @keyframes rd-hop { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-8px); } }
-.ride-post .rd-svg .rd-drop { animation: rd-post 1.9s ease-in .2s both; }
-@keyframes rd-post { 0% { transform: translateY(-46px); opacity: 0; } 25% { transform: translateY(-18px); opacity: 1; } 45% { transform: translateY(-10px); } 55% { transform: translateY(-14px); } 85% { transform: translateY(4px); opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
-.ride-arrive .rd-svg .rd-drop { animation: rd-land 1.1s ease-out .9s both; }
-@keyframes rd-land { from { transform: translateY(-70px); opacity: 0; } 70% { transform: translateY(3px); opacity: 1; } to { transform: translateY(0); opacity: 1; } }
 .rd-svg .rd-train { animation: rd-train 1.8s cubic-bezier(.2, .7, .3, 1) both; }
 @keyframes rd-train { from { transform: translateX(-150px); } to { transform: translateX(0); } }
 .rd-svg .rd-steam { animation: rd-steam 2.4s ease-out .6s infinite; }

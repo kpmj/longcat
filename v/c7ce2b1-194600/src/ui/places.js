@@ -5,7 +5,7 @@
 import { app, show, sheet, closeSheet, esc, $, $$, toast } from "./app.js";
 import * as St from "../state.js";
 import { placeThumbSvg, letterSvg, guestSvg, journeyMapBgSvg, stampSvg, faceIconSvg, MAP_W, MAP_NODES, mapHeight } from "../art/index.js";
-import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf, rideInto, RETURN_ADDRESS, hasReturnAddress } from "../content.js";
+import { NEWYEAR_LETTER, VISITORS, ZONES, STEPS, placeById, stageOf, rideInto, onHerLine, HER_NAME } from "../content.js";
 import { openUnlockSheet, journeyPrice } from "./unlock.js";
 import { arriveAt } from "./ride.js";
 
@@ -62,8 +62,19 @@ export function openPlaces() {
       <span class="jmap-chev" aria-hidden="true">›</span>
     </button>`;
   } else {
-    const last = PLACES[PLACES.length - 1];
-    spotlight = `<div class="jmap-next-card complete">
+    /* no stop is left to open. Her line is finished only when the last stop's three garments are on: until then
+       the card names the last stop and what is left there (it said "finished" on arriving, which was not true) */
+    const last = PLACES[PLACES.length - 1], left = 3 - St.garmentsDone(S, last.id);
+    spotlight = left > 0
+      ? `<div class="jmap-next-card">
+      <span class="jmap-mini-stamp">${stampSvg(last.id)}</span>
+      <div class="jmap-next-info">
+        <span class="eyebrow">Last stop · Stop ${PLACES.length} of ${PLACES.length}</span>
+        <b>${esc(last.name)}</b>
+        <small>${onHerLine(last.id) ? `Left on her needles here: ${left}` : `${left} of 3 garments to go`}</small>
+      </div>
+    </div>`
+      : `<div class="jmap-next-card complete">
       <span class="jmap-mini-stamp">${stampSvg(last.id)}</span>
       <div class="jmap-next-info">
         <span class="eyebrow">All ${PLACES.length} stops complete</span>
@@ -154,6 +165,7 @@ export function openPlaces() {
       <div>
         <p class="eyebrow">Her Line · ${PLACES.length} Stops</p>
         <h3>Journey Map</h3>
+        ${St.cardsForHer(S) ? `<p class="jmap-cards">Cards for her: <b>${St.cardsForHer(S)}</b></p>` : ""}
       </div>
       <div class="jmap-count">
         <b>${doneCount} / ${PLACES.length}</b>
@@ -295,7 +307,8 @@ function travel(place) {
   if (St.goTo(S, place)) { app.save(); arriveAt(place); }
 }
 
-/* A letter: two lines of invitation, and a choice. Reading it never moves the player. */
+/* A letter: two lines, and a choice. On her line it is a friend's letter to her (content.js PLACES). Reading it
+   never moves the player. */
 export function openLetter(place) {
   const PLACES = stops(), MAP_H = mapHeight(PLACES.length);
   if (!place) return;
@@ -304,10 +317,9 @@ export function openLetter(place) {
   const lines = p.letter;
   const canGo = place === "onsen" || St.canTravel(S);
   const el = sheet(`
-    <div class="letter">${letterSvg({ place, special })}</div>
-    <p class="eyebrow">A letter · Stop ${PLACES.findIndex((x) => x.id === place) + 1} of ${PLACES.length}</p>
+    <div class="letter">${letterSvg({ place, special, to: onHerLine(place) ? HER_NAME : "" })}</div>
+    <p class="eyebrow">${onHerLine(place) ? "A letter for her" : "A letter"} · Stop ${PLACES.findIndex((x) => x.id === place) + 1} of ${PLACES.length}</p>
     ${lines.map((l) => `<p class="letter-line">${esc(l)}</p>`).join("")}
-    ${hasReturnAddress(place) ? `<p class="letter-back"><small>On the back, in her hand</small>${RETURN_ADDRESS.map((l) => `<span>${esc(l)}</span>`).join("")}</p>` : ""}
     <div class="row">${S.here === place ? `<button class="btn primary" data-a="stay">OK</button>` : `<button class="btn primary" data-a="go" ${canGo ? "" : "disabled"}>Go there</button><button class="btn" data-a="stay">Stay here for now</button>`}</div>
     ${canGo ? "" : `<p class="muted small">Finish your first garment at the hot spring, then you can go.</p>`}`, { onClose: () => { St.readLetter(S, place); app.save(); refreshBadge(); } });
   St.readLetter(S, place);

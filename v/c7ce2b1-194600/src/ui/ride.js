@@ -1,7 +1,7 @@
 /* The ride between two stops (the designer chose 丁 on the board docs/design/longcat-interludes, 2026-12-08: 「按「Go to 下一站」
-   之後播，點一下可以跳過，地圖上可以重看」, one English line a shot). Seven shots, each a picture (art/print/ride.js)
-   and the narrator's line (content.js RIDES): the friend and her thing, the post box, the train, the window, the
-   window passing to the next stop, its platform, the pouch at the end of the line.
+   之後播，點一下可以跳過，地圖上可以重看」, one English line a shot). Five shots, each a picture (art/print/ride.js)
+   and the narrator's line (content.js RIDES): the friend and her thing, the train, the window, the window passing
+   to the next stop, its platform. (Seven until 2026-12-08: nobody posts anything any more.)
    - It plays by itself the first time a stop is reached (state.js rideToShow; places.js travel and beat.js call it
      after the player has already moved, so leaving half way loses nothing), and again from the stop's card on the map.
    - A shot goes on by itself after its line has had time to be read; a tap goes on at once; Skip ends it. The last shot
@@ -61,7 +61,7 @@ function paint(root = $("#screen")) {
   const last = k === RIDE_SHOTS.length - 1;
   $("#ride-tap", root).hidden = true;
   if (shot === "pass" && musicOn(app.S)) startMusic(ride.time[1], { place: ride.to, fade: 2.5 });
-  if (shot === "post" || shot === "arrive") buzz("light");
+  if (shot === "arrive") buzz("light");
   clearTimeout(timer);
   timer = setTimeout(() => { if (last) { const t = $("#ride-tap", root); if (t) t.hidden = false; } else next(); }, shotMs(line));
 }

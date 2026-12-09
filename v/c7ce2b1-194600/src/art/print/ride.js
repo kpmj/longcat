@@ -1,10 +1,13 @@
 /* The rides between the stops (content.js RIDES, ui/ride.js): one picture per shot, 180 x 320, drawn to fill the
-   phone (sliced). the designer chose them on the board docs/design/longcat-interludes (丁: the train window, then the pouch,
-   2026-12-08). The places, their friends, the engine and the judge are the game's own; the carriage, her nine things,
-   the post box, the station master's glove and his pouch are GPT's pictures (the designer's picks on the page
-   tools/art/sets/interludes.json, all GPT, 2026-12-08: PICTURES.ride), lit for the time of day; the station sign,
-   the postcards and the letter are drawn here. Each picture's drawing in code stays as its stand-in (RIDE_PARTS, the
-   pick page's "Claude").
+   phone (sliced). the designer chose them on the board docs/design/longcat-interludes (丁: the train window, 2026-12-08).
+   The places, their friends, the engine and the judge are the game's own; the carriage, her nine things and the
+   station master's glove are GPT's pictures (the designer's picks on the page tools/art/sets/interludes.json, all GPT,
+   2026-12-08: PICTURES.ride), lit for the time of day; the station sign is drawn here. Each
+   picture's drawing in code stays as its stand-in (RIDE_PARTS, the pick page's "Claude").
+   Five shots since 2026-12-08: nobody posts anything any more (content.js RIDES), so the post box and the pouch at
+   the end of the line are no shots of a ride (their drawings in code stay for the pick page only), and no letter
+   lands on the platform when the train arrives. The ending's
+   bench, her knitting bag on it and the hand that dusts it off are drawn here too (benchShot, ui/ending.js).
    What moves is CSS (ART_CSS, `rd-*`): translate and opacity only, so no pivot can drift in WKWebView. Keep the
    things that matter inside x 18 to 162: on the iPhone app's taller screen the sides are cut. */
 import { PICTURES, inLight, picture } from "../pictures.js";
@@ -45,7 +48,6 @@ export function rideSign(x, y, to) {
 }
 const postbox = (x, y, k = 1) => `<g transform="translate(${f(x)} ${f(y)}) scale(${k})"><rect x="-22" y="-6" width="44" height="92" fill="${RED}" stroke="${INK}" stroke-width="2"/><ellipse cx="0" cy="-6" rx="24" ry="12" fill="#d0543a" stroke="${INK}" stroke-width="2"/><rect x="-16" y="10" width="32" height="6" rx="2" fill="${INK}"/><path d="M-7 32h14M-7 37h14M0 37v11" stroke="${CARD}" stroke-width="2.6"/><rect x="-26" y="84" width="52" height="8" fill="#58606b"/></g>`;
 const postcard = (k = 1, stamp = 0) => `<g transform="scale(${k})"><rect x="-22" y="-14" width="44" height="28" rx="2" fill="#fffaf0" stroke="${EDGE}" stroke-width="1"/><path d="M2 -9v18" stroke="#d9ccb2" stroke-width=".8"/><rect x="11" y="-10" width="8" height="9" fill="none" stroke="${RED}" stroke-width=".9"/><path d="M5 2h14M5 6h10" stroke="${MUTED}" stroke-width=".8"/><path d="M-18 -6h16M-18 -2h13M-18 2h15" stroke="#9aa3b5" stroke-width=".8"/>${stamp ? `<path d="M-22 14l8 -8l3 3l-8 8z" fill="${RED}" opacity="${stamp > 1 ? 0.9 : 0.55}"/>` : ""}</g>`;
-const envelope = () => `<rect x="-18" y="-12" width="36" height="24" rx="2" fill="#f7efdf" stroke="${INK}" stroke-width="1.2"/><path d="M-18 -12L0 2L18 -12" fill="none" stroke="${INK}" stroke-width="1.1"/><circle cx="0" cy="2" r="3.4" fill="${RED}"/>`;
 const steam = (x, y) => `<g class="rd-steam" fill="${CARD}" opacity=".85"><circle cx="${x}" cy="${y}" r="9"/><circle cx="${x + 10}" cy="${y - 9}" r="11"/><circle cx="${x + 24}" cy="${y - 14}" r="13"/></g>`;
 const speed = (x, y, w, n = 5) => `<g class="rd-speed">${Array.from({ length: n }, (_, k) => `<path d="M${f(x + (k % 2) * 10)} ${f(y + k * 9)}h${f(w - (k % 3) * 12)}" stroke="${CARD}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`).join("")}</g>`;
 
@@ -110,48 +112,48 @@ function pouch(n, red) {
   const cards = Array.from({ length: Math.min(n, 9) }, (_, i) => `<g transform="translate(${f(-5 + i * 2.6)} ${f(-6 - i * 1.4)}) rotate(${-8 + i * 2})"><g class="${i === n - 1 ? "rd-card" : ""}">${postcard(0.68, i === n - 1 && red ? red : 0)}</g></g>`).join("");
   return `<path d="M-30 -18q30 -14 60 0" fill="none" stroke="#5a3a22" stroke-width="3"/>${cards}<path d="M-30 -6h60v30q0 10 -10 10h-40q-10 0 -10 -10z" fill="#8a5a34" stroke="#5a3a22" stroke-width="1.8"/><path d="M-30 -6q30 22 60 0" fill="#a06c40" stroke="#5a3a22" stroke-width="1.6"/><circle cx="0" cy="8" r="3.2" fill="${BRASS}" stroke="#8f6f26" stroke-width="1"/>`;
 }
-const desk = () => rr(-4, 200, RIDE_W + 8, 124, { fill: "#6e4a32", r: 0 }) + rr(-4, 200, RIDE_W + 8, 6, { fill: "#8a6040", r: 0 }) + `<circle cx="140" cy="44" r="40" fill="#f4d28a" opacity=".25"/><path d="M140 0v26" stroke="${INK}" stroke-width="1.4"/><path d="M126 38l14 -12l14 12z" fill="#2e5b4a" stroke="${INK}" stroke-width="1.4"/>` + rr(0, 0, RIDE_W, 200, { fill: "#3b2f3a", r: 0, op: 0.35 });
 
-/* ---------- the seven shots ----------
+const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${RIDE_W} ${RIDE_H}" preserveAspectRatio="xMidYMid slice" class="rd-svg" role="img" aria-hidden="true">${inner}</svg>`;
+/* ---------- the five shots ----------
    ride: a content.js RIDES entry; o: { judge: the judge's character markup per face { neutral, look, ear }, things:
    the ids on the seat so far (this ride's last) } */
 export function rideShot(ride, shot, o = {}) {
   const { from, to, n } = ride, [t0, t1] = ride.time, J = o.judge || {};
   const things = o.things || [ride.thing];
-  const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${RIDE_W} ${RIDE_H}" preserveAspectRatio="xMidYMid slice" class="rd-svg" role="img" aria-hidden="true">${inner}</svg>`;
   switch (shot) {
     case "off": return wrap(back(from, t0) + platform() + judgeAt(J.neutral || "", -10, 120, 108) + friend(from, t0, 84, 234, 76, { bottom: true, cls: "rd-hop" }) + thing(ride.thing, 122, 226, 1.25, "rd-pop", t0));
-    case "post": {
-      /* GPT's post box: 130 tall, its slot at 30 % of its height */
-      const box = RP.postbox ? ridePic("postbox", t0, 96 - (130 * RP.postbox.w) / RP.postbox.h / 2, 121, 130) : postbox(96, 150, 1.25), slot = RP.postbox ? 121 + 130 * 0.3 : 150;
-      return wrap(back(from, t0) + rr(0, 0, RIDE_W, RIDE_H, { fill: CARD, r: 0, op: 0.3 }) + platform(250) + box + `<g transform="translate(96 ${f(slot)}) rotate(-14)"><g class="rd-drop">${postcard(1.05)}</g></g>` + judgeAt(J.look || J.neutral || "", -40, 150, 96));
-    }
     case "board": return wrap(back(from, t0) + platform() + `<g class="rd-train">${engine(t0, -30, 168, 210)}${steam(36, 160)}</g>` + friend(from, t0, 112, 252, 62, { bottom: true, cls: "rd-hop", flip: true }));
     case "seat": return wrap(carriage(windowView(from, null, [t0, t1], { snow: from === "onsen" }), { things, newest: true, judge: J.neutral, time: t0 }));
     case "pass": return wrap(carriage(windowView(from, to, [t0, t1], { snow: to === "station" }), { things, judge: J.ear || J.neutral, time: t0 }));
-    case "arrive": return wrap(back(to, t1) + platform(246, to === "station" ? "#8a7a62" : "#b39a76") + rideSign(24, 120, to) + (to === "station" ? judgeAt(J.neutral || "", 96, 168, 70) : friend(to, t1, 112, 116, 52, { bottom: true })) + `<g transform="translate(64 214) rotate(-8)"><g class="rd-drop">${envelope()}</g></g>`);
-    case "pouch": {
-      const red = n >= 7 ? 2 : n >= 4 ? 1 : 0;
-      const bench = to === "station";
-      if (RP.pouch && RP.glove) {
-        /* GPT's pouch (its opening at 47 % of its height) and the glove turned to reach in from the right edge; the
-           new postcard drops in behind the pouch's front. From ride 4 the hand holds a stamp */
-        /* on the desk (its top at 200), or on the station's bench */
-        const ph = bench ? 74 : 110, pw = (ph * RP.pouch.w) / RP.pouch.h, px = 90 - pw / 2, py = (bench ? 202 : 205) - ph, mouth = py + ph * 0.42;
-        const card = `<g transform="translate(90 ${f(mouth)}) rotate(-4)"><g class="rd-card">${postcard(0.7, red)}</g></g>`;
-        const gy = bench ? py - 8 : py + 10, stamp = n >= 4 && !bench ? `<g transform="translate(${f(px + pw - 18)} ${f(gy + 34)})"><rect x="-6" y="0" width="12" height="7" rx="1.5" fill="${RED}"/><rect x="-3" y="-13" width="6" height="14" rx="3" fill="#8a6040"/></g>` : "";
-        const hand = `<g class="rd-glove">${/* the bear paw (the designer's pick): its fur at the wrist kept inside the taller iPhone screen */ ridePic("glove", "morning", px + pw - 30, gy, 110, { flip: true })}${stamp}</g>`;
-        const ground = bench
-          ? back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>`
-          : desk();
-        return wrap(ground + card + ridePic("pouch", bench ? "night" : "morning", px, py, ph) + hand);
-      }
-      if (bench) return wrap(back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 }) + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>` + `<g transform="translate(92 176) scale(1.25)">${pouch(n, red)}</g>` + `<g transform="translate(176 150) rotate(18) scale(.9)"><g class="rd-glove">${glove()}</g></g>`);
-      return wrap(desk() + `<path d="M90 30v34" stroke="${INK}" stroke-width="1.4"/><circle cx="90" cy="30" r="3" fill="${BRASS}"/>` + `<g transform="translate(90 102) scale(1.3)">${pouch(n, red)}</g>` + `<g transform="translate(150 ${n >= 4 ? 150 : 70}) rotate(${n >= 4 ? 6 : 24}) scale(.85)"><g class="rd-glove">${glove(n >= 4)}</g></g>`);
-    }
+    case "arrive": return wrap(back(to, t1) + platform(246, to === "station" ? "#8a7a62" : "#b39a76") + rideSign(24, 120, to) + (to === "station" ? judgeAt(J.neutral || "", 96, 168, 70) : friend(to, t1, 112, 116, 52, { bottom: true })));
     default: return wrap("");
   }
 }
+
+
+/* ---------- the ending's pictures (ui/ending.js), in the rides' own hand ---------- */
+/* her knitting bag: cloth, two bamboo handles, her needles and the red scarf looking out of it. Its foot is at y 24 */
+const bag = (k = 1) => `<g transform="scale(${k})">`
+  + `<path d="M-18 -23q18 -24 36 0" fill="none" stroke="#a9834c" stroke-width="3.2" stroke-linecap="round"/>`
+  + `<path d="M-12 -26L-21 -55M-4 -27L4 -59" stroke="#dcbd7e" stroke-width="2.4" stroke-linecap="round"/><circle cx="-21.6" cy="-56.6" r="2.7" fill="${RED}"/><circle cx="4.4" cy="-60.6" r="2.7" fill="${RED}"/>`
+  + `<path d="M-19 -22q-3 -13 7 -15q9 -2 13 5q7 -5 13 1q5 5 2 10z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/><path d="M-13 -31q6 -3 11 1M3 -29q5 -3 9 0" fill="none" stroke="#e8846c" stroke-width="1"/>`
+  + `<path d="M-30 -24h60l-5 39q-1 9 -10 9h-30q-9 0 -10 -9z" fill="#46627c" stroke="#2c4359" stroke-width="1.6" stroke-linejoin="round"/>`
+  + `<path d="M-29 -16h58" stroke="#2c4359" stroke-width="1" opacity=".55"/><path d="M-24 -10l3 30M24 -10l-3 30" stroke="#5b7994" stroke-width="1.2" opacity=".7"/>`
+  + `<rect x="-9" y="-5" width="18" height="15" rx="2" fill="#e8dcc0" stroke="#2c4359" stroke-width="1"/><path d="M-5 0h10M-5 4.5h7" stroke="${RED}" stroke-width="1.3" stroke-linecap="round"/>`
+  + `<path d="M-21 -24q21 -21 42 0" fill="none" stroke="#c9a468" stroke-width="3.2" stroke-linecap="round"/></g>`;
+/* The bench at the end of the line, at night, and her knitting bag on it: where it has sat since last autumn. The
+   station master is never drawn: `hand` is his glove, dusting the bag off. The bag does not move: he never moved it. */
+export function benchShot({ hand = true } = {}) {
+  const ground = back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 })
+    + `<ellipse cx="88" cy="204" rx="62" ry="7" fill="#000" opacity=".22"/>` + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>`;
+  const sat = `<g transform="translate(84 160)">${bag(1.5)}</g>`;
+  const paw = !hand ? "" : RP.glove
+    ? `<g class="rd-glove">${ridePic("glove", "night", 96, 112, 110, { flip: true })}</g>`
+    : `<g transform="translate(150 132) rotate(6) scale(.85)"><g class="rd-glove">${glove()}</g></g>`;
+  return wrap(ground + sat + paw);
+}
+/* one of her nine things on its own, as the rides draw it */
+export const thingSvg = (id, time = "morning") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -13 26 26" role="img" aria-hidden="true">${thing(id, 0, 0, 1.4, "", time)}</svg>`;
 
 /* the drawn parts on their own, for the pick page beside GPT's (tools/art/claude/interludes.mjs) */
 export const RIDE_PARTS = { postbox, glove, pouch, carriage, windowView };

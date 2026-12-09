@@ -194,7 +194,7 @@ export const PICTURES = {
   },
   /* the rides between the stops (art/print/ride.js): the designer's picks on the page tools/art/sets/interludes.json, all GPT's
      (2026-12-08). The carriage's window is transparent, the stop's own scenery is drawn behind it (a palette PNG,
-     ffmpeg, to keep it light); her nine things, the post box, the station master's glove and his pouch are lit for
+     ffmpeg, to keep it light); her nine things and the station master's glove are lit for
      each time of day like the places' things (u: px per print unit, as the rides draw them at a phone's width) */
   ride: {
     carriage: of("ride/carriage.png", 720, 1280),
@@ -207,11 +207,9 @@ export const PICTURES = {
     pattern: of("ride/pattern.png", 253, 256, { u: 6.8 }),
     mitten: of("ride/mitten.png", 256, 200, { u: 6.8 }),
     yarn: of("ride/yarn.png", 256, 110, { u: 6.8 }),
-    postbox: of("ride/postbox.png", 237, 512, { u: 1.95 }),
     /* the station master's paw: a bear's, in a white glove (the designer's pick for a cuter hand, 2026-12-08, GPT 乙 on the page
        tools/art/sets/interludes-hand.json) */
     glove: of("ride/glove.png", 512, 217, { u: 2.06 }),
-    pouch: of("ride/pouch.png", 439, 512, { u: 2.9 }),
   },
 };
 

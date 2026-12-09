@@ -17,7 +17,7 @@ import { homeArt, catIconSvg } from "./home-art.js";
 import { fxWanted, startHomeFx, stopHomeFx } from "./home-fx.js";
 import { burstOver } from "../art/fx.js";
 import { chime } from "../audio/synth.js";
-import { PLACES, placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName, END_ID } from "../content.js";
+import { PLACES, placeById, timeById, TIMES, ZONES, STEPS, PATTERNS, SOUNDS, garmentName, ladderFor, ladderKey, LADDER_HOW, sylFor, yarnName, END_ID, onHerLine } from "../content.js";
 import { tip } from "./tips.js";
 import { revealItem, cheerItem, prizeTap, itemLine, ticketTap, openTicket } from "./prize.js";
 import { drillForStep } from "../drill/drills.js";
@@ -153,6 +153,9 @@ export function renderHome(root) {
     noteHtml = more
       ? `${esc(`All three are on. ${placeById(more).name} is waiting.`)} <button class="linkish" data-act="places">Open map ›</button>`
       : "Every stop is complete!";
+  } else if (!away && !(S.ftue && S.ftue !== "done") && onHerLine(place)) {
+    /* the story's one sentence, where every stop shows it (content.js PLACES): what of hers is still to finish here */
+    noteHtml = esc(`Left on her needles here: ${3 - St.garmentsDone(S, place)}`);
   }
   const stopIdx = Math.max(1, PLACES.findIndex((x) => x.id === place) + 1), stopCount = St.placeIds(S).length;
   const mapIco = `<svg class="home-map-ico" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.2L7.5 3.2L12.5 5.2L17.5 3.2V14.8L12.5 16.8L7.5 14.8L2.5 16.8Z"/><path d="M7.5 3.2V14.8M12.5 5.2V16.8"/></svg>`;

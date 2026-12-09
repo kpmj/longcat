@@ -9,7 +9,7 @@ import { audioContext, audioSink, wakeAudio, chime, demoNote, now } from "../aud
 import { closeMic } from "../audio/mic.js";
 import { isNativeIos, nativeOpenSettings } from "../native.js";
 import { noteName } from "../audio/pitch.js";
-import { ZONES, placeById, RETURN_ADDRESS } from "../content.js";
+import { ZONES, placeById, HER_NAME } from "../content.js";
 import { warmTakeAudio } from "./take-screen.js";
 
 function welcome(root) {
@@ -157,10 +157,12 @@ function storyStep(root, initialBeat = 0, replay = false) {
   /* The opening, the designer's pick 甲 of the simpler-opening board (2026-12-08: 「我在想一開始在解釋整個故事有點複雜 可以把故事敘述
      和內容簡化嗎」, then 「甲」): three sentences and the letter, where there were six screens. `pic` is the picture
      each one keeps from the six (the stage's camera in styles.css and its layers below are keyed by it): 0 the warm
-     room, 2 the cold room, 3 the letter under the door, 4 the letter open. What left: her never casting off (her
-     last letter says it itself), the ten-stop ribbon (the map shows it), the packing screen (the button says it).
-     Where she went and why the judge goes after her stay, a sentence each (the designer asked for both the same day); her
-     death is never said, and every line stays true read again after the ending. */
+     room, 2 the cold room, 3 the letter under the door, 4 the letter open. What left: her never casting off (the
+     ending says it), the ten-stop ribbon (the map shows it), the packing screen (the button says it).
+     The letter is the hot-spring monkeys' letter TO HER (content.js PLACES, "the story in one sentence"): her
+     friends write every autumn and do not know. The judge reads it and gets up; why it goes and does not answer is
+     not said, it neither speaks nor writes. Until 2026-12-08 the letter was in her hand, with an address to write
+     back to and a P.S. of hers. Her death is never said, and every line stays true read again after the ending. */
   const BEATS = [
     {
       pic: 0,
@@ -177,13 +179,13 @@ function storyStep(root, initialBeat = 0, replay = false) {
     {
       pic: 3,
       eyebrow: "One Cold Morning",
-      line: "Then a letter came. Her handwriting.",
+      line: "This autumn a letter came anyway. It was for her.",
       dur: 0,
     },
     {
       pic: 4,
       eyebrow: "Stop 1 of 10 · Hot Spring",
-      line: "On the back, where to write to her.",
+      line: "The Judge read it twice. Then it got up.",
       dur: 0,
     },
   ];
@@ -225,10 +227,8 @@ function storyStep(root, initialBeat = 0, replay = false) {
       </div>
       <button type="button" class="st-open-pill" id="st-open-pill" hidden>✉ Tap the letter to open</button>
       <div class="st-letter-card" id="st-letter-card" hidden>
-        <div class="st-let-pic">${letterSvg({ place: "onsen", special: false })}</div>
+        <div class="st-let-pic">${letterSvg({ place: "onsen", special: false, to: HER_NAME })}</div>
         ${p.letter.map((l) => `<p>${esc(l)}</p>`).join("")}
-        <div class="st-let-ps">P.S. Bring the cats. Bring the knitting. Write back.</div>
-        <div class="st-let-back"><small>On the back</small>${RETURN_ADDRESS.map((l) => `<span>${esc(l)}</span>`).join("")}</div>
       </div>
       <div class="st-caption">
         <p class="st-eyebrow" id="st-eyebrow"></p>
@@ -383,10 +383,10 @@ function letterStep(root) {
   const p = placeById("onsen");
   root.innerHTML = `
     <section class="intro letter-intro">
-      <div class="letter">${letterSvg({ place: "onsen", special: false })}</div>
+      <div class="letter">${letterSvg({ place: "onsen", special: false, to: HER_NAME })}</div>
       <p class="eyebrow">A letter</p>
       ${p.letter.map((l) => `<p class="letter-line">${esc(l)}</p>`).join("")}
-      <p class="muted">When the morning’s three garments are on, a letter invites the judge to sit somewhere new.</p>
+      <p class="muted">Three things of hers are still on the needles there. Singing finishes them.</p>
       <button class="btn primary big" data-a="go">Go and sit there</button>
     </section>`;
   $("[data-a=go]", root).onclick = () => {

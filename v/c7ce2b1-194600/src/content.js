@@ -487,61 +487,73 @@ export const VISIT_MONTHS = {};
 export const VISITORS = { newyear: ["dachshund", "otter", "ferret", "dragon"] };
 
 /* lines: one postcard sentence per time. The design doc gave one line per place; the other two are DRAFT.
-   letter: the two-line invitation that arrives when the place opens (DRAFT except the doc's example format). */
-/* The 10-Stop Canon Story Order (The Knitter's Line):
-   Hot Spring -> Jungle -> Campsite -> Back of the Bus -> Library -> Beach -> Rainy Rooftop -> Night Market -> Snowy Cable Car -> Train Station.
-   Each stop has a friend who knew the Old Lady and hands the story baton forward to the next stop. */
+   letter: two lines, opened when the place opens.
+   nextHook: the stop's last screen (ui/beat.js). */
+/* THE STORY IN ONE SENTENCE (the designer, 2026-12-08: 「夠簡單 我也喜歡！」; the board docs/design/longcat-story-line): she left
+   knitting on the needles at every stop, and singing finishes it. She took the train every autumn to see her
+   friends and last autumn did not come back; only home knows. This autumn the friends write to her as ever; the
+   judge, who knows and cannot say, goes in her place.
+   - A story reason is one sentence, shows on the screens every stop has (so a player who skips every cutscene can
+     piece it together), and never decides what a drill sings (the designer turned down "a line of her song per stop").
+   - So each of the ten stops says the same thing twice. Its `letter` is the friend's letter TO HER: your knitting is
+     still on our needles, come and finish it. Its `nextHook` hands the judge a card to take home to her and points
+     to the next stop (the designer: 「每一站的動物會告訴水豚下一站在哪裡」). Nine cards: the station master hands over her
+     knitting bag instead.
+   - Nobody posts anything, and nothing here is her plan. The cards are given back by hand on the way home, each
+     with a length of her red wool tied round it (ui/ending.js).
+   - Later friends guess more: Chef Shiba writes his card slowly and does not ask.
+   The stops being tried after the station keep invitations of the old kind until they join the line. */
 export const PLACES = [
   { id: "onsen", name: "Hot spring", at: "at the hot spring", seat: "the stone rim, feet in the water", hit: "a water drop, plink", miss: "a plop",
     friend: "Snow Monkey Elder",
     lines: { morning: "The mist hasn't lifted. It's already soaking.", golden: "It didn't say the water was too hot. It soaked.", night: "It didn't say the water was too hot. It fell asleep." },
-    letter: ["The hot-spring monkeys invite the judge to soak its feet.", "They say the stone rim is warm, and the birds up the path still hum her chorus."],
-    nextHook: "The snow monkey points up the bamboo path: “Those birds still sing the chorus she taught them.”" },
+    letter: ["The hot-spring monkeys write to her, like every autumn.", "“Your knitting is still on our needles. Come and finish it.”"],
+    nextHook: "The snow monkey gives the Judge a card for her. The Judge doesn’t say. The monkey points up the bamboo path: “The birds kept hers on the needles too.”" },
   { id: "jungle", name: "Jungle", at: "in the jungle", seat: "a mossy log", hit: "a bird's chirp", miss: "a monkey's hoot",
     friend: "Canopy Songbirds",
     lines: { morning: "The birds were up first. It let them sing.", golden: "Sunlight through the leaves. It stayed on the log.", night: "The jungle is loud at night. It is not." },
-    letter: ["The jungle birds invite the judge to sit on their mossy log.", "They still remember the second line she used to hum while knitting."],
-    nextHook: "The songbirds nod toward the emerald hills: “The tea-sipping tanuki boiled the kettle — it kept something of hers.”" },
+    letter: ["The jungle birds write to her from their mossy log.", "“We kept what you started. One of us sat on it. Only once.”"],
+    nextHook: "The songbirds drop a card for her on the Judge’s head. They nod toward the green hills: “The tanuki kept hers. The kettle is on.”" },
   { id: "teaterrace", name: "Tea Terraces", at: "at the misty tea terraces", seat: "a bamboo garden bench", hit: "a bamboo water clack", miss: "a rustle of leaves",
     friend: "Tea-Sipping Tanuki",
     lines: { morning: "Mist over the tea rows. The kettle is already warm.", golden: "Amber light on the bamboo. It took a slow sip.", night: "Fireflies in the tea bushes. It stayed past dusk." },
-    letter: ["The tea-sipping tanuki invites the judge to the bamboo terraces.", "It says every dropped stitch deserves a quiet cup of matcha."],
-    nextHook: "The tanuki points up the vermilion ridge: “Follow the red torii steps — the shrine fox kept her charm.”" },
+    letter: ["The tea-sipping tanuki writes to her from the bamboo terraces.", "“Your needles are where you left them. So is your cup.”"],
+    nextHook: "The tanuki tucks a card for her under the Judge’s arm and points up the red ridge: “The shrine fox has more of her knitting.”" },
   { id: "shrine", name: "Torii Shrine", at: "at the thousand torii steps", seat: "a vermilion shrine bench", hit: "a shrine bell ring", miss: "a fluttering maple leaf",
     friend: "Shrine Kitsune",
     lines: { morning: "Autumn leaves on the steps. The fox didn't blink.", golden: "Red gates in low sun. It rang the bell once.", night: "Stone lanterns along the path. It waited quietly." },
-    letter: ["The white shrine fox invites the judge beneath the thousand red gates.", "She hung a small wooden prayer here last autumn — your name is on the ribbon."],
-    nextHook: "The kitsune bows toward the coast: “Down by the sea is her quiet arch bookshop — the only one that lets you sing.”" },
+    letter: ["The white shrine fox writes to her from under the thousand red gates.", "“What you left on the needles is safe here. So is your wish.”"],
+    nextHook: "The fox bows and holds out a card for her. “Down by the sea, the owl is keeping hers. Quietly.”" },
   { id: "bookterrace", name: "Sea Bookshop", at: "at the seaside arch bookshop", seat: "a walnut reading bench", hit: "a page turning", miss: "a gentle owl hoot",
     friend: "Spectacled Owl",
     lines: { morning: "The arch window opens to the sea. It was first in.", golden: "Sunset across the bookshelves. Still on page one.", night: "The brass lamp is warm. The owl dozed off first." },
-    letter: ["The spectacled bookshop owl invites the judge beside the ocean arch.", "Quiet, please. Singing excepted."],
-    nextHook: "Inside her overdue book ‘How to Cast Off’ — bookmark still on page one — sits a pressed sunflower petal from the windmill hill." },
+    letter: ["The bookshop owl writes to her. It is a reminder.", "“One book, overdue. One piece of knitting, unfinished. Both are at the desk.”"],
+    nextHook: "The owl stamps a card for her and slides it across the desk. “The hedgehog on the windmill hill has the next one.”" },
   { id: "sunflower", name: "Sunflower Hill", at: "on sunflower windmill hill", seat: "a country garden bench", hit: "a wooden windmill creak", miss: "a bumblebee buzz",
     friend: "Straw-Hat Hedgehog",
     lines: { morning: "Big summer clouds. The windmill turns slowly.", golden: "Honey light across the sunflowers. It stayed still.", night: "The hill is quiet under stars. The barn lamp glows." },
-    letter: ["A straw-hat hedgehog invites the judge to the sunflower windmill hill.", "She used to hold long notes against the summer breeze here."],
-    nextHook: "Beyond the far ridge, rain clouds gather over the coastal eaves — where a leaf-umbrella frog waits for you." },
+    letter: ["A straw-hat hedgehog writes to her from the windmill hill.", "“I moved your knitting out of the sun. It is waiting. So are the seeds.”"],
+    nextHook: "The hedgehog pushes a card for her out from under its hat. “Past the ridge, where it rains. The frog kept hers dry.”" },
   { id: "rainyeaves", name: "Rainy Eaves", at: "under the hydrangea rainy eaves", seat: "a cedar verandah bench", hit: "a copper raindrop", miss: "a soft frog croak",
     friend: "Leaf-Umbrella Frog",
     lines: { morning: "Still raining down the copper chain. It's in no hurry.", golden: "A sun-shower over the hydrangeas. It forgot to count drops.", night: "Town lights shimmer through the mist. It stayed dry." },
-    letter: ["The leaf-umbrella frog invites the judge under the cedar eaves.", "It has listened to every rainy chorus along the harbour — and kept something safe."],
-    nextHook: "The frog nods toward warm lantern light below the hill: “Ask Chef Shiba at the night market pier. He knew her thirty years.”" },
+    letter: ["The leaf-umbrella frog writes to her from under the cedar eaves.", "“I have kept your knitting dry. It was not easy.”"],
+    nextHook: "The frog hands over a card for her, a little damp. “Down at the night market, ask for Chef Shiba. He knew her thirty years.”" },
   { id: "harbourmarket", name: "Night Market", at: "at the lantern night market pier", seat: "a harbour pier bench", hit: "a sizzling takoyaki flip", miss: "a lantern swaying",
     friend: "Takoyaki Chef Shiba",
     lines: { morning: "The lanterns are up early. It claimed the bench first.", golden: "Steam rising off the stalls. It watched without blinking.", night: "Lanterns reflected in the harbour. It's still sitting." },
-    letter: ["Chef Shiba invites the judge to the lantern-lit harbour pier.", "He recognized those unfinished knitted rows from across the bustling street."],
-    nextHook: "Chef Shiba smiles through the steam: “Her hands could barely hold the needles last winter. Cross the cloud suspension bridge — the end of the line is just ahead.”" },
+    letter: ["Chef Shiba writes to her from the lantern pier.", "“Your rows are on the hook by the stall. Come when your hands feel better.”"],
+    nextHook: "Chef Shiba writes a card for her. He writes it slowly. “Her hands could barely hold the needles last winter. Over the cloud bridge. The momonga has hers.”" },
   { id: "kitevalley", name: "Kite Valley", at: "on the cloud suspension bridge", seat: "a timber bridge bench", hit: "a bamboo pinwheel whirl", miss: "a gust over the valley",
     friend: "Cloud Momonga",
     lines: { morning: "Sea of clouds below the planks. The kites are already up.", golden: "Rose-gold clouds under the red bridge towers. It sat tall.", night: "Starlight over the valley. The kites rest in the wind." },
-    letter: ["A goggled cloud flying squirrel invites the judge onto the suspension bridge.", "She used to sing her highest notes out over the clouds from here."],
-    nextHook: "Beyond the cloud valley lies a quiet wooden platform and a red postbox — the end of the line." },
+    letter: ["A goggled flying squirrel writes to her from the cloud bridge.", "“Your knitting is tied to the rail so it can’t blow away. Bring more red.”"],
+    nextHook: "The momonga lets go of a card for her. The wind brings it to the Judge. “One more stop. The end of the line.”" },
   { id: "station", name: "Train station", at: "at the train station", seat: "a platform bench", hit: "the conductor's bell", miss: "a sigh of steam",
     friend: "The Station Master",
     lines: { morning: "The first train is in. It isn't getting on.", golden: "A quiet bench by the tracks. It waits without asking.", night: "The last train left. It kept the bench." },
-    letter: ["The station master invites the judge to the bench by the tracks.", "He has kept one last letter for you since last winter."],
-    nextHook: "The station master sits beside the bench and opens his pouch — every postcard you wrote her is inside, along with her final letter." },
+    letter: ["The station master writes to her from the end of the line.", "“Your knitting bag is still on the bench. I have not moved it.”"],
+    nextHook: "A white glove dusts off her knitting bag, on the bench where she left it. Inside, a red scarf on the needles, one row short." },
   /* Five more stops, being tried (the designer, 2026-12-07: 「請你先把他們在遊戲裡面放在車站後面」; docs/place-playbook.md). the designer
      has not settled which stops the journey has, so these stand after the station for now (`trial`): each opens
      when the one before is done, like any stop, and the story's ending stays at the station. Each is a place on her
@@ -578,98 +590,78 @@ export const END_ID = ROUTE_IDS[ROUTE_IDS.length - 1];
 export const PLACE_IDS = PLACES.map((p) => p.id);
 
 /* The rides between the stops (the designer chose 丁 on the board docs/design/longcat-interludes, 2026-12-08: the train
-   window, then the pouch). The judge follows her down her line, thinking she is a stop ahead. At each stop's end its
-   friend hands the judge one thing of hers; the seat across fills with them. Before it boards it writes back to
-   her (RETURN_ADDRESS below), and the last shot shows where that postcard goes. Every ride is the same seven shots
-   (ui/ride.js): the friend and her thing (`off`), the post box (`post`), the train (`board`), the window (`seat`),
-   the window passing to the next stop (`pass`), the platform there (`arrive`), and the pouch at the end of the line
-   (`pouch`). One line each, the narrator's: every one stays true read again after the ending, and her death is never
-   said. The twist ("every letter is hers") is the return ticket's, not the rides'. All drafts, the designer's to edit.
+   window). The judge rides her line in her place. At each stop's end its friend hands the judge one thing she left
+   there last autumn, to take home to her; the seat across fills with them. Every ride is the same five shots
+   (ui/ride.js): the friend and her thing (`off`), the train (`board`), the window (`seat`), the window passing to
+   the next stop (`pass`) and the platform there (`arrive`). One line each, the narrator's: every one stays true read
+   again after the ending, and her death is never said. Until 2026-12-08 there were seven: the judge posted a
+   postcard to her before boarding and a last shot showed the station master keeping it. the designer found no reason to post
+   what the judge could carry (「如果他們知道水豚要去終點站 他們可以就請水豚帶過去」), so nobody posts anything; the
+   friends' cards for her are handed over on each stop's last screen (PLACES' nextHook) and carried.
+   The story does not rest on a ride: a player who skips every one of them misses her nine things and nothing else.
    `time`: the light the ride leaves in and arrives in. */
 export const RIDES = [
   { to: "jungle", thing: "counter", time: ["morning", "morning"], lines: {
     off: "The monkey kept her row counter. It clicks it when anyone sings.",
-    post: "It wrote back, to the address on her letter. Second try, it went in.",
     board: "The monkey got on. Then it got off.",
     seat: "It took the window. The seat across stayed empty.",
     pass: "Snow, then steam, then leaves.",
-    arrive: "The birds were already singing her chorus.",
-    pouch: "At the end of the line, someone read the address. He kept it." } },
+    arrive: "The birds were already singing her chorus." } },
   { to: "teaterrace", thing: "pipe", time: ["morning", "morning"], lines: {
     off: "The birds had her pitch pipe. She blew one note before every row.",
-    post: "The second postcard, to the end of the line.",
     board: "A red bird tapped on the window. In time.",
     seat: "Her pitch pipe went on the seat across.",
     pass: "Leaves, then light, then rows of tea.",
-    arrive: "The kettle was already warm.",
-    pouch: "He kept that one too." } },
+    arrive: "The kettle was already warm." } },
   { to: "shrine", thing: "cup", time: ["morning", "golden"], lines: {
     off: "Her cup. The cozy is one row short.",
-    post: "The third postcard to her.",
     board: "The tanuki poured tea. The train started. The judge didn't blink.",
     seat: "Three of her things on the seat across.",
     pass: "Tea rows, then maples, then red gates.",
-    arrive: "A white fox on the steps. It had been waiting.",
-    pouch: "Three now. He read each one." } },
+    arrive: "A white fox on the steps. It had been waiting." } },
   { to: "bookterrace", thing: "ema", time: ["golden", "morning"], lines: {
     off: "Her wish, from last autumn. The judge's name is on the string. It didn't read the rest.",
-    post: "The fourth postcard to her.",
     board: "The fox bowed twice. The judge bowed once. The fox waited.",
     seat: "Her wish went on the seat across, face down.",
     pass: "Red gates, then pines, then the sea.",
-    arrive: "A bookshop by the sea. Quiet, please. Singing excepted.",
-    pouch: "He stamped something on it first." } },
+    arrive: "A bookshop by the sea. Quiet, please. Singing excepted." } },
   { to: "sunflower", thing: "book", time: ["morning", "morning"], lines: {
     off: "Her library book. Overdue since autumn. Still on page one.",
-    post: "The fifth postcard to her. The owl checked the stamp.",
     board: "The owl stamped the book overdue. The judge paid one dried fish.",
     seat: "How to Cast Off, on the seat across. Page one.",
     pass: "The sea, then a hill of sunflowers.",
-    arrive: "Sunflowers taller than the hedgehog.",
-    pouch: "Five. Stamped, and kept." } },
+    arrive: "Sunflowers taller than the hedgehog." } },
   { to: "rainyeaves", thing: "seeds", time: ["golden", "golden"], lines: {
     off: "She planted these. The packet says: for next summer.",
-    post: "The sixth postcard to her.",
     board: "The hedgehog hid in its hat. The hat rolled after the train.",
     seat: "Six of her things on the seat across.",
     pass: "Sunflowers, then clouds, then rain.",
-    arrive: "Rain down the copper chain. A frog under a leaf.",
-    pouch: "Six. The stamp went thunk." } },
+    arrive: "Rain down the copper chain. A frog under a leaf." } },
   { to: "harbourmarket", thing: "pattern", time: ["morning", "night"], lines: {
     off: "The frog kept her pattern dry. The last row is written in. Not knitted.",
-    post: "The seventh postcard to her, a little damp.",
     board: "The frog shared its leaf. It covered the judge's nose.",
     seat: "It rained all day. The train waited. So did the judge.",
     pass: "Then the rain stopped. Then lanterns.",
-    arrive: "Lanterns on the pier. Someone was cooking.",
-    pouch: "The ink on the stamp was red." } },
+    arrive: "Lanterns on the pier. Someone was cooking." } },
   { to: "kitevalley", thing: "mitten", time: ["night", "morning"], lines: {
     off: "One mitten. She couldn't finish the other. Her hands, he said.",
-    post: "The eighth postcard to her.",
     board: "Shiba packed takoyaki for the way. The cats ate it.",
     seat: "Eight of her things on the seat across.",
     pass: "Lanterns, then the sea, then clouds below.",
-    arrive: "Kites already up, over a sea of clouds.",
-    pouch: "Eight. Red ink, and kept." } },
+    arrive: "Kites already up, over a sea of clouds." } },
   { to: "station", thing: "yarn", time: ["golden", "night"], lines: {
     off: "Her kite's tail was the last of her red wool.",
-    post: "The ninth postcard to her. Almost there.",
     board: "The momonga rode on the roof to the end of the bridge.",
     seat: "The seat across was full now.",
     pass: "Everyone else got off before the snow.",
-    arrive: "The end of the line.",
-    pouch: "Someone had been waiting, with a bundle." } },
+    arrive: "The end of the line." } },
 ].map((r, i) => ({ ...r, from: ROUTE_IDS[i], n: i + 1 }));
-export const RIDE_SHOTS = ["off", "post", "board", "seat", "pass", "arrive", "pouch"];
-/* Where the judge writes back to (the designer, 2026-12-08, 甲: 「既然信件是老婆婆寄出 為什麼她還要叫水豚寄回去 有點不合邏輯」).
-   Her letters come from down the line, so a postcard "home" answered nobody. Now each of her nine letters carries a
-   return address on its back, and the judge's postcards are its replies to it: the station at the end of the line,
-   in the station master's care. It is true (her last letter is in his care), and the judge takes it to mean she is
-   waiting there. Nobody ever collects the postcards; the station master keeps them, stamps them RETURN TO SENDER,
-   and hands them back when the sender gets off the last train (ui/ending.js). */
-export const RETURN_ADDRESS = ["The Knitter", "c/o the Station Master", "End of the Line"];
-/* her nine letters carry it: every stop of the journey but the last, whose letter is the station master's own */
-export const hasReturnAddress = (place) => ROUTE_IDS.includes(place) && place !== END_ID;
+export const RIDE_SHOTS = ["off", "board", "seat", "pass", "arrive"];
+/* her friends wrote these letters to her: the ten stops of her line (a stop being tried has an invitation of the
+   old kind, to the judge) */
+export const onHerLine = (place) => ROUTE_IDS.includes(place);
+/* the name on those letters' envelopes: the game never gives her another (the opening: "an old knitter") */
+export const HER_NAME = "The Knitter";
 /* the ride that comes into a stop, if one does (none into the first, none into a stop being tried) */
 export const rideInto = (to) => RIDES.find((r) => r.to === to) || null;
 export const HEAD_ITEMS = {
@@ -708,22 +700,15 @@ export const CHARM_DEEDS = {
   rainyeaves: { kind: "retake", need: 1, hint: "A leaf umbrella. Sing any step again; the frog likes second tries." },
   harbourmarket: { kind: "postcard", need: 1, hint: "A lantern. Make a postcard of tonight." },
   kitevalley: { kind: "ownGold", need: 1, hint: "A paper crane. Land every note of one of the valley’s own drills." },
-  station: { kind: "things", need: 9, hint: "A return ticket. The station master holds it for whoever carries nine things of hers." },
+  station: { kind: "things", need: 9, hint: "A return ticket, not used. Carry her nine things and the station master lets you have it." },
 };
-/* THE RETURN TICKET, and what is written on its back: the twist the story keeps for the end of the line (the board
-   docs/design/longcat-charms.md, twist 甲, which the designer chose: every invitation was written by her). The rides never
-   say it (RIDES above: "the twist is the return ticket's"). Her words, in her hand: the designer read the three lines of the
-   back on 2026-12-08 and keeps them as they are (「照樣用」). The back can be read once all nine of her things are
-   carried. */
+/* THE RETURN TICKET: her own, from last autumn. She bought a return every year and never used this half; the judge
+   rides home on it (ui/ending.js). It is the station's charm and comes with the ride into the station, for whoever
+   carries her nine things. Until 2026-12-08 she had bought it for the judge and its back told her plan in her hand
+   ("every letter was hers"); the designer chose the story in which she planned nothing, so the back is blank. */
 export const RETURN_TICKET = {
-  front: ["RETURN", "One capybara · cats ride free", "Bought last winter"],
-  fare: "Fare: nine things of hers",
-  back: [
-    "I never could finish a scarf. So I made you a road instead.",
-    "Nine friends, nine letters, all in my hand. Nine things left behind, so you would have to come and get them.",
-    "Come home when you’ve worn it.",
-  ],
-  locked: "There is writing on the back, in her hand. It is for someone who carries all nine.",
+  front: ["RETURN", "End of the Line to Home", "Last autumn · not used"],
+  fare: "Her things, carried home",
 };
 
 export const LIVINGROOM = { id: "livingroom", name: "The judge's living room", at: "in its own living room", seat: "the armchair", hit: "a teacup touching its saucer", miss: "the cuckoo clock",
