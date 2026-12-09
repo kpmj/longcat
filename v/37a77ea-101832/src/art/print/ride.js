@@ -132,7 +132,8 @@ export function rideShot(ride, shot, o = {}) {
 
 
 /* ---------- the ending's pictures (ui/ending.js), in the rides' own hand ---------- */
-/* her knitting bag: cloth, two bamboo handles, her needles and the red scarf looking out of it. Its foot is at y 24 */
+/* her knitting bag as it was drawn before the designer picked GPT's picture of it (PICTURES.ride.bag): cloth, two bamboo
+   handles, her needles and the red scarf looking out of it. Its foot is at y 24. It stays as the picture's stand-in */
 const bag = (k = 1) => `<g transform="scale(${k})">`
   + `<path d="M-18 -23q18 -24 36 0" fill="none" stroke="#a9834c" stroke-width="3.2" stroke-linecap="round"/>`
   + `<path d="M-12 -26L-21 -55M-4 -27L4 -59" stroke="#dcbd7e" stroke-width="2.4" stroke-linecap="round"/><circle cx="-21.6" cy="-56.6" r="2.7" fill="${RED}"/><circle cx="4.4" cy="-60.6" r="2.7" fill="${RED}"/>`
@@ -142,11 +143,19 @@ const bag = (k = 1) => `<g transform="scale(${k})">`
   + `<rect x="-9" y="-5" width="18" height="15" rx="2" fill="#e8dcc0" stroke="#2c4359" stroke-width="1"/><path d="M-5 0h10M-5 4.5h7" stroke="${RED}" stroke-width="1.3" stroke-linecap="round"/>`
   + `<path d="M-21 -24q21 -21 42 0" fill="none" stroke="#c9a468" stroke-width="3.2" stroke-linecap="round"/></g>`;
 /* The bench at the end of the line, at night, and her knitting bag on it: where it has sat since last autumn. The
-   station master is never drawn: `hand` is his glove, dusting the bag off. The bag does not move: he never moved it. */
-export function benchShot({ hand = true } = {}) {
+   station master is never drawn: `hand` is his glove, dusting the bag off. The bag does not move: he never moved it.
+   The bag is GPT's picture (the designer's pick, 2026-12-09): shut, two needle ends and a loose end of red wool looking out,
+   112 units tall with its foot on the bench, turned over so the needles are at the left, clear of the glove.
+   `bagArt`: another drawing of the bag in its place, for the page a picture of it is chosen on
+   (tools/art/claude/ending-things.mjs); the game gives none. */
+const BAG_TALL = 112, BAG_X = 86, BAG_FOOT = 197.5;
+export function benchShot({ hand = true, bagArt = "" } = {}) {
   const ground = back("station", "night") + rr(0, 0, RIDE_W, RIDE_H, { fill: "#1b1830", r: 0, op: 0.35 })
     + `<ellipse cx="88" cy="204" rx="62" ry="7" fill="#000" opacity=".22"/>` + rr(20, 196, 140, 10, { fill: "#8a6a48", r: 3 }) + `<path d="M34 206v30M146 206v30" stroke="#8a6a48" stroke-width="5"/>`;
-  const sat = `<g transform="translate(84 160)">${bag(1.5)}</g>`;
+  const bw = RP.bag ? (BAG_TALL * RP.bag.w) / Math.max(RP.bag.w, RP.bag.h) : 0;
+  const sat = bagArt || (RP.bag
+    ? ridePic("bag", "night", BAG_X - bw / 2, BAG_FOOT - (BAG_TALL * RP.bag.h) / Math.max(RP.bag.w, RP.bag.h), BAG_TALL, { flip: true })
+    : `<g transform="translate(84 160)">${bag(1.5)}</g>`);
   const paw = !hand ? "" : RP.glove
     ? `<g class="rd-glove">${ridePic("glove", "night", 96, 112, 110, { flip: true })}</g>`
     : `<g transform="translate(150 132) rotate(6) scale(.85)"><g class="rd-glove">${glove()}</g></g>`;
@@ -156,4 +165,4 @@ export function benchShot({ hand = true } = {}) {
 export const thingSvg = (id, time = "morning") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -13 26 26" role="img" aria-hidden="true">${thing(id, 0, 0, 1.4, "", time)}</svg>`;
 
 /* the drawn parts on their own, for the pick page beside GPT's (tools/art/claude/interludes.mjs) */
-export const RIDE_PARTS = { postbox, glove, pouch, carriage, windowView };
+export const RIDE_PARTS = { postbox, glove, pouch, carriage, windowView, bag };

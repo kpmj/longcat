@@ -24,6 +24,7 @@
 import { app, show, esc, $, $$ } from "./app.js";
 import * as St from "../state.js";
 import { sceneSvg, stampSvg } from "../art/index.js";
+import { PICTURES, picture } from "../art/pictures.js";
 import { benchShot, thingSvg } from "../art/print/ride.js";
 import { PLACES, ZONE_IDS, finaleMelody } from "../content.js";
 import { audioContext, chime, demoNote, now } from "../audio/synth.js";
@@ -39,8 +40,12 @@ const NEAR_HOLD = 0.25; // seconds near the stitch's own note (any octave) that 
 export const LAST_HOLD = 1.6; // seconds of any voice that slide the last stitch off
 
 const RED = "#bf452d", KEY = "#3e2a3c";
+/* Her things here are GPT's pictures, picked by the designer on the page tools/art/sets/ending-things.json (2026-12-09):
+   PICTURES.ride.knitting, .card and .chair (her bag is benchShot's). Each drawing in code that stood here before
+   stays as its picture's stand-in (END_DRAWN, the page's "現在的"). */
+const EP = PICTURES.ride || {};
 /* what is in her bag: the scarf on the needle, the wool it is knitted from */
-const scarfSvg = () => `<svg viewBox="0 0 200 92" aria-hidden="true">
+const scarfDrawn = () => `<svg viewBox="0 0 200 92" aria-hidden="true">
   <rect x="1" y="1" width="198" height="90" rx="12" fill="#f7eedb" stroke="${KEY}" stroke-width="1.6"/>
   <path d="M30 28 Q80 24 132 28 L128 80 Q80 84 34 80 Z" fill="${RED}" stroke="${KEY}" stroke-width="1.6" stroke-linejoin="round"/>
   <path d="M35 42 Q80 38 129 42 M35 55 Q80 51 128 55 M35 68 Q80 64 127 68" fill="none" stroke="#f6efe0" stroke-width="1.3" opacity=".55" stroke-linecap="round"/>
@@ -51,14 +56,26 @@ const scarfSvg = () => `<svg viewBox="0 0 200 92" aria-hidden="true">
   <path d="M131 30 Q150 34 161 52" fill="none" stroke="${RED}" stroke-width="2.2" stroke-linecap="round"/>
   <circle cx="172" cy="64" r="15" fill="${RED}" stroke="${KEY}" stroke-width="1.6"/><path d="M161 58q11 -6 22 3M160 66q12 -4 24 5M165 75q7 -2 14 0" fill="none" stroke="#e8846c" stroke-width="1.2" stroke-linecap="round"/>
 </svg>`;
+/* the picture of it lies on the same cream card, 180 of its 200 units wide, the card as tall as the picture asks */
+const KNIT_W = 180, KNIT_PAD = 9;
+export const scarfSvg = () => {
+  const p = EP.knitting;
+  if (!p) return scarfDrawn();
+  const ih = (KNIT_W * p.h) / p.w, ch = ih + 2 * KNIT_PAD;
+  return `<svg viewBox="0 0 200 ${ch.toFixed(1)}" aria-hidden="true"><rect x="1" y="1" width="198" height="${(ch - 2).toFixed(1)}" rx="12" fill="#f7eedb" stroke="${KEY}" stroke-width="1.6"/>${picture(p, (200 - KNIT_W) / 2, KNIT_PAD, KNIT_W, ih.toFixed(1))}</svg>`;
+};
 /* a friend's card for her; `wool`: a length of her red wool tied round it */
-const cardSvg = (wool) => `<svg viewBox="-25 -18 50 36" aria-hidden="true">
+const cardDrawn = (wool) => `<svg viewBox="-25 -18 50 36" aria-hidden="true">
   <rect x="-22" y="-14" width="44" height="28" rx="2.5" fill="#fffaf0" stroke="#c9b991" stroke-width="1.2"/>
   <path d="M-15 -6h15M-15 -1h19M-15 4h11" stroke="#d9ccb2" stroke-width="1.5" stroke-linecap="round"/>
   ${wool ? `<path d="M-22 1H22M9 -14V14" stroke="${RED}" stroke-width="2"/><path d="M9 1q-8 -10 -12 -4q-2 5 12 4q8 -10 12 -4q2 5 -12 4" fill="${RED}" stroke="#8f2f1f" stroke-width=".8"/><path d="M9 1l-5 9M9 1l6 8" stroke="${RED}" stroke-width="1.6" stroke-linecap="round"/>` : ""}
 </svg>`;
+/* the card tied with her wool is the picture; a card without it (nothing shows one now) is still the drawing */
+export const cardSvg = (wool) => (wool && EP.card
+  ? `<svg viewBox="0 0 ${EP.card.w} ${EP.card.h}" aria-hidden="true">${picture(EP.card, 0, 0, EP.card.w, EP.card.h)}</svg>`
+  : cardDrawn(wool));
 /* her chair at home, the finished scarf hung over its back */
-const chairSvg = () => `<svg viewBox="0 0 44 54" class="end-chair" aria-hidden="true">
+const chairDrawn = () => `<svg viewBox="0 0 44 54" class="end-chair" aria-hidden="true">
   <path d="M11 5V51M33 5V51M11 18H33M11 46H33" fill="none" stroke="#7a5236" stroke-width="3" stroke-linecap="round"/>
   <rect x="7" y="29" width="30" height="6" rx="2" fill="#a9834c" stroke="#7a5236" stroke-width="1.2"/>
   <path d="M6 7Q22 2 38 7V13Q22 8 6 13Z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/>
@@ -66,6 +83,11 @@ const chairSvg = () => `<svg viewBox="0 0 44 54" class="end-chair" aria-hidden="
   <path d="M31 9h8v13h-8z" fill="${RED}" stroke="#8f2f1f" stroke-width="1"/><path d="M32.500 22v4M35 22v4M37.500 22v4" stroke="${RED}" stroke-width="1.2" stroke-linecap="round"/>
   <path d="M6 16h6M6 23h6M32 15h6" stroke="#f6efe0" stroke-width="1" opacity=".55"/>
 </svg>`;
+export const chairSvg = () => (EP.chair
+  ? `<svg viewBox="0 0 ${EP.chair.w} ${EP.chair.h}" class="end-chair" aria-hidden="true">${picture(EP.chair, 0, 0, EP.chair.w, EP.chair.h)}</svg>`
+  : chairDrawn());
+/* the drawings alone, for the page they were chosen against (tools/art/claude/ending-things.mjs) */
+export const END_DRAWN = { scarf: scarfDrawn, card: cardDrawn, chair: chairDrawn };
 
 let END = null;
 
@@ -290,7 +312,7 @@ function render(root, { replay = false } = {}) {
       body = h === 0 ? "At every platform, someone was waiting to ask." : h === 1 ? "Then it gave each one back. Nobody asked after that." : "The next autumn the letters came again. They were for the Judge. Each was tied with red wool.";
       stageHtml = h < 2
         ? `<div class="end-home${h === 1 ? " is-giving" : ""}">${cardFriends().map((p, i) => `<div class="end-plat" style="--i:${i}"><span class="end-plat-st">${stampSvg(p.id)}</span><span class="end-plat-card">${h === 1 ? cardSvg(true) : ""}</span><small>${esc(p.friend || p.name)}</small></div>`).join("")}</div>`
-        : `<div class="end-final-wrap">
+        : `<div class="end-final-wrap is-home">
             <div class="end-final-art big">${sceneSvg({ place: "livingroom", time: "golden", garments: doneGarments, animate: true, landscape: true, grain: false, headItem: false, face: "content-sleep" })}</div>
             <div class="end-letters" aria-hidden="true">${chairSvg()}${[0, 1, 2].map(() => cardSvg(true)).join("")}</div>
           </div>`;

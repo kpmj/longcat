@@ -210,6 +210,14 @@ export const PICTURES = {
     /* the station master's paw: a bear's, in a white glove (the designer's pick for a cuter hand, 2026-12-08, GPT 乙 on the page
        tools/art/sets/interludes-hand.json) */
     glove: of("ride/glove.png", 512, 217, { u: 2.06 }),
+    /* her things in the ending (ui/ending.js): the designer's picks on the page tools/art/sets/ending-things.json, all GPT's
+       (2026-12-09). Her knitting bag on the bench is shown turned over, so that its needles stand clear of the glove,
+       and is lit for that (`flip`); the other three lie on paper and take no light: the scarf on the needle in the
+       bag, a friend's card tied with her red wool, her chair at home with the finished scarf over its back */
+    bag: of("ride/bag.png", 368, 512, { u: 4.57, flip: true }),
+    knitting: of("ride/knitting.png", 512, 158),
+    card: of("ride/card.png", 256, 171),
+    chair: of("ride/chair.png", 212, 384),
   },
 };
 
