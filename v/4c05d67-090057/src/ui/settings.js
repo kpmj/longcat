@@ -60,8 +60,8 @@ function render(root) {
         <p class="muted small">Only a letter, never a daily reminder. Phone notifications aren’t built yet; for now the letter shows up in the game.</p>
       </div>
       <div class="card"><h4>Help</h4>
-        <div class="set"><span><b>Opening story (V2)</b><small>Replay the 6-part full-screen intro animation</small></span><button class="btn small" data-a="story">Watch</button></div>
-        <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending, Final Row &amp; cast-off gesture</small></span><button class="btn small" data-a="ending">Play</button></div>
+        <div class="set"><span><b>Opening story</b><small>Replay the four-screen opening</small></span><button class="btn small" data-a="story">Watch</button></div>
+        <div class="set"><span><b>Station finale 〈Cast Off〉</b><small>Play the Stop 10 ending: her knitting bag, her final row &amp; the last stitch</small></span><button class="btn small" data-a="ending">Play</button></div>
         <div class="set rides-set"><span><b>The rides between stops</b><small>Watch the ride into any stop (1 is the hot spring to the jungle)</small></span><span class="ride-picks">${RIDES.map((r) => `<button class="btn small" data-ride="${r.to}" aria-label="The ride to ${esc(placeById(r.to).name)}">${r.n}</button>`).join("")}</span></div>
         <label class="toggle"><input type="checkbox" data-a="unlock-locations" ${S.dev.allLocations ? "checked" : ""}><span>Unlock all locations, times of day &amp; Little Otter</span></label>
         <label class="toggle"><input type="checkbox" data-a="free-treats" ${S.dev.freeTreats ? "checked" : ""}><span>Unlimited treats (9,999 in Store)</span></label>
