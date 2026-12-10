@@ -266,6 +266,24 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
     reps, cues, accents, way, by: climb.by, demoCount: rel.length, demoTotal: reps[0].e };
 }
 
+/* THE CHORD UNDER THE SINGER (a trial behind Dev tools; the designer, 2026-12-10, picked 甲 of docs/feedback/2026-12-10-gameplay.md:
+   「唱的時候有和弦」). Until now a take was sung over the metronome alone and the chords sounded only in the rests.
+   Here each set's own chord (rep.chord, the one the rest before it already gives) is struck softly on the set's
+   first beat and again on every bar while the set lasts, each strike ringing to the next one or to the end of the
+   set's last note. It goes by the beat, as the metronome and the cues do, and never sounds in the count or in a
+   rest: for a day in 2026-11 round one's chord rang from "1" through Go and confused the player. It is the chord,
+   never the notes to sing (guide tones: the designer, 「先不動」). No strike comes with less than a beat of the set left. */
+export const UNDER_TAIL = 1; // beats: a strike needs at least this much of the set after it
+export function underChords(plan) {
+  const out = [], bar = BAR * plan.beat;
+  for (let k = 0; k < plan.reps.length; k++) {
+    const rep = plan.reps[k];
+    if (!Array.isArray(rep.chord) || !rep.chord.length) continue;
+    for (let t = rep.s; t === rep.s || t < rep.e - UNDER_TAIL * plan.beat + 1e-6; t += bar) out.push({ t, dur: Math.max(0.2, Math.min(bar, rep.e - t)), midis: rep.chord, rep: k });
+  }
+  return out;
+}
+
 /* Plan the celebratory closing melody for a place (1 round, comfortable mid-range, diatonic harmony chords). */
 export function planFinale({ place = "onsen", time = "morning", zone = "scarf", range, nudge = 0 } = {}) {
   const m = finaleMelody(place);

@@ -181,6 +181,12 @@ const BETWEEN = [
   { id: "sung", name: "The cat sings the next first note (as before)" },
   { id: "both", name: "Both" },
 ];
+/* the three trials of the singing (state.js setTry; take-screen.js; docs/feedback/2026-12-10-gameplay.md) */
+const TRY_CHORD = [
+  { id: "off", name: "Off: the beat alone, as players have it" },
+  { id: "soft", name: "Soft: the set’s piano chord under your voice, struck again every bar" },
+  { id: "full", name: "Fuller: the same chord, louder" },
+];
 const PLACE_MUSIC = [
   { id: "place", name: "Each stop's own, where it has one" },
   { id: "home", name: "Home's tune at every stop" },
@@ -192,6 +198,16 @@ export function openDev() {
   const el = sheet(`
     <h3>Dev tools</h3>
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
+    <div class="try-box">
+      <h4>Try: the singing (2026-12-10)</h4>
+      <p class="muted small">Three changes to how a step is sung, each on its own switch. Off for every player. Sing a garment with them off, then on; with headphones, then on the speaker.</p>
+      <p class="muted small"><b>A chord under the singer</b></p>
+      <div class="radio">${TRY_CHORD.map((v) => `<label><input type="radio" name="trychord" value="${v.id}" ${St.tryChord(S) === v.id ? "checked" : ""}> <span>${esc(v.name)}</span></label>`).join("")}</div>
+      <div class="radio">
+        <label><input type="checkbox" name="trywait" ${St.tryWait(S) ? "checked" : ""}> <span><b>Less waiting</b><small>The next step’s demo starts as soon as the cat has grown: no countdown; ↻ and Stop stay while it plays. And a drill you know can have its demo turned off: tap the drill’s name at the top of the singing screen.</small></span></label>
+        <label><input type="checkbox" name="trymark" ${St.tryMark(S) ? "checked" : ""}> <span><b>Singing well stays on the garment</b><small>A step with every note on the note gets a gold thread. Each garment has one more thing to win: a tassel on the scarf (one whole set clean), a bobble on the top (every held note steady), a pompom on the hat (the highest note landed, or the lowest in a drill that comes down). A step sung again never loses them. “In a row” counts inside one step.</small></span></label>
+      </div>
+    </div>
     <h4>Sound, live</h4>
     <p class="muted small">If the phone goes quiet, take a screenshot of this line. The clock should keep moving.</p>
     <p class="muted small" data-sound-live>…</p>
@@ -285,6 +301,12 @@ export function openDev() {
     try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into the chat."); }
     catch { ta.hidden = false; ta.value = text; ta.focus(); ta.select(); toast("Select all and copy."); }
   };
+  /* the trials of the singing: each on its own; the next take reads them when it starts */
+  $$("input[name=trychord]", el).forEach((i) => (i.onchange = () => { St.setTry(S, "chord", i.value); app.save(); toast(i.value === "off" ? "No chord under the singer." : `A chord under the singer: ${i.value === "soft" ? "soft" : "fuller"}. Sing a step.`); }));
+  const tw = el.querySelector("input[name=trywait]");
+  tw.onchange = () => { St.setTry(S, "wait", tw.checked); app.save(); toast(tw.checked ? "Less waiting is on. Sing two steps in a row." : "The countdown between steps is back."); };
+  const tm = el.querySelector("input[name=trymark]");
+  tm.onchange = () => { St.setTry(S, "mark", tm.checked); app.save(); toast(tm.checked ? "Gold threads and finishes are drawn from now on." : "Garments are drawn as players have them."); };
   $$("input[name=micmode]", el).forEach((i) => (i.onchange = () => { S.dev.micMode = i.value; setMicMode(i.value); closeMic(); app.save(); toast(`Microphone: ${MIC_MODES.find((v) => v.id === i.value).name}`); }));
   $$("input[name=demo]", el).forEach((i) => (i.onchange = () => { S.dev.demoVoice = i.value; app.save(); hearDemo(); }));
   const hearDemo = async () => { audioContext(); const m = firstNote(S).midi, hs = sylFor("bottom", St.currentTime(S, place) || "morning"), kind = await prepareDemo(S.dev.demoVoice, hs, [0, 2, 4].map((d) => m + d)); [0, 2, 4, 2, 0].forEach((d, k) => demoNote(kind, now() + 0.08 + k * 0.6, m + d, 0.52, hs)); };

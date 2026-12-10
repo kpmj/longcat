@@ -27,6 +27,7 @@ import { zzPrint, bodyLeftAt } from "./judge.js";
 import { NEW_JUDGE, ARMS } from "../style.js";
 import { yarnOf, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
 import { slot, grained, edgeOf, deeper } from "./light.js";
+import { goldThread, finishMark, FINISH_OF_ZONE } from "./marks.js";
 
 /* rows lowest first: [y, sag, x0, x1]. The hat is a small cap of three rows between the judge's ears; it runs right
    to left so the cat's head ends on the left, clear of the yuzu, which sits in the top row like an egg in a nest */
@@ -233,7 +234,7 @@ export function garmentLayers(g, ctx = {}) {
         const u = clamp((g0 + (i + .5) / n * row.len) / total * 12, 0, 11.999), s = Math.floor(u), t = u - s;
         const v = shapeAt(shapes[s], t);
         const off = (v == null ? .3 * Math.sin(t * Math.PI * 2 + phase[s]) : v) * AMP * Math.sin(t * Math.PI);
-        return { x: c.x - c.ty * off, y: c.y + c.tx * off, tx: c.tx, ty: c.ty };
+        return { x: c.x - c.ty * off, y: c.y + c.tx * off, tx: c.tx, ty: c.ty, s };
       });
       rows.push({ r, n, pts, g0, len: row.len });
       g0 += row.len;
@@ -249,7 +250,7 @@ export function garmentLayers(g, ctx = {}) {
       const c = row[i], u = (i + .5) / ZN * per, s = G.s0 + Math.floor(u), t = u % 1;
       const v = shapeAt(shapes[s], t);
       const off = (v == null ? .3 * Math.sin(t * Math.PI * 2 + phase[s]) : v) * AMP * Math.sin(t * Math.PI);
-      pts.push({ x: c.x - c.ty * off, y: c.y + c.tx * off, tx: c.tx, ty: c.ty });
+      pts.push({ x: c.x - c.ty * off, y: c.y + c.tx * off, tx: c.tx, ty: c.ty, s });
     }
     if (glow && glow > G.s0 && glow <= G.s0 + per) {
       const a = Math.round((glow - 1 - G.s0) / per * ZN), b = Math.round((glow - G.s0) / per * ZN);
@@ -290,6 +291,25 @@ export function garmentLayers(g, ctx = {}) {
     const d = (s + x) / 12 * total, i = Math.max(0, rows.findIndex(r => d < r.g0 + r.len)), r = rows[i];
     pills += pillAt(i, clamp(Math.round((d - r.g0) / r.len * r.n), Math.min(2, r.n - 1), Math.max(0, r.n - 3)), r.n);
   }
+  /* WHAT SINGING WELL LEFT (g.marks: a trial behind Dev tools, 2026-12-10; ./marks.js, drill/finish.js). A gold step
+     (g.golds) has a gold thread along its own piece of its row; a step that won the garment's finish (g.fins) has it
+     at its middle: a tassel under the scarf, a bobble on the top, a pompom on the hat. The step still growing has
+     none yet. Drawn over the knitting; where two rows of a hand-laid wrap cross, the lower one's thread shows too. */
+  let marks = "";
+  if (g.marks && (Array.isArray(g.golds) || Array.isArray(g.fins))) {
+    const golds = Array.isArray(g.golds) ? g.golds : [], fins = Array.isArray(g.fins) ? g.fins : [], doneTo = growing ? steps - 1 : steps;
+    const hw = (S ? S.ws : w) / 2, tone = { main: yarn ? yarn.a : pal.fur, alt: yarn ? yarn.b : pal.furDk };
+    let over = "";
+    for (const { pts } of rows) for (let a = 0, i = 1; i <= pts.length; i++) {
+      if (i < pts.length && pts[i].s === pts[a].s) continue;
+      const s = pts[a].s, run = pts.slice(a, i);
+      a = i;
+      if (s >= doneTo || run.length < 4) continue;
+      if (golds[s]) marks += goldThread(run.slice(1, -1));
+      if (fins[s]) over += finishMark(FINISH_OF_ZONE[zone], run[run.length >> 1], hw, tone);
+    }
+    marks += over; // the finishes lie over every thread
+  }
   const first = rows[0].pts[0], lastRow = rows[rows.length - 1].pts, end = lastRow[lastRow.length - 1], tucked = mood === "asleep";
   /* which way the tail end and the head end run: the rows' own way, or the way the player drew them */
   /* (the scarf's own route turns down at the shoulder, so its head end is read off the line too) */
@@ -329,7 +349,7 @@ export function garmentLayers(g, ctx = {}) {
   /* animated: the head can be patted (data-tap; the whole garment answers through data-group): it nuzzles and hearts rise */
   const head = (ctx.animate ? `<g data-tap="cat" data-group="g-${zone}" data-zone="${zone}">${hop(`<g class="${tucked ? "lc-snooze" : "lc-stretch"}" style="--lc-d:${hdH};animation-delay:${-beat}s"><g class="lc-nuzzle">${head0}</g></g>`)}${petHearts(hx, hy - 26)}</g>` : head0) + (mood === "asleep" ? zzPrint(hx + 14, hy - 20) : "");
   /* ctx.lit: where the garment's share of the light goes (print/light.js), over the garment and under its cat's head */
-  const artAll = trim + tailG + hind + art + (S ? S.art : "") + (rib ? `<path d="${rib}" stroke="${S ? S.rim : pal.furDk}" stroke-width="1.5" stroke-linecap="round" fill="none"/>` : "") + (S && S.cuffs ? S.cuffs : "") + pills + (ctx.lit ? slot(`g-${zone}`) : "");
+  const artAll = trim + tailG + hind + art + (S ? S.art : "") + (rib ? `<path d="${rib}" stroke="${S ? S.rim : pal.furDk}" stroke-width="1.5" stroke-linecap="round" fill="none"/>` : "") + (S && S.cuffs ? S.cuffs : "") + pills + marks + (ctx.lit ? slot(`g-${zone}`) : "");
   /* how high the garment reaches at scene x: the top of its fur within 9 px of x, and the top of the cat's head when
      that is under x. Infinity where nothing is there yet. The judge's fruit is seated on this (hatOnHead) */
   const furTop = S ? S.top : w / 2 + (F.tuftR > .51 || F.fluff ? Math.max(0, w * F.tuftR + F.fluff - w / 2) : 0);

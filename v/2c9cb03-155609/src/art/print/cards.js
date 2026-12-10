@@ -45,9 +45,21 @@ export function postcardSvg(o = {}) {
     <text x="${f(sx + sw - 22)}" y="590" text-anchor="end" ${FONT} font-weight="800" font-size="10.5" letter-spacing=".6" fill="${MUTE}">Longcat &amp; the Judge</text>${seal(sx + sw - 16, 577, 16)}`);
 }
 
-/* stamp pictures. The onsen and New Year are drawn for the print; the other places borrow the old picture with the
-   key line added round every shape (until each place is redrawn) */
+/* stamp pictures. The onsen, the jungle and New Year are drawn for the print; the other places borrow the old picture
+   with the key line added round every shape (until each place is redrawn). The jungle had none of its own and showed
+   the old fallback, the hot spring's steam and yuzu, on the map, the pass's sheet and the ending (the designer, 2026-12-10:
+   「叢林的郵票可不可以補上它自己的圖」「好」): its waterfall, its roof of leaves and the red bird on a branch of the tree. */
 const STAMP = {
+  jungle: `<rect width="44" height="52" fill="#a9c4e2"/><path d="M0 31q7 -5 15 -2q7 -4 14 -1V46H0Z" fill="#8fb0d6"/><path d="M0 38q9 -3 17 -1t13 -1V46H0Z" fill="#c4d6ea"/>`
+    + `<path d="M40 15h5v31h-5Z" fill="#7d8456" stroke="${IND}" stroke-width=".8"/><path d="M29 15h11v29H29Z" fill="${PAPER}" stroke="${IND}" stroke-width=".8"/><path d="M32 17v25M35.6 17v25" stroke="#9cc3e6" stroke-width="1.5" fill="none"/>`
+    + `<path d="M26 17q-1 -5 5 -6q4 -3 9 -1q5 -1 5 3v5q-2 1.6 -3.4 -.6q-1.6 2.4 -3.6 0q-1.8 2.4 -3.6 0q-1.8 2.4 -3.6 0q-1.6 1.8 -4.8 -.4Z" fill="#7fa554" stroke="${IND}" stroke-width=".8" stroke-linejoin="round"/>`
+    + `<path d="M0 44H44V52H0Z" fill="#5f9160" stroke="${IND}" stroke-width=".8"/><path d="M0 48.4H44V52H0Z" fill="#4b7250"/>`
+    + `<path d="M28 44.6q-.4 -2.6 2 -2.6q.8 -1.6 2.6 -.6q1.6 -1.4 3.2 0q1.8 -1 2.6 .6q2.4 0 2 2.6Z" fill="${PAPER}" stroke="${IND}" stroke-width=".6" stroke-linejoin="round"/>`
+    + `<path d="M22 46q1 -4.6 5 -4.6q3.6 0 4.4 4.6Z" fill="#7d8456" stroke="${IND}" stroke-width=".8" stroke-linejoin="round"/><path d="M22.6 43.6q1.6 -2.4 4.4 -2.2q2.6 0 3.8 2.2q-1.2 1 -2.2 -.2q-1.4 1.4 -2.8 0q-1.4 1.2 -3.2 .2Z" fill="#7fa554" stroke="${IND}" stroke-width=".6" stroke-linejoin="round"/>`
+    + `<path d="M0 0H7q1.2 16 -.6 27q2 10 5.6 17.4H0Z" fill="#9b6a3f" stroke="${IND}" stroke-width=".8" stroke-linejoin="round"/><path d="M7.4 9q3 9 .4 17" stroke="#6f9a52" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+    + `<path d="M6 28.4q8 -2.2 16 -1.4" stroke="#7a5433" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M14.4 26.2v2M17 26.2v1.8" stroke="${KEY}" stroke-width=".6" fill="none"/>`
+    + `<circle cx="15.6" cy="21.8" r="4.8" fill="#c9472f" stroke="#8c2c1c" stroke-width=".7"/><path d="M10.4 22.6q3.6 -4 7.2 -.8q-2.8 4 -7.2 .8Z" fill="#2f4878" stroke="#1f3257" stroke-width=".5" stroke-linejoin="round"/><circle cx="17.6" cy="20.2" r=".75" fill="${KEY}"/><path d="M20.1 20.6l2.9 1l-2.8 1.1Z" fill="#ebb229" stroke="#b8861a" stroke-width=".4" stroke-linejoin="round"/>`
+    + `<path d="M0 0H44V8q-3.4 4 -7 .6q-3.2 4.6 -7.4 .8q-3.6 4.2 -7.4 .2q-3.8 4.6 -7.6 .4q-3.4 3.8 -7 .4q-3 3 -7.6 .6Z" fill="#3f7d4b" stroke="${IND}" stroke-width=".8" stroke-linejoin="round"/><path d="M5 2q3 3 2 6M16 1q2.6 3.6 1 7M27 1.4q2 3.4 .4 6.6M37 1.6q2.4 3 1 6.4" stroke="#6aa860" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
   onsen: `<rect width="44" height="52" fill="#c6d3dc"/><rect width="44" height="14" fill="#93abc4"/><circle cx="12" cy="16" r="6" fill="${RED}"/><path d="M0 30L12 20L20 26L30 16L44 28V52H0Z" fill="#5d7ea3" stroke="${IND}" stroke-width=".9" stroke-linejoin="round"/><rect x="-2" y="27" width="26" height="4" rx="2" fill="${PAPER}"/><path d="M0 38q5.5 -3 11 0t11 0t11 0t11 0V52H0Z" fill="#33517a" stroke="${IND}" stroke-width=".9"/><path d="M4 45q3 -2 6 0M20 47q3 -2 6 0M32 44q3 -2 6 0" stroke="${PAPER}" stroke-width=".9" fill="none"/><circle cx="31" cy="42" r="4" fill="#ebb229" stroke="${IND}" stroke-width=".8"/><path d="M31.5 38q3 -3 5 -1q-3 2 -5 1z" fill="#5d8a63"/>`,
   newyear: `<rect width="44" height="52" fill="${RED}"/><rect x="11" y="13" width="22" height="22" transform="rotate(45 22 24)" fill="#d8644c" stroke="#ebb229" stroke-width="1.5"/><g transform="translate(22 24)">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.sin(a * Math.PI / 180) * 5).toFixed(1)}" cy="${(-Math.cos(a * Math.PI / 180) * 5).toFixed(1)}" r="3.9" fill="#f2d27a" stroke="${KEY}" stroke-width=".7"/>`).join("")}<circle r="2.6" fill="${RED}"/></g><path d="M4 46q9 -6 18 0t18 0" stroke="#ebb229" stroke-width="1.6" fill="none"/>`,
 };

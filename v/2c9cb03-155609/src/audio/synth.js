@@ -422,21 +422,27 @@ const CHORD_LEVEL = 1.27;
 const CHORD_FADE = 0.12; // seconds: a chord is let go inside its own time, so it is gone when the round begins
 /* A chord from t0 for `dur` seconds. Each note is written down for the self-hearing filter with the partials
    measured on its file: with the microphone open, the phone's own piano is not to be taken for the singer. */
-export function pianoChord(midis, t0, dur, vol = 1) {
+/* `under`: the chord under the singer (a trial behind Dev tools, 2026-12-10; drills.js underChords). It rings for a
+   whole set, so it is NOT written down for the self-hearing filter (self.js says why: the filter would drop a singer
+   who is a little off the note for as long as it rings); the take asks farFromPhrase of each frame instead. It is
+   let go more slowly, so a strike runs into the next one without a hole. */
+export const UNDER_FADE = 0.3;
+export function pianoChord(midis, t0, dur, vol = 1, { under = false } = {}) {
   if (muted || !audioContext()) return { stop() {} };
   const t = Math.max(ac.currentTime, t0), end = t + Math.max(0.2, dur), each = (CHORD_LEVEL * vol) / Math.sqrt(midis.length), srcs = [];
+  const fade = under ? Math.min(UNDER_FADE, (end - t) / 2) : CHORD_FADE;
   for (const m of midis) {
     const e = fileReady(PIANO(m));
     if (!e) continue;
     const s = ac.createBufferSource(), g = ac.createGain();
     s.buffer = e.buf;
     g.gain.setValueAtTime(each, t);
-    g.gain.setValueAtTime(each, end - CHORD_FADE);
+    g.gain.setValueAtTime(each, end - fade);
     g.gain.linearRampToValueAtTime(0, end);
     s.connect(g); g.connect(master);
     s.start(t, e.lead); s.stop(end + 0.02);
     const f = midiToHz(Math.round(m));
-    logSound(t, end - t, f, f, 0, e.info.partials || [1, 2, 3, 4]);
+    if (!under) logSound(t, end - t, f, f, 0, e.info.partials || [1, 2, 3, 4]);
     srcs.push(s);
   }
   return { stop() { for (const s of srcs) try { s.stop(); } catch { /* already over */ } } };

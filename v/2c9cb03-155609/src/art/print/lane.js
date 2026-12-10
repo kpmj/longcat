@@ -7,6 +7,7 @@ import { headFor, tailFor, palFor as guestPal } from "./guests.js";
 import { yarnOf, yarnInk, sleeveMarkup, yarnPill, KNIT, CAT_W } from "./yarn.js";
 import { COATS, KEY, LWC, bodyMarkup, coatMarkup, pawPair, foldMarkup, foldSpots, catHead, catTail, catTailTucked } from "./cat.js";
 import { inked } from "./light.js";
+import { goldThread, finishMark } from "./marks.js";
 
 const MOODS = ["listen", "sing", "smug", "squint", "wide", "sleep"];
 const MOUTHS = ["mm", "oo", "ee", "ah", "ay"]; // o.mouth: the sound being sung, drawn on a cat's face (guests keep their own)
@@ -113,7 +114,10 @@ export function segmentSvg(o = {}) {
   let folds = "";
   for (const x of foldSpots(o.folds, o.tuft)) { const q = pts[int((.06 + x * .8) * n, 2, n - 4)]; folds += S ? yarnPill(q, w, yarn, hs) : foldMarkup(q, w, pal, hs); }
   const body = bodyMarkup([pts], wc, pal, { tuftR: S ? .5 : FUR[look.fur].tuftR, lw: LWC * .9 * hs }) + coatMarkup([{ pts: pts.filter((_, i) => i % 2 === 0), pattern: look.pattern }], wc, pal, animal === "cat" ? 1 : .55) + (S ? S.art + (S.cuffs || "") : "");
-  const art = tailOf(animal, kind, x0 - 2, y + 2, 1, w * .38, pal, false) + pawPair(x0 + 12 * hs, y + w * .5, 1, .9 * hs, pal) + body + folds
+  /* o.gold, o.fin (a trial behind Dev tools, 2026-12-10; ./marks.js): what this take won is on the piece too: the gold
+     thread along it, and the garment's finish ("tassel" | "bobble" | "pompom") at its middle */
+  const won = (o.gold ? goldThread(pts.slice(3, n - 4), hs) : "") + (typeof o.fin === "string" ? finishMark(o.fin, pts[(n >> 1) - 1], w / 2, { main: yarn ? yarn.a : pal.fur, alt: yarn ? yarn.b : pal.furDk }, hs) : "");
+  const art = tailOf(animal, kind, x0 - 2, y + 2, 1, w * .38, pal, false) + pawPair(x0 + 12 * hs, y + w * .5, 1, .9 * hs, pal) + body + folds + won
     + pawPair(end.x + 3 * hs, end.y + w * .55, 1, hs, pal) + headOf(animal, kind, end.x + 8 * hs, end.y - 5 * hs, 1, "smug", .9 * hs, pal);
   /* the lines in their own colours, as the cats on the judge have them (print/light.js) */
   return svgDoc(`0 0 ${f(W)} ${f(H)}`, inked(art));

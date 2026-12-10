@@ -55,6 +55,7 @@ export function freshSave(real = new Date()) {
     tips: [],                        // one-time tips already shown
     said: [],                        // syllables the cat has already said once on its own
     heard: [],                       // drills the player has met (ids): their card does not come up by itself again; see heardDrill
+    noDemo: [],                      // drills whose demo the player turned off on their card (a trial, 2026-12-10); see demoOff
     ticketRead: false,               // the return ticket has been looked at (content.js RETURN_TICKET)
     rides: [],                       // the stops whose ride in has been seen (content.js RIDES); see rideToShow
     lag: null,                       // seconds this phone and singer run behind the beat, as the last takes measured it; see keepLag
@@ -63,7 +64,10 @@ export function freshSave(real = new Date()) {
     catNames: {},                    // the names the player gave them
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
-    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false, replayRides: false },
+    dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false, replayRides: false,
+      /* three trials of the singing itself, behind Dev tools (the designer, 2026-12-10: 「甲乙丙」, docs/feedback/2026-12-10-gameplay.md):
+         a chord under the singer ("off" | "soft" | "full"), less waiting, and singing well staying on the garment */
+      tryChord: "off", tryWait: false, tryMark: false },
   };
 }
 
@@ -167,6 +171,8 @@ export function migrate(o, real = new Date()) {
     for (const place of Object.keys(S.months)) for (const t of TIME_IDS) for (const z of ZONE_IDS)
       for (let k = 1; k <= Math.min(STEPS, progress(S, place, t, z)); k++) hearDrill(S, drillKey(drillForStep(k, z, t)));
   } else S.heard = o.heard.filter((id) => typeof id === "string");
+  /* 2026-12-10: the drills whose demo the player turned off (a trial behind Dev tools; see demoOff) */
+  S.noDemo = Array.isArray(o.noDemo) ? o.noDemo.filter((id) => typeof id === "string") : [];
   /* 2026-11-15: treats and cats of one's own. A save from before starts with the four free cats and no treats */
   S.cats = [...new Set([...FREE_CATS, ...(Array.isArray(o.cats) ? o.cats.filter((id) => typeof id === "string") : [])])];
   S.catNames = o.catNames && typeof o.catNames === "object" ? { ...o.catNames } : {};
@@ -477,6 +483,34 @@ export function hearDrill(S, id) {
   if (!Array.isArray(S.heard)) S.heard = [];
   if (id && !S.heard.includes(id)) S.heard.push(id);
 }
+/* ---------- the three trials of the singing (Dev tools, 2026-12-10) ----------
+   Off for every player: each is a switch the designer turns on to sing with it. `tryChord`: the set's chord sounds softly
+   under the singer. `tryWait`: the next step's demo starts as soon as the cat has grown, and a drill's demo can be
+   turned off on its card, drill by drill (S.noDemo). `tryMark`: a gold step is drawn as a gold thread, each garment
+   has a finish of its own to win (a step's `fin`), a step sung again never loses either, and a run of notes is
+   counted inside one take. Turning a switch off puts the game back as players have it; nothing a switch showed is
+   taken out of the save (a step keeps its `gold` and `fin`, a drill its place in `noDemo`), it is only not used. */
+export const TRY_CHORDS = ["off", "soft", "full"];
+export const tryChord = (S) => (TRY_CHORDS.includes(S?.dev?.tryChord) ? S.dev.tryChord : "off");
+export const tryWait = (S) => !!S?.dev?.tryWait;
+export const tryMark = (S) => !!S?.dev?.tryMark;
+export function setTry(S, what, value) {
+  S.dev = S.dev || {};
+  if (what === "chord") S.dev.tryChord = TRY_CHORDS.includes(value) ? value : "off";
+  else if (what === "wait") S.dev.tryWait = !!value;
+  else if (what === "mark") S.dev.tryMark = !!value;
+  return { chord: tryChord(S), wait: tryWait(S), mark: tryMark(S) };
+}
+/* a drill's demo, turned off by the player on its card: only a drill already met, and only while the trial is on */
+export const demoOff = (S, id) => tryWait(S) && heardDrill(S, id) && Array.isArray(S.noDemo) && S.noDemo.includes(id);
+export function setDemoOff(S, id, off) {
+  if (!Array.isArray(S.noDemo)) S.noDemo = [];
+  if (!id) return false;
+  const at = S.noDemo.indexOf(id);
+  if (off && at < 0) S.noDemo.push(id);
+  if (!off && at >= 0) S.noDemo.splice(at, 1);
+  return S.noDemo.includes(id);
+}
 
 /* ---------- pats ---------- */
 /* How often the player has patted a cat and the judge (the designer, 2026-11-28, on the board docs/design/longcat-story-play.md:
@@ -502,7 +536,9 @@ function logTake(S, ctx, grade, retake, real) {
 const stepRecord = (grade, S, real) => {
   const folds = Array.isArray(grade.folds) ? grade.folds.slice(0, 12) : grade.tuft ? [0.5] : [];
   const gold = !!(grade.counts && grade.counts.off === 0 && grade.counts.mid === 0 && grade.counts.good > 0);
-  return { shape: grade.shape || null, tuft: folds.length > 0, folds, gold, voiced: grade.voicedRatio ?? null, at: todayKey(S, real) };
+  /* fin: the garment's own finish, won by this take (drill/finish.js: a tassel, a bobble, a pompom). The take sets it
+     only with the trial on (tryMark), so no other save gains the field */
+  return { shape: grade.shape || null, tuft: folds.length > 0, folds, gold, ...(grade.fin ? { fin: true } : {}), voiced: grade.voicedRatio ?? null, at: todayKey(S, real) };
 };
 
 /* Every completed take that heard a voice grows the garment one step, whatever the grade. */
@@ -554,7 +590,11 @@ export function retakeStep(S, ctx, grade, real = new Date()) {
   if (!grade.counted) return { counted: false };
   const list = stepsOf(S, ctx.place, SLOT, ctx.zone);
   if (!list[ctx.step - 1]) return { counted: false, stale: true };
-  list[ctx.step - 1] = stepRecord(grade, S, real);
+  const before = list[ctx.step - 1], rec = stepRecord(grade, S, real);
+  /* the trial (tryMark): what singing well left on a step stays when the step is sung again, so a second try can
+     only add to it. Without the trial a step sung again is the new take's, as it always was. */
+  if (tryMark(S)) { rec.gold = rec.gold || !!before.gold; if (before.fin) rec.fin = true; }
+  list[ctx.step - 1] = rec;
   return { counted: true, step: ctx.step, retake: true, treats: earnTreats(S, real) };
 }
 
@@ -645,10 +685,12 @@ export function garmentSpec(S, place, time, zone, extra = {}) {
   const tufts = Array.from({ length: STEPS }, (_, i) => (i < n ? !!steps[i]?.tuft : false));
   const folds = Array.from({ length: STEPS }, (_, i) => (i < n && Array.isArray(steps[i]?.folds) ? steps[i].folds : null));
   const golds = Array.from({ length: STEPS }, (_, i) => (i < n ? !!steps[i]?.gold : false));
+  const fins = Array.from({ length: STEPS }, (_, i) => (i < n ? !!steps[i]?.fin : false));
   const singer = singerAt(S, place, time, zone), yarn = yarnOf(S, place, time, zone), who = singerLook(place, time, zone, singer);
   /* `fur` is the knit weight of the sleeve. With no sleeve it would be the cat's fur, which stays short all day */
   if (!yarn) who.look = { ...who.look, fur: "short" };
-  return { zone, ...who, singer, yarn, steps: n, shapes, tufts, folds, golds, wrap: wrapOf(S, place, time, zone), ...extra };
+  /* marks: the trial that draws the gold thread and the finishes is on (art/print/garments.js); off, the art gets none */
+  return { zone, ...who, singer, yarn, steps: n, shapes, tufts, folds, golds, fins, marks: tryMark(S), wrap: wrapOf(S, place, time, zone), ...extra };
 }
 
 /* ---------- a wrap laid by hand (the designer, 2026-11-15) ----------

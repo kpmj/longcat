@@ -543,7 +543,7 @@ export const PLACES = [
     friend: "Takoyaki Chef Shiba",
     lines: { morning: "The lanterns are up early. It claimed the bench first.", golden: "Steam rising off the stalls. It watched without blinking.", night: "Lanterns reflected in the harbour. It's still sitting." },
     letter: ["Chef Shiba writes to her from the lantern pier.", "“Your rows are on the hook by the stall. Come when your hands feel better.”"],
-    nextHook: "Chef Shiba writes a card for her. He writes it slowly. “Her hands could barely hold the needles last winter. Over the cloud bridge. The momonga has hers.”" },
+    nextHook: "Chef Shiba writes a card for her. He writes it slowly. “Her hands could barely hold the needles last autumn. Over the cloud bridge. The momonga has hers.”" },
   { id: "kitevalley", name: "Kite Valley", at: "on the cloud suspension bridge", seat: "a timber bridge bench", hit: "a bamboo pinwheel whirl", miss: "a gust over the valley",
     friend: "Cloud Momonga",
     lines: { morning: "Sea of clouds below the planks. The kites are already up.", golden: "Rose-gold clouds under the red bridge towers. It sat tall.", night: "Starlight over the valley. The kites rest in the wind." },

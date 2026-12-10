@@ -10,7 +10,8 @@ import { isNativeIos } from "../native.js";
 import { openMic, closeMic, micReady, micGranted, micMode, micInfo } from "../audio/mic.js";
 import * as St from "../state.js";
 import { treatLine } from "./cats.js";
-import { planTake, planFinale, HEAD_DELAY } from "../drill/drills.js";
+import { planTake, planFinale, underChords, HEAD_DELAY } from "../drill/drills.js";
+import { finishOf, finishName } from "../drill/finish.js";
 import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex } from "../drill/take.js";
 import { takeMood } from "../drill/grade.js";
 import { steadiness, steadyLine } from "../drill/steady.js";
@@ -18,7 +19,7 @@ import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg, stepPoint } from "..
 import { burstOver, makeFx, puff, comboSky, paperBurst, lessMotion } from "../art/fx.js";
 import { laneShape, laneInside, onChart, sweepSeconds, sweepView, FAR_DRAW, OUTLIER_SECONDS, lagToDraw, easeLag, LAG_GUESS } from "./lane-body.js";
 import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill } from "../audio/synth.js";
-import { notesNear } from "../audio/self.js";
+import { notesNear, farFromPhrase, UNDER_REACH } from "../audio/self.js";
 import { keepTake } from "../drill/pitchlog.js";
 import { musicQuiet } from "../audio/ambient.js";
 import { demoVoice } from "../audio/demo-voices.js";
@@ -348,12 +349,84 @@ const wayWords = (P) => WAY_WORDS[P.way] || "";
 const DIR_WORDS = { up: ["A step higher", "A little higher"], down: ["A step lower", "A little lower"], same: ["Once more", "Once more"] };
 const dirWords = (P, rep) => (DIR_WORDS[rep.dir] || DIR_WORDS.same)[P.by === 2 ? 0 : 1];
 
+/* ---------- three trials of the singing, behind Dev tools (the designer, 2026-12-10: 「甲乙丙」) ----------
+   docs/feedback/2026-12-10-gameplay.md says why. Each is off for every player and has its own switch (state.js
+   tryChord / tryWait / tryMark); what they do is written where it happens. Here: the chord under the singer. */
+/* how loud the chord under the singer is, beside a chord in a rest (1). Soft sits well under a voice; "full" is for
+   hearing whether more is better. Chosen by ear on nothing: I cannot hear. DRAFTS, both. */
+export const UNDER_LEVEL = { soft: 0.3, full: 0.5 };
+const UNDER_MIN = 0.35; // seconds: what is left of a strike after a pause is not worth striking again
+/* The set's chord, struck on its first beat and on every bar after it (drills.js underChords), booked a little ahead
+   on the audio clock like the metronome. Never in the demo or the count. */
+function bookUnder(at) {
+  const U = R.under, T = R.T;
+  if (!U || !U.length || T.phase === "demo") return;
+  while (R.underK < U.length && T.t >= U[R.underK].t - TICK_AHEAD) {
+    const u = U[R.underK++], left = u.t + u.dur - Math.max(T.t, u.t);
+    if (left > UNDER_MIN) R.nodes.push(pianoChord(u.midis, at + Math.max(0, u.t - T.t), left, R.underVol, { under: true }));
+  }
+}
+/* Does the microphone hear the chord? Not where the phone cancels its own sound (the page's "speaker" way of
+   listening), and not for the automatic singers. In the app the microphone is read raw, so there it does, unless
+   headphones are in, which the page cannot know: the frames far from every note about now are then dropped while
+   the chord rings (self.js farFromPhrase; no grade changes by it). */
+const underHeard = () => app.S.dev.voice === "mic" && (micInfo() || {}).ec !== true;
+const underRings = (t) => R.under.some((u) => t >= u.t && t <= u.t + u.dur + 0.3);
+/* No demo (the trial `tryWait`: the player turned this drill's demo off on its card): the count gives what the rest
+   between two sets gives. On "1", two beats before the first note, the set's chord and the note to start on, sung by
+   the demo voice, both let go a quarter of a beat before the set; Go on the next beat, as always. */
+function bookLeadIn(at) {
+  const T = R.T, P = R.plan;
+  if (!R.noDemo || R.ledIn || T.phase !== "count" || T.t < -2 * P.beat - TICK_AHEAD) return;
+  R.ledIn = true;
+  const when = at + Math.max(0, -2 * P.beat - T.t), left = Math.min(2 * P.beat, -T.t) * 0.95 - 0.25 * P.beat;
+  if (left < 0.3) return;
+  if (R.pianoIn && P.reps[0].chord) R.nodes.push(pianoChord(P.reps[0].chord, when, left));
+  R.nodes.push(demoNote(R.demoKind, when, P.notes[0].midi, Math.min(0.8, P.beat * 0.9), P.syl));
+}
+/* The step just sung, while the next one's demo plays (the trial `tryWait`). Until now a ribbon counted 2.4 or 3.2
+   seconds down after every step before the next began; with the trial on the next take begins as soon as the cat
+   has grown, and what the ribbon said and offered rides along here until the singing starts: what was knitted, the
+   treats, ↻ to sing that step again, Stop to go Home. "Next" is not needed: it is already happening.
+   It is low and sits in the note area's upper left corner, beside the judge's face: the chart keeps that band clear
+   of notes (geometry: the highest note's block starts 49 units down), and the lower edge, where the countdown ribbon
+   sits, holds "Listen first" and the lowest note of the demo that is playing. */
+function paintPrev(prev) {
+  const rib = document.getElementById("flow-ribbon");
+  if (!rib || !prev || !prev.ctx) return;
+  const lw = document.getElementById("lane-wrap"), peek = document.getElementById("judge-peek");
+  if (lw) {
+    const b = lw.getBoundingClientRect(), pk = peek ? peek.getBoundingClientRect() : null;
+    rib.style.top = `${Math.round(b.top + 4)}px`;
+    rib.style.left = `${Math.round(b.left + 4)}px`;
+    /* up to the judge's face in the corner; before the face is painted it has no width: its usual room is kept */
+    rib.style.right = `${Math.round(pk && pk.width ? window.innerWidth - pk.left + 6 : window.innerWidth - b.right + 84)}px`;
+    rib.style.bottom = "auto";
+  }
+  rib.classList.add("prev");
+  rib.innerHTML = `
+    <div class="flow-top">
+      <div class="flow-copy"><b>${esc(prev.line || "")}</b><span>${esc(prev.sub || "")}</span></div>
+      <div class="flow-acts">
+        <button class="btn small" data-fa="again" aria-label="Sing step ${prev.ctx.step} again">↻</button>
+        <button class="btn small ghost" data-fa="stop">Stop</button>
+      </div>
+    </div>`;
+  rib.hidden = false;
+  rib.querySelector("[data-fa=again]").onclick = () => { keepMicNext = true; show("take", { ctx: prev.ctx, retake: true, outcome: prev.outcome, keepMic: true }); };
+  rib.querySelector("[data-fa=stop]").onclick = () => { keepMicNext = false; stop(); accept(prev.ctx, prev.outcome); };
+}
+function hidePrev() {
+  const rib = document.getElementById("flow-ribbon");
+  if (rib && rib.classList.contains("prev")) { rib.hidden = true; rib.classList.remove("prev"); rib.innerHTML = ""; for (const k of ["top", "left", "right", "bottom"]) rib.style[k] = ""; }
+}
+
 /* Every take plays the phrase once before the count (of a climbing drill, its first round). For a few hours on
    2026-11-24 a drill met before gave its first note only; the designer, after playing it: "The demo is too short. The player
    doesn't know what notes to sing next. It will need to play out one sequence at least." "Skip demo" is still in
    the header for whoever wants the count at once. */
 
-function render(root, { ctx, retake = false, outcome = null, card = false, carded = false, skipDemoOnce = false, keepMic = false, onboardWarmup = false }) {
+function render(root, { ctx, retake = false, outcome = null, card = false, carded = false, skipDemoOnce = false, keepMic = false, onboardWarmup = false, prev = null }) {
   const S = app.S;
   if (!ctx) return show("home");
   cancelGrow();
@@ -367,9 +440,15 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   /* a drill met for the first time shows its card before anything sounds; skip during the very first FTUE guided step so singing feels effortless */
   const ftueFirst = S.ftue === "sing" && ctx.step === 1 && !retake;
   const withCard = !isFinale && !ftueFirst && (card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake));
+  /* the trial `tryWait`: this drill's demo is off, by the player's own switch on its card (state.js demoOff) */
+  const noDemo = !isFinale && !ftueFirst && !onboardWarmup && St.demoOff(S, drillKey(plan.drill));
+  /* the trial `tryMark`: a run of notes is counted inside one take. It used to run on from take to take, so every
+     take began in rainbow and confetti and the number meant nothing ("5679 in a row", the play test of 2026-12-10). */
+  if (St.tryMark(S)) app.combo = 0;
   const g = St.garmentSpec(S, ctx.place, ctx.time, ctx.zone);
   R = {
     ctx, retake, outcome, plan, isFinale, onboardWarmup, skipDemoOnce: !!skipDemoOnce, keepMic: !!keepMic,
+    noDemo, ledIn: false, under: [], underK: 0, underVol: 0, underGuard: null, pianoIn: false,
     T: createTake(plan, { delay: headDelay(S) }), geo: null, g, raf: 0, last: 0, nodes: [],
     face: "neutral", faceUntil: 0, mood: "listen", moodUntil: 0, headY: MID_Y, marks: [], silentFor: 0,
     started: false, flash: null, gridOn: null, tier: 0, ticked: -1, raw: [], round: -1, cue: 0,
@@ -401,7 +480,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
         <span class="psegs" aria-hidden="true">${segs}</span>
         <span class="sub">${esc(plan.drill.name)}${plan.reps.length > 1 ? ` × ${plan.reps.length}` : ""} · “${esc(plan.syl)}” · ${esc(zoneBadge)}</span>
       </button>
-      <button class="btn ghost skip" data-act="skip">Skip demo</button>
+      <button class="btn ghost skip" data-act="skip"${noDemo ? " hidden" : ""}>Skip demo</button>
       ${plan.reps.length > 1 ? `<button class="icon-btn pause" data-act="pause" aria-label="Pause" hidden><i></i><i></i></button>` : ""}
     </header>
     <div class="lane-wrap" id="lane-wrap" data-zone="${esc(ctx.zone || "scarf")}"${isFinale ? ' data-finale="1"' : ""}></div>
@@ -478,6 +557,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   paintPeek("neutral", "👂");
   showCombo(app.combo || 0, false);
   focusRound(0);
+  if (prev && !withCard) paintPrev(prev);
   if (withCard) { hint("", ""); openCard(); } else start();
 }
 
@@ -513,8 +593,12 @@ function openCard() {
     ${d.place ? `<p class="dc-own">Only ${esc(placeById(d.place).at)}</p>` : ""}
     <div class="dc-fig">${cardFigure(P)}<b>“${esc(P.syl)}”</b><span>starts on ${noteName(P.notes[0].midi)}${rounds}</span></div>
     ${words ? `<div class="dc-words"><p class="eyebrow">GOAL</p><p class="dc-goal">${esc(words.goal)}</p><p class="eyebrow">HOW</p><p>${esc(words.how)}</p></div>` : ""}
+    ${St.tryWait(S) && !fresh ? `<label class="toggle dc-demo"><input type="checkbox" data-a="demo" ${St.demoOff(S, drillKey(d)) ? "" : "checked"}><span>Play the demo before I sing this one<small>Off: the count gives the first note, then Go.</small></span></label>` : ""}
     <div class="row onward"><button class="btn dc-hear" data-a="hear">▶ Hear it</button><button class="btn primary" data-a="start">Start</button></div>`,
     { onClose: () => { stopPreview(); keepMicNext = false; stop(); show("home"); } });
+  /* the trial `tryWait`: a drill met before can have its demo turned off here, and on again, drill by drill */
+  const dm = el.querySelector("[data-a=demo]");
+  if (dm) dm.onchange = () => { St.setDemoOff(S, drillKey(d), !dm.checked); app.save(); };
   let previewed = false;
   el.querySelector("[data-a=hear]").onclick = () => { previewed = true; previewDrill(el, P); };
   el.querySelector("[data-a=start]").onclick = () => { stopPreview(); closeSheet(true); show("take", { ...props, card: false, carded: true, skipDemoOnce: previewed }); };
@@ -558,7 +642,7 @@ export function warmTakeAudio(ctxs) {
       const demoMidis = plan.notes.slice(0, plan.demoCount).map((n) => n.midi);
       const cueMidis = plan.cues.map((c) => c.midi).filter((m) => m != null);
       prepareDemo(S.dev.demoVoice, plan.syl, [...demoMidis, ...cueMidis]).catch(() => {});
-      const chordMidis = plan.cues.flatMap((c) => c.midis);
+      const chordMidis = [...plan.cues.flatMap((c) => c.midis), ...(St.tryChord(S) !== "off" || St.tryWait(S) ? plan.reps.flatMap((r) => r.chord || []) : [])];
       if (chordMidis.length) preparePiano(chordMidis).catch(() => {});
       if (S.dev.drillSounds !== "page") prepareDrill().catch(() => {});
     } catch { /* ignore */ }
@@ -576,8 +660,12 @@ async function start() {
   const demoP = prepareDemo(app.S.dev.demoVoice, R.plan.syl, demoMidis);
   if (cueMidis.length) prepareDemo(app.S.dev.demoVoice, R.plan.syl, cueMidis).catch(() => {});
   const between = app.S.dev.between || "both";
-  const chordMidis = R.plan.cues.flatMap((c) => c.midis);
-  const pianoP = between !== "sung" && chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
+  /* the piano notes this take needs: the chords of its rests, and for the trials the chord under each set
+     (tryChord) and the chord the count gives when the demo is off (tryWait) */
+  const level = UNDER_LEVEL[St.tryChord(app.S)] || 0;
+  const under = level > 0 && !R.isFinale ? underChords(R.plan) : [];
+  const chordMidis = [...(between !== "sung" ? R.plan.cues.flatMap((c) => c.midis) : []), ...under.flatMap((u) => u.midis), ...(R.noDemo ? R.plan.reps[0].chord || [] : [])];
+  const pianoP = chordMidis.length > 0 ? preparePiano(chordMidis) : Promise.resolve(false);
   setDrillFiles(app.S.dev.drillSounds !== "page");
   /* the metronome and the chimes; no note-end sounds, a note's end is silent (onNoteEnd) */
   const drillP = prepareDrill();
@@ -612,7 +700,10 @@ async function start() {
   const [demoKind, chords, drillFilesLoaded] = await Promise.all([demoP, pianoP, drillP]);
   if (!R) return;
   R.demoKind = demoKind;
-  R.chords = chords;
+  R.pianoIn = !!chords; // every piano note this take asked for is here
+  R.chords = R.pianoIn && between !== "sung" && R.plan.cues.length > 0;
+  R.under = R.pianoIn ? under : [];
+  R.underVol = level;
   R.sungCue = !R.isFinale && (between !== "chords" || !R.chords);
   R.drillFiles = drillFilesLoaded;
   clearTimeout(fetching);
@@ -621,8 +712,9 @@ async function start() {
   if (!R) return;
   holdAudio(true); // from here to the end of the take nothing may swap the context under the microphone
   R.started = true;
-  if (R.skipDemoOnce) {
-    /* Player already previewed the phrase on the intro card: jump straight into 3-2-1-Go! */
+  if (R.skipDemoOnce || R.noDemo) {
+    /* Player already previewed the phrase on the intro card, or turned this drill's demo off (the trial `tryWait`;
+       the count then gives the first note, bookLeadIn): jump straight into 3-2-1-Go! */
     skipDemo(R.T);
     onCount();
     R.last = clock(); R.lastW = wall(); R.stall = 0;
@@ -778,6 +870,8 @@ function pause() {
   /* a first-note cue cut off by the pause is given again */
   const C = R.plan.cues;
   while (R.cue > 0 && C[R.cue - 1].t + C[R.cue - 1].dur > R.T.t) R.cue--;
+  /* and so is what is left of the chord under the set (the trial `tryChord`) */
+  while (R.underK > 0 && R.under[R.underK - 1].t + R.under[R.underK - 1].dur > R.T.t) R.underK--;
   hint("", "");
   const wrap = document.getElementById("lane-wrap");
   if (!wrap) return;
@@ -1117,7 +1211,9 @@ function bookTicks() {
     /* 3, 2, 1, Go: the metronome's light tap goes on through the count, on the demo's beat, and each count beat
        has its own click over it, a higher one on Go (the designer, 2026-11-24). The first note is the beat after Go and
        gets the metronome's knock. Nothing else sounds in the count: for a day round one's chord rang from "1"
-       through Go, and it confused the player (the designer, 2026-11-25). */
+       through Go, and it confused the player (the designer, 2026-11-25). One exception, a trial behind Dev tools: a take
+       whose demo the player turned off has heard nothing, so its count gives the chord and the first note on "1"
+       (bookLeadIn, below). */
     const P = R.plan, n = P.countBeats;
     for (let k = (R.clicked ?? -1) + 1; k < n; k++) {
       const tk = -P.beat * (n - k);
@@ -1134,6 +1230,9 @@ function bookTicks() {
     tick(when, k.accent);
     R.ticked = when;
   }
+  /* the trials (Dev tools): the first note in the count when the demo is off, and the chord under the singer */
+  bookLeadIn(at);
+  bookUnder(at);
 }
 
 /* The take runs on the audio clock, so what is seen stays with what is heard. But that clock can stand still
@@ -1174,15 +1273,22 @@ export function frame(dt) {
   const heard = v;
   /* the microphone also hears the phone's own bells: a frame that is one of them is not the singer */
   if (v && app.S.dev.voice === "mic" && heardItself(v.midi, notesNear(P.notes, T.t, latOf(T)))) v = null;
+  /* the chord under the singer (the trial `tryChord`) is not in that log: while it rings where the microphone can
+     hear it, a frame far from every note about now is the chord, not the singer (self.js farFromPhrase) */
+  if (v && R.under.length && T.phase === "sing") {
+    if (R.underGuard == null) R.underGuard = underHeard();
+    if (R.underGuard && underRings(T.t) && farFromPhrase(v.midi, notesNear(P.notes, T.t, latOf(T), UNDER_REACH))) v = null;
+  }
   if (T.phase === "sing") R.raw.push([T.t, heard ? heard.midi : null, heard ? heard.conf : 0, heard ? heard.rms : null, !!heard && !v]);
   const evs = stepTake(T, dt, v);
   if (T.phase !== "done") bookTicks();
   for (const e of evs) {
     if (e.type === "demo-note") hint("Listen first", P.reps.length > 1 ? `Then ${P.reps.length} rounds: ${wayWords(P)}` : `${P.drill.name} · ${noteName(P.notes[e.i].midi)}`);
     else if (e.type === "phase" && e.phase === "count") onCount();
-    else if (e.type === "beat") { const w = ["3", "2", "1", "Go"][e.k - (P.countBeats - 4)] || ""; countdown(w, w === "Go"); hint("", "sing as the notes reach the line"); }
+    else if (e.type === "beat") { const w = ["3", "2", "1", "Go"][e.k - (P.countBeats - 4)] || ""; countdown(w, w === "Go"); hint("", R.noDemo ? "no demo: the first note, then Go" : "sing as the notes reach the line"); }
     else if (e.type === "phase" && e.phase === "sing") {
       hint("Sing", `“${P.syl}”`); hideTip();
+      hidePrev(); // the step before this one has had its say (the trial `tryWait`)
       countdown(""); // Go has had its beat (with reduced motion it would not fade by itself)
       const pz = document.querySelector("[data-act=pause]");
       if (pz) pz.hidden = false;
@@ -1480,6 +1586,7 @@ function resultLine(grade, mood) {
 function milestoneChips(ms, S) {
   const chips = [];
   if (ms.gold) chips.push(`<span class="ms-chip gold">✨ Gold stitch</span>`);
+  if (ms.fin) chips.push(`<span class="ms-chip gold">🧶 A ${esc(ms.fin)} on this row</span>`); // the trial `tryMark`
   if (ms.smoothed) chips.push(`<span class="ms-chip smooth">🧶 Fold smoothed!</span>`);
   if (ms.newBreath && S.voice?.bestBreath >= 1) chips.push(`<span class="ms-chip">🏆 Breath: ${S.voice.bestBreath.toFixed(1)}s</span>`);
   if (ms.newHigh && S.voice?.bestHigh != null) chips.push(`<span class="ms-chip">🚩 New high: ${noteName(S.voice.bestHigh)}</span>`);
@@ -1495,7 +1602,7 @@ function milestoneChips(ms, S) {
    the header's measure fills in one mark. It is the same for every counted take, in tune or not: the growth is
    the step's, never the grade's. Nothing here reads the microphone. With reduced motion there is no beat. */
 export const GROW_BEAT = { show: 420, fly: 520, grow: 380, frames: 8, hold: 560 };
-function growBeat({ J, ctx, grade, spec, wear, land, onLand, done }) {
+function growBeat({ J, ctx, grade, spec, wear, land, onLand, done, gold = false, fin = null }) {
   cancelGrow();
   growPending = true;
   const lane = document.getElementById("lane-wrap"), jw = document.getElementById("judge-wrap");
@@ -1507,7 +1614,7 @@ function growBeat({ J, ctx, grade, spec, wear, land, onLand, done }) {
   const piece = document.createElement("div");
   piece.className = "grow-piece";
   piece.setAttribute("aria-hidden", "true");
-  piece.innerHTML = segmentSvg({ shape: grade.shape, folds: [], look: spec.look, yarn: spec.yarn, kind: spec.kind, animal: spec.animal });
+  piece.innerHTML = segmentSvg({ shape: grade.shape, folds: [], look: spec.look, yarn: spec.yarn, kind: spec.kind, animal: spec.animal, gold, fin });
   piece.style.cssText = `left:${(x0 - w / 2).toFixed(1)}px;top:${(y0 - h / 2).toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
   document.body.appendChild(piece);
   /* where the cat's front end is on the screen: the end of the step before this one, in the judge's own picture */
@@ -1545,9 +1652,15 @@ function finish(grade) {
   try { keepTake({ raw: R.raw, plan: R.plan, grade, latency: latOf(R.T), extra: { headDelay: R.T.delay, voice: app.S.dev.voice, mic: heardBy, retake: !!R.retake, sound: audioState(), soundDelay: R.micDelay ?? audioDelay(), ...(R.plan.reps.length > 1 ? { rounds: R.plan.reps.map((r) => [r.i0, r.n, r.shift]) } : {}) } }); } catch { /* debugging aid only */ }
   const { ctx, retake, plan, isFinale, onboardWarmup, maxCombo, maxBreathRun } = R;
   /* did the held notes hold still? read beside the grade, which it does not touch (drill/steady.js) */
-  let steady = "";
-  try { steady = steadyLine(steadiness(R.T.frames, plan, latOf(R.T))); } catch { /* the result does without it */ }
+  let steady = "", steadyOf = null;
+  try { steadyOf = steadiness(R.T.frames, plan, latOf(R.T)); steady = steadyLine(steadyOf); } catch { /* the result does without it */ }
   const S = app.S, real = app.real();
+  /* the garment's own finish, if this take won it (drill/finish.js). Only with the trial `tryMark` on: it is then
+     kept on the step with the take, drawn and said. With it off nothing is worked out and no save gains a field. */
+  const marksOn = St.tryMark(S);
+  let finWon = false;
+  try { finWon = marksOn && !isFinale && finishOf({ zone: ctx.zone, plan, grade, steady: steadyOf }); } catch { /* nothing won */ }
+  if (finWon) grade.fin = true;
   /* what this take found about the delay, for the first notes of the next one (saved below with the take) */
   if (S.dev.voice === "mic" && grade.counted && R.T.matcher.offsets.length) St.keepLag(S, R.T.matcher.latency);
   const learnedAll = St.tutorialDone(S);
@@ -1562,6 +1675,9 @@ function finish(grade) {
   const ms = out.counted
     ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
     : {};
+  /* what the piece and the words show of it (the trial `tryMark`): the gold thread, and the finish by its name */
+  const goldShown = marksOn && !!ms.gold, finShown = marksOn && finWon && out.counted ? finishName(ctx.zone) : null;
+  if (finShown) ms.fin = finShown;
   /* the stop's own deed for its head charm (content.js CHARM_DEEDS): what this take adds to it. A charm won here
      falls onto the judge's head when Home is next drawn (ui/home.js), and the ribbon or the sheet says so. */
   const charmWon = out.counted && !isFinale && St.noteTakeDeed(S, ctx.place, {
@@ -1586,7 +1702,7 @@ function finish(grade) {
     const jw = document.getElementById("judge-wrap");
     if (jw) { jw.classList.remove("stitch-glow"); void jw.offsetWidth; jw.classList.add("stitch-glow"); }
     const sp = document.getElementById("stitch-pop");
-    if (sp) { sp.textContent = ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+    if (sp) { sp.textContent = finShown ? (ms.gold ? `✨ Gold stitch, and a ${finShown}!` : `🧶 +1 stitch, with a ${finShown}!`) : ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
     /* the measure in the header: this step's mark fills in */
     const seg = document.querySelector("#take-head .psegs i.now");
     if (seg && !retake) { seg.classList.remove("now"); seg.classList.add("done", "tick"); }
@@ -1694,6 +1810,17 @@ function finish(grade) {
     if (landed) { /* its sound was the piece landing */ }
     else if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
     else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
+    const knitted = `${ms.gold ? "✨ Gold stitch!" : `Step ${ctx.step} knitted`}${finShown ? ` + a ${finShown}` : ""} · ${grade.counts.good}/${grade.notes.length} on the note`;
+    /* The trial `tryWait` (the designer, 2026-12-10: 乙一): no ribbon counting down. The cat has grown; the next step's take
+       begins now, and what the ribbon said rides along while its demo plays (paintPrev). A drill met for the first
+       time still shows its card first. */
+    if (St.tryWait(S)) {
+      keepMicNext = true;
+      return show("take", { ctx: { ...onward, ...(ctx.back ? { back: ctx.back } : {}) }, keepMic: true,
+        prev: { ctx, outcome,
+          line: `${ms.gold ? "✨ " : ""}Step ${ctx.step} · ${grade.counts.good}/${grade.notes.length} on the note`,
+          sub: [goldShown ? "gold thread" : "", finShown ? `a ${finShown}` : "", out.treats?.got ? `+${out.treats.got} treats` : ""].filter(Boolean).join(" · ") } });
+    }
     const rib = document.getElementById("flow-ribbon");
     if (rib) {
       /* the ribbon sits on the note area's lower edge, clear of the judge: the piece just knitted is not under it */
@@ -1701,7 +1828,6 @@ function finish(grade) {
       if (jw) rib.style.bottom = `${Math.max(12, Math.round(window.innerHeight - jw.getBoundingClientRect().top + 8))}px`;
       const flowMs = ctx.step >= 4 ? 3200 : 2400;
       rib.style.setProperty("--flow-sec", `${(flowMs / 1000).toFixed(1)}s`);
-      const countsTxt = `${grade.counts.good}/${grade.notes.length} on the note`;
       const treatTxt = out.treats?.got ? ` · +${out.treats.got} treats` : "";
       const goNext = () => {
         clearTimeout(flowTimer); flowTimer = 0;
@@ -1713,7 +1839,7 @@ function finish(grade) {
         <div class="flow-top">
           ${faceIconSvg(takeFace(mood, learnedAll, out.learned), { size: 42 })}
           <div class="flow-copy">
-            <b>${ms.gold ? "✨ Gold stitch!" : `Step ${ctx.step} knitted`} · ${countsTxt}</b>
+            <b>${esc(knitted)}</b>
             <span>Next up: Step ${onward.step} of ${STEPS}${treatTxt}</span>
           </div>
           <div class="flow-acts">
@@ -1757,7 +1883,7 @@ function finish(grade) {
   const el = sheet(`
     <div class="rhead">${faceIconSvg(takeFace(smoothed ? "good" : mood, learnedAll, !retake && out.learned), { size: 56 })}<div><p class="eyebrow">${retake ? "Sung again" : "Done"} · ${esc(name)} ${ctx.step} / ${STEPS}</p><h3>${esc(line)}</h3></div></div>
     ${milestoneChips(ms, S)}
-    <div class="seg${smoothed ? " seg-smoothed" : ""}${ms.gold ? " seg-gold" : ""}">${segmentSvg({ shape: grade.shape, folds: grade.folds, look: g.look, yarn: g.yarn, kind: g.kind, animal: g.animal })}</div>
+    <div class="seg${smoothed ? " seg-smoothed" : ""}${ms.gold ? " seg-gold" : ""}">${segmentSvg({ shape: grade.shape, folds: grade.folds, look: g.look, yarn: g.yarn, kind: g.kind, animal: g.animal, gold: goldShown, fin: finShown })}</div>
     <div class="note-dots${plan.reps.length > 1 ? " rounds" : ""}" role="img" aria-label="${grade.counts.good} on the note, ${grade.counts.mid} close, ${grade.counts.off} off the note">${plan.reps.map((rep) => `<span>${grade.notes.slice(rep.i0, rep.i0 + rep.n).map((r) => `<i class="nd ${r.verdict}">${NOTE_GLYPH[r.verdict]}</i>`).join("")}</span>`).join("")}</div>
     ${legend ? `<p class="note-key"><i class="nd good">✓</i> on the note <i class="nd mid">~</i> close <i class="nd off">?</i> off the note</p>` : ""}
     ${steady ? `<p class="steady-line">${esc(steady)}</p>` : ""}
@@ -1795,7 +1921,7 @@ function finish(grade) {
   /* a take's own sounds wait for the sheets that have their own (the first take ever, the fast-start warm-up) */
   const ownSound = (S.ftue === "sing" && !retake) || onboardWarmup;
   growBeat({
-    J, ctx, grade, spec: St.garmentSpec(S, ctx.place, ctx.time, ctx.zone), wear: wearNow, land: landKnit,
+    J, ctx, grade, spec: St.garmentSpec(S, ctx.place, ctx.time, ctx.zone), wear: wearNow, land: landKnit, gold: goldShown, fin: finShown,
     onLand: () => {
       buzz(ownSound ? "light" : "medium");
       if (ownSound) return;
