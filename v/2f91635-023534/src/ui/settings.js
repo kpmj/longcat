@@ -181,21 +181,14 @@ const BETWEEN = [
   { id: "sung", name: "The cat sings the next first note (as before)" },
   { id: "both", name: "Both" },
 ];
-/* the three trials of the singing (state.js setTry; take-screen.js; docs/feedback/2026-12-10-gameplay.md) */
-const TRY_CHORD = [
-  { id: "off", name: "Off: the beat alone, as players have it" },
-  { id: "soft", name: "Soft: the set’s piano chord under your voice, struck again every bar" },
-  { id: "full", name: "Fuller: the same chord, louder" },
-];
-/* six trials of making a step a game (state.js setFun; drill/fun.js; docs/design/longcat-drills-fun.md): the designer picked
-   「做成開關」 for all six, 2026-12-11 */
+/* trials of making a step a game (state.js setFun; drill/fun.js; docs/design/longcat-drills-fun.md): the designer picked
+   「做成開關」 for all six, 2026-12-11; on 2026-12-12 rise, acting and animal went into the game, duet was taken out */
 const TRY_FUN = [
   { id: "reveal", name: "The end of a step is a reveal", note: "After the last note the judge holds still for a moment, then answers in one of three sizes: a nod; stars and a slow clap when the garment’s finish was won; paper and the 10 when every note landed. The gold frame is the gold step’s alone. The cat grows as much as ever. Turns on “Singing well stays on the garment”." },
   { id: "prize", name: "The prize is on the note area before you sing", note: "The hat’s pompom sits on the highest note (the lowest in a drill that comes down), the scarf’s tassel after a round whose hops are gold, the top’s bobble on its last long note. Won, it hops onto the cat’s head; out of reach, it fades. Turns on “Singing well stays on the garment”." },
   { id: "rise", name: "The effects follow this step", note: "Stars, music, the rainbow and the paper come at a quarter, a half, three quarters and all of this step’s notes on the note, instead of 5, 10, 15 and 25 in a row. One counter is left: the corner of the note area." },
   { id: "acting", name: "The judge loses its straight face", note: "Through a clean run: an ear, a tilt of the head, the eyes close, it nods and sways with the beat, and a whole clean step breaks it on the last note." },
   { id: "animal", name: "The stop’s animal has its rounds (hot spring only)", note: "At the steps whose drill is the hot spring’s own, the snow monkey sits by the judge, hops when a note lands and answers when the step is knitted. Its call is the one it has at Home, for now." },
-  { id: "duet", name: "Call and response", note: "The judge sings every round and you answer it on the next bar, instead of the demo once and then every round alone. No chords between rounds. A step is about half as long again." },
 ];
 /* six trials from the SLS study (state.js setSls; drill/sls.js; docs/design/longcat-sls-drills.md): the designer picked
    「做成開關」 for all six, 2026-12-12 */
@@ -220,17 +213,14 @@ export function openDev() {
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
     <div class="try-box">
       <h4>Try: the singing (2026-12-10)</h4>
-      <p class="muted small">Three changes to how a step is sung, each on its own switch. Off for every player. Sing a garment with them off, then on; with headphones, then on the speaker.</p>
-      <p class="muted small"><b>A chord under the singer</b></p>
-      <div class="radio">${TRY_CHORD.map((v) => `<label><input type="radio" name="trychord" value="${v.id}" ${St.tryChord(S) === v.id ? "checked" : ""}> <span>${esc(v.name)}</span></label>`).join("")}</div>
+      <p class="muted small">Off for every player. (The chord under the singer and Less waiting were taken out on 2026-12-12.)</p>
       <div class="radio">
-        <label><input type="checkbox" name="trywait" ${St.tryWait(S) ? "checked" : ""}> <span><b>Less waiting</b><small>The next step’s demo starts as soon as the cat has grown: no countdown; ↻ and Stop stay while it plays. And a drill you know can have its demo turned off: tap the drill’s name at the top of the singing screen.</small></span></label>
         <label><input type="checkbox" name="trymark" ${St.tryMark(S) ? "checked" : ""}> <span><b>Singing well stays on the garment</b><small>A step with every note on the note gets a gold thread. Each garment has one more thing to win: a tassel on the scarf (one whole set clean), a bobble on the top (every held note steady), a pompom on the hat (the highest note landed, or the lowest in a drill that comes down). A step sung again never loses them. “In a row” counts inside one step.</small></span></label>
       </div>
     </div>
     <div class="try-box">
       <h4>Try: a step as a game (2026-12-11)</h4>
-      <p class="muted small">Six changes from the board, each on its own switch. Off for every player. Only adds: no score, nothing lost, no sound while you sing. Try one at a time, then together.</p>
+      <p class="muted small">Each on its own switch. The effects, the judge’s face and the animal are in the game for everyone; turn one off to see the game without it. The reveal and the prize are trials, off for players. (Call and response was taken out on 2026-12-12.)</p>
       <div class="radio">${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
     </div>
     <div class="try-box">
@@ -305,8 +295,12 @@ export function openDev() {
       <button class="btn small" data-a="garment" ${nt ? "" : "disabled"}>Finish this garment</button>
       <button class="btn small" data-a="time" ${time ? "" : "disabled"}>Finish this time of day</button>
     </div>
-    <p class="muted small">Start again empties ${esc(placeById(place).name)} only: its garments, yarns, wraps and postcards. Your cats, treats and the other places stay. It cannot be undone.</p>
-    <button class="btn small" data-a="reset-place">Start this place again</button>
+    <h4>Start a place again</h4>
+    <p class="muted small">Empties the place you pick only: its garments, yarns, wraps and postcards. Your cats, treats and the other places stay. It cannot be undone.</p>
+    <div class="reset-place">
+      <select name="resetplace" aria-label="The place to start again">${St.placeList(S).map((p) => `<option value="${esc(p.id)}" ${p.id === place ? "selected" : ""}>${esc(p.name)}${p.id === place ? " (here)" : ""}</option>`).join("")}</select>
+      <button class="btn small" data-a="reset-place">Start this place again</button>
+    </div>
     <h4>Date</h4>
     <div class="grid2">
       <button class="btn small" data-a="day">+1 day</button>
@@ -333,9 +327,6 @@ export function openDev() {
     catch { ta.hidden = false; ta.value = text; ta.focus(); ta.select(); toast("Select all and copy."); }
   };
   /* the trials of the singing: each on its own; the next take reads them when it starts */
-  $$("input[name=trychord]", el).forEach((i) => (i.onchange = () => { St.setTry(S, "chord", i.value); app.save(); toast(i.value === "off" ? "No chord under the singer." : `A chord under the singer: ${i.value === "soft" ? "soft" : "fuller"}. Sing a step.`); }));
-  const tw = el.querySelector("input[name=trywait]");
-  tw.onchange = () => { St.setTry(S, "wait", tw.checked); app.save(); toast(tw.checked ? "Less waiting is on. Sing two steps in a row." : "The countdown between steps is back."); };
   const tm = el.querySelector("input[name=trymark]");
   /* the six trials of a step as a game: each on its own; the reveal and the prize stand on what a take won, so they
      turn "Singing well stays on the garment" on, and turning that off turns them off (state.js setFun, setTry) */
@@ -456,11 +447,17 @@ export function openDev() {
     for (const z of ZONES) if (!St.garmentDone(S, place, time, z.id)) { St.chooseZone(S, place, z.id); out = St.devFillGarment(S, place, real, { tufts: true }); }
     done(out);
   });
-  /* asks once more on the button itself before anything goes */
+  /* the place picked in the list (the designer, 2026-12-12: "be able to select which place"; it starts on the place shown);
+     the button asks once more before anything goes, and a new pick asks again */
   let sure = false;
+  const pick = el.querySelector("select[name=resetplace]"), resetBtn = el.querySelector("[data-a=reset-place]");
+  pick.onchange = () => { sure = false; resetBtn.textContent = "Start this place again"; };
   act("reset-place", () => {
-    if (!sure) { sure = true; el.querySelector("[data-a=reset-place]").textContent = `Tap again to empty ${placeById(place).name}`; return; }
-    St.devResetPlace(S, place);
+    const id = pick.value;
+    if (!St.placeIds(S).includes(id)) return;
+    if (!sure) { sure = true; resetBtn.textContent = `Tap again to empty ${placeById(id).name}`; return; }
+    St.devResetPlace(S, id);
+    toast(`${placeById(id).name} starts again.`);
     done(null);
   });
   act("drills", () => { closeSheet(true); show("drills", { time: time || "morning" }); });

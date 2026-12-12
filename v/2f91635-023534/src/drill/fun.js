@@ -8,9 +8,10 @@
      三 rise     the stars, notes, rainbow and paper follow this step: a quarter, a half, three quarters, all of it
      四 acting   the judge cannot keep a straight face through a clean run
      五 animal   a stop's own drill is its animal's round (the hot spring's snow monkey first)
-     六 duet     call and response: the judge sings a set, the singer answers it (drills.js duetPlan)
+     (六 duet, call and response, was built and taken out on 2026-12-12: docs/later.md, "Tried and taken out")
 
-   Each is its own switch (state.js tryFun) and off for every player. What is here is the part of them that is a
+   Each is its own switch (state.js tryFun). Since 2026-12-12 三, 四 and 五 are on for every player (the designer); 一 and 二
+   are still trials, off. What is here is the part of them that is a
    rule and not a picture: pure, so the tests can check it. */
 import { HOLD_MIN } from "./steady.js";
 import { FINISH } from "./finish.js";

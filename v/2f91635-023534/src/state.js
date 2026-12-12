@@ -56,7 +56,6 @@ export function freshSave(real = new Date()) {
     tips: [],                        // one-time tips already shown
     said: [],                        // syllables the cat has already said once on its own
     heard: [],                       // drills the player has met (ids): their card does not come up by itself again; see heardDrill
-    noDemo: [],                      // drills whose demo the player turned off on their card (a trial, 2026-12-10); see demoOff
     ticketRead: false,               // the return ticket has been looked at (content.js RETURN_TICKET)
     rides: [],                       // the stops whose ride in has been seen (content.js RIDES); see rideToShow
     lag: null,                       // seconds this phone and singer run behind the beat, as the last takes measured it; see keepLag
@@ -66,12 +65,14 @@ export function freshSave(real = new Date()) {
     pats: { cat: 0, judge: 0 },      // how often a cat and the judge were patted, counted from 2026-11-28 on; see pat
     treats: { earned: 0, spent: 0, day: null, n: 0 }, // n = the takes that earned treats on `day`
     dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false, replayRides: false,
-      /* three trials of the singing itself, behind Dev tools (the designer, 2026-12-10: 「甲乙丙」, docs/feedback/2026-12-10-gameplay.md):
-         a chord under the singer ("off" | "soft" | "full"), less waiting, and singing well staying on the garment */
-      tryChord: "off", tryWait: false, tryMark: false,
-      /* six trials of making a step a game, behind Dev tools (the designer, 2026-12-11: all six 「做成開關」 on the board
-         docs/design/longcat-drills-fun.md); see tryFun */
-      tryReveal: false, tryPrize: false, tryRise: false, tryActing: false, tryAnimal: false, tryDuet: false,
+      /* a trial of the singing itself, behind Dev tools (the designer, 2026-12-10, docs/feedback/2026-12-10-gameplay.md):
+         singing well staying on the garment. The chord under the singer and "less waiting" were taken out on
+         2026-12-12 (docs/later.md, "Tried and taken out") */
+      tryMark: false,
+      /* trials of making a step a game (the designer, 2026-12-11: 「做成開關」 on the board docs/design/longcat-drills-fun.md);
+         see tryFun. 2026-12-12: the rise, the acting and the animal are the game's, on for everyone (`funLive`: this
+         save has had them turned on once); call and response was taken out */
+      tryReveal: false, tryPrize: false, tryRise: true, tryActing: true, tryAnimal: true, funLive: true,
       /* six changes from the SLS study (the designer, 2026-12-12: all six 「做成開關」 on the board
          docs/design/longcat-sls-drills.md, then 甲乙丙丁戊 into the game for everyone the same day); see trySls.
          `slsTop`: how far the hat's top has grown (丙); `slsLive`: this save has had 甲 to 戊 turned on once */
@@ -164,6 +165,9 @@ export function migrate(o, real = new Date()) {
   if (!o.dev || !o.dev.firstNote) { if (S.dev.between === "chords") S.dev.between = "both"; S.dev.firstNote = true; }
   /* 2026-12-12: 甲 to 戊 of the SLS study are the game's (the designer: 「可以把甲乙丙丁戊都放進正式版裡面嗎」). A save from
      before, where they were Dev tools' trials and off, turns them on once; Dev tools can still turn one off. */
+  /* 2026-12-12: three trials of 2026-12-11 are the game's (the designer picked them in Dev tools: the effects follow the step,
+     the judge loses its straight face, the stop's animal has its rounds). A save from before turns them on once */
+  if (!o.dev || !o.dev.funLive) { for (const k of ["tryRise", "tryActing", "tryAnimal"]) S.dev[k] = true; S.dev.funLive = true; }
   if (!o.dev || !o.dev.slsLive) { for (const k of ["slsSemi", "slsUphold", "slsGrow", "slsNoo", "slsFast"]) S.dev[k] = true; S.dev.slsLive = true; }
   for (const k of ["journal", "takes", "letters"]) if (!Array.isArray(S[k])) S[k] = [];
   if (!S.months || typeof S.months !== "object") S.months = {};
@@ -182,8 +186,9 @@ export function migrate(o, real = new Date()) {
     for (const place of Object.keys(S.months)) for (const t of TIME_IDS) for (const z of ZONE_IDS)
       for (let k = 1; k <= Math.min(STEPS, progress(S, place, t, z)); k++) hearDrill(S, drillKey(drillForStep(k, z, t)));
   } else S.heard = o.heard.filter((id) => typeof id === "string");
-  /* 2026-12-10: the drills whose demo the player turned off (a trial behind Dev tools; see demoOff) */
-  S.noDemo = Array.isArray(o.noDemo) ? o.noDemo.filter((id) => typeof id === "string") : [];
+  /* 2026-12-12: three trials taken out (the chord under the singer, less waiting with its demo switch per drill,
+     call and response): what a save kept for them goes */
+  delete S.noDemo; delete S.dev.tryChord; delete S.dev.tryWait; delete S.dev.tryDuet;
   /* 2026-11-15: treats and cats of one's own. A save from before starts with the four free cats and no treats */
   S.cats = [...new Set([...FREE_CATS, ...(Array.isArray(o.cats) ? o.cats.filter((id) => typeof id === "string") : [])])];
   S.catNames = o.catNames && typeof o.catNames === "object" ? { ...o.catNames } : {};
@@ -494,27 +499,21 @@ export function hearDrill(S, id) {
   if (!Array.isArray(S.heard)) S.heard = [];
   if (id && !S.heard.includes(id)) S.heard.push(id);
 }
-/* ---------- the three trials of the singing (Dev tools, 2026-12-10) ----------
-   Off for every player: each is a switch the designer turns on to sing with it. `tryChord`: the set's chord sounds softly
-   under the singer. `tryWait`: the next step's demo starts as soon as the cat has grown, and a drill's demo can be
-   turned off on its card, drill by drill (S.noDemo). `tryMark`: a gold step is drawn as a gold thread, each garment
+/* ---------- the trial of the singing (Dev tools, 2026-12-10) ----------
+   Off for every player: a switch the designer turns on to sing with it. (Of the three of 2026-12-10, the chord under the
+   singer and less waiting were taken out on 2026-12-12.) `tryMark`: a gold step is drawn as a gold thread, each garment
    has a finish of its own to win (a step's `fin`), a step sung again never loses either, and a run of notes is
    counted inside one take. Turning a switch off puts the game back as players have it; nothing a switch showed is
-   taken out of the save (a step keeps its `gold` and `fin`, a drill its place in `noDemo`), it is only not used. */
-export const TRY_CHORDS = ["off", "soft", "full"];
-export const tryChord = (S) => (TRY_CHORDS.includes(S?.dev?.tryChord) ? S.dev.tryChord : "off");
-export const tryWait = (S) => !!S?.dev?.tryWait;
+   taken out of the save (a step keeps its `gold` and `fin`), it is only not used. */
 export const tryMark = (S) => !!S?.dev?.tryMark;
 export function setTry(S, what, value) {
   S.dev = S.dev || {};
-  if (what === "chord") S.dev.tryChord = TRY_CHORDS.includes(value) ? value : "off";
-  else if (what === "wait") S.dev.tryWait = !!value;
-  else if (what === "mark") {
+  if (what === "mark") {
     S.dev.tryMark = !!value;
     /* the reveal and the prize stand on what a take won (tryFun): without it they have nothing to show */
     if (!value) for (const k of FUN_NEEDS_MARK) if (S.dev[FUN_KEYS[k]]) S.dev[FUN_KEYS[k]] = false;
   }
-  return { chord: tryChord(S), wait: tryWait(S), mark: tryMark(S) };
+  return { mark: tryMark(S) };
 }
 /* ---------- six trials of making a step a game (Dev tools, 2026-12-11) ----------
    the designer's picks on the board docs/design/longcat-drills-fun.md: all six as switches. Off for every player, each on
@@ -524,12 +523,13 @@ export function setTry(S, what, value) {
      rise    the effects follow this step, and one counter is left of three
      acting  the judge loses its straight face through a clean run
      animal  a stop's own drill is its animal's round (the hot spring first)
-     duet    call and response: the judge sings a set, the singer answers
+   (duet, call and response, was taken out on 2026-12-12.) Since 2026-12-12 rise, acting and animal are on for every
+   player (Dev tools can still turn each off); reveal and prize are still trials, off.
    The reveal and the prize show what a take won, which is worked out only with `tryMark` on (丙 of 2026-12-10):
    turning either on turns that on, and turning that off turns them off. Nothing a switch showed is taken out of the
    save; turning all of them off puts the game back as players have it. */
-export const FUN = ["reveal", "prize", "rise", "acting", "animal", "duet"];
-const FUN_KEYS = { reveal: "tryReveal", prize: "tryPrize", rise: "tryRise", acting: "tryActing", animal: "tryAnimal", duet: "tryDuet" };
+export const FUN = ["reveal", "prize", "rise", "acting", "animal"];
+const FUN_KEYS = { reveal: "tryReveal", prize: "tryPrize", rise: "tryRise", acting: "tryActing", animal: "tryAnimal" };
 const FUN_NEEDS_MARK = ["reveal", "prize"];
 export const tryFun = (S, what) => !!(FUN_KEYS[what] && S?.dev?.[FUN_KEYS[what]]);
 export const funOn = (S) => Object.fromEntries(FUN.map((k) => [k, tryFun(S, k)]));
@@ -568,16 +568,6 @@ export function setFun(S, what, on) {
   S.dev[FUN_KEYS[what]] = !!on;
   if (on && FUN_NEEDS_MARK.includes(what)) S.dev.tryMark = true;
   return funOn(S);
-}
-/* a drill's demo, turned off by the player on its card: only a drill already met, and only while the trial is on */
-export const demoOff = (S, id) => tryWait(S) && heardDrill(S, id) && Array.isArray(S.noDemo) && S.noDemo.includes(id);
-export function setDemoOff(S, id, off) {
-  if (!Array.isArray(S.noDemo)) S.noDemo = [];
-  if (!id) return false;
-  const at = S.noDemo.indexOf(id);
-  if (off && at < 0) S.noDemo.push(id);
-  if (!off && at >= 0) S.noDemo.splice(at, 1);
-  return S.noDemo.includes(id);
 }
 
 /* ---------- pats ---------- */

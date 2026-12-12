@@ -998,9 +998,6 @@ body { background: var(--sky, var(--soft)); }
 /* ---------- six trials of making a step a game (Dev tools, 2026-12-11; drill/fun.js, take-screen.js) ---------- */
 /* the prize: the hops of the set that can still win the scarf's tassel */
 .nb-hop.gold { stroke: #e8aa25; stroke-width: 3.2; opacity: 1; }
-/* the duet: what the judge sings before each answer, pale, lit while its note sounds */
-.nb-call { fill: #fffdf6; stroke: #8a7a68; stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .8; pointer-events: none; }
-.nb-call.on { fill: #f6d98a; stroke: #b47a12; stroke-dasharray: none; opacity: 1; }
 /* the acting: from the third face on the judge sways with the beat (--sway: two beats of the step) */
 .judge-wrap.j-sway .judge-art { transform-origin: 50% 100%; animation: j-sway var(--sway, 1.3s) ease-in-out infinite; }
 @keyframes j-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
@@ -1036,16 +1033,10 @@ body { background: var(--sky, var(--soft)); }
 .flow-bar { height: 4px; background: #e8dcc2; }
 .flow-bar i { display: block; height: 100%; background: #2f8a4a; width: 100%; transform-origin: left center; animation: flow-drain var(--flow-sec, 2.4s) linear forwards; }
 @keyframes flow-drain { 0% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-/* the step just sung, shown while the next one's demo plays (a trial behind Dev tools, 2026-12-10: no countdown) */
-.flow-ribbon.prev { margin: 0; max-width: none; border-width: 1.5px; border-radius: 14px; box-shadow: 0 4px 12px rgba(34, 48, 79, .14); animation: none; }
-.flow-ribbon.prev .flow-top { padding: 4px 5px 4px 10px; gap: 6px; }
-.flow-ribbon.prev .flow-copy b { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flow-ribbon.prev .flow-copy span { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flow-ribbon.prev .flow-acts .btn.small { min-height: 32px; padding: 0 9px; }
-/* the drill's card: this drill's demo on or off (the same trial) */
-.dc-demo { align-items: flex-start; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--paper); }
-.dc-demo span { display: flex; flex-direction: column; gap: 1px; font-weight: 800; }
-.dc-demo small { font-weight: 600; font-size: 12px; color: var(--muted); }
+/* Dev tools: the place to start again, picked from a list beside its button */
+.reset-place { display: flex; gap: 8px; align-items: center; }
+.reset-place select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 16px; }
+.reset-place .btn { flex: none; }
 /* Dev tools: what is being tried now, at the top of the panel */
 .try-box { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 2px solid #d4961a; background: #fff8e0; }
 .try-box h4 { margin: 0; color: #8c5c04; }

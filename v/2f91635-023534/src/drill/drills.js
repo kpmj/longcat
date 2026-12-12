@@ -284,53 +284,8 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
     ...(drill.fast ? { matchWindow: fastWindow(drill.dur) } : {}) };
 }
 
-/* THE CHORD UNDER THE SINGER (a trial behind Dev tools; the designer, 2026-12-10, picked 甲 of docs/feedback/2026-12-10-gameplay.md:
-   「唱的時候有和弦」). Until now a take was sung over the metronome alone and the chords sounded only in the rests.
-   Here each set's own chord (rep.chord, the one the rest before it already gives) is struck softly on the set's
-   first beat and again on every bar while the set lasts, each strike ringing to the next one or to the end of the
-   set's last note. It goes by the beat, as the metronome and the cues do, and never sounds in the count or in a
-   rest: for a day in 2026-11 round one's chord rang from "1" through Go and confused the player. It is the chord,
-   never the notes to sing (guide tones: the designer, 「先不動」). No strike comes with less than a beat of the set left. */
-export const UNDER_TAIL = 1; // beats: a strike needs at least this much of the set after it
-export function underChords(plan) {
-  const out = [], bar = BAR * plan.beat;
-  for (let k = 0; k < plan.reps.length; k++) {
-    const rep = plan.reps[k];
-    if (!Array.isArray(rep.chord) || !rep.chord.length) continue;
-    for (let t = rep.s; t === rep.s || t < rep.e - UNDER_TAIL * plan.beat + 1e-6; t += bar) out.push({ t, dur: Math.max(0.2, Math.min(bar, rep.e - t)), midis: rep.chord, rep: k });
-  }
-  return out;
-}
-
-/* CALL AND RESPONSE (a trial behind Dev tools; the designer, 2026-12-11, picked 「做成開關」 for 六 on the board
-   docs/design/longcat-drills-fun.md). Until now: the demo, the count, then the singer alone through every set, with
-   two chords in each rest. Here the judge sings a set and the singer answers it, set after set: the demo is half of
-   a duet instead of a wait.
-   A set and its rest are a whole number of bars (`roundBeats`). In the duet every set has two such stretches: the
-   call (the demo voice sings the set, at that set's own pitch) and, on the bar after it, the answer. So:
-     set 1   the demo is its call, as on every take; the count is what is left of the call's last bar (two beats at
-             the least), so the singer comes in on the bar after the call
-     set k   its call starts on the bar after the answer to set k-1; its answer on the bar after the call
-   The call gives the whole phrase at the pitch to sing, so the rest's two chords and the sung first note are not in
-   the plan (`cues` is empty); `calls` says what the judge sings and when. The notes are the answers alone: the
-   matcher is given nothing else, and a call ends a rest (three beats or more) before its answer starts, far outside
-   the matcher's half second. Every set still hears its whole phrase (the designer: a take plays the whole demo phrase).
-   It is longer: a take of n sets has n calls where it had one demo. Pure; `plan` is planTake's. */
-export const DUET_COUNT_MIN = 2;
-export function duetPlan(plan) {
-  if (!plan || plan.finale || plan.duet || !Array.isArray(plan.reps) || !plan.reps.length || !(plan.roundBeats > 0)) return plan;
-  const beat = plan.beat, P = plan.roundBeats * beat;
-  const notes = [], reps = [], calls = [];
-  plan.reps.forEach((rep, k) => {
-    const d = k * P, mine = plan.notes.slice(rep.i0, rep.i0 + rep.n).map((n) => ({ ...n, s: n.s + d, e: n.e + d }));
-    notes.push(...mine);
-    reps.push({ ...rep, s: rep.s + d, e: rep.e + d });
-    if (k > 0) calls.push({ rep: k, t: rep.s + d - P, e: rep.e + d - P, notes: mine.map((n) => ({ midi: n.midi, s: n.s - P, e: n.e - P })) });
-  });
-  const accents = new Set([...notes, ...calls.flatMap((c) => c.notes)].map((n) => Math.round(n.s / beat)));
-  const demoBeats = Math.ceil(((plan.demoTotal ?? plan.total) + DEMO_TAIL) / beat - 1e-6);
-  return { ...plan, notes, reps, cues: [], calls, total: notes[notes.length - 1].e, accents, countBeats: Math.max(DUET_COUNT_MIN, Math.min(COUNT_BEATS, plan.roundBeats - demoBeats)), duet: true };
-}
+/* The chord under the singer (2026-12-10) and call and response (2026-12-11) were built here as trials behind Dev
+   tools and taken out on 2026-12-12, when the designer chose not to keep them (docs/later.md, "Tried and taken out"). */
 
 /* Plan the celebratory closing melody for a place (1 round, comfortable mid-range, diatonic harmony chords). */
 export function planFinale({ place = "onsen", time = "morning", zone = "scarf", range, nudge = 0 } = {}) {
