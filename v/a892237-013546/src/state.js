@@ -8,6 +8,7 @@ import {
   TREATS, FREE_CATS, SHOP_CATS, SHOP_ANIMALS, isAnimal, priceOf, catCoat, knitOf, knitGarment, drillKey, CHARM_DEEDS, rideInto, RIDES,
 } from "./content.js";
 import { drillForStep } from "./drill/drills.js";
+import { growAfter } from "./drill/sls.js";
 
 export const SAVE_KEY = "longcat-save-v1";
 export const VERSION = 1;
@@ -70,7 +71,10 @@ export function freshSave(real = new Date()) {
       tryChord: "off", tryWait: false, tryMark: false,
       /* six trials of making a step a game, behind Dev tools (the designer, 2026-12-11: all six 「做成開關」 on the board
          docs/design/longcat-drills-fun.md); see tryFun */
-      tryReveal: false, tryPrize: false, tryRise: false, tryActing: false, tryAnimal: false, tryDuet: false },
+      tryReveal: false, tryPrize: false, tryRise: false, tryActing: false, tryAnimal: false, tryDuet: false,
+      /* six trials from the SLS study, behind Dev tools (the designer, 2026-12-12: all six 「做成開關」 on the board
+         docs/design/longcat-sls-drills.md); see trySls. `slsGrow`: how far the hat's top has grown (丙) */
+      slsSemi: false, slsUphold: false, slsGrow: false, slsNoo: false, slsFast: false, slsEnough: false, slsTop: 0 },
   };
 }
 
@@ -525,6 +529,37 @@ const FUN_KEYS = { reveal: "tryReveal", prize: "tryPrize", rise: "tryRise", acti
 const FUN_NEEDS_MARK = ["reveal", "prize"];
 export const tryFun = (S, what) => !!(FUN_KEYS[what] && S?.dev?.[FUN_KEYS[what]]);
 export const funOn = (S) => Object.fromEntries(FUN.map((k) => [k, tryFun(S, k)]));
+
+/* ---------- six trials from the SLS study (Dev tools, 2026-12-12) ----------
+   the designer's picks on the board docs/design/longcat-sls-drills.md: all six as switches, each its own, off for every
+   player; the rules are in drill/sls.js. 丙 (the hat's top grows) needs 己 (That's enough): a top that climbs past
+   what was measured must have a way out, so turning it on turns that on, and turning that off turns it off.
+   `slsTop` is kept when the switch is turned off, so turning it on again goes on from where the singer was. */
+export const SLS_IDS = ["semi", "uphold", "grow", "noo", "fast", "enough"];
+const SLS_KEYS = { semi: "slsSemi", uphold: "slsUphold", grow: "slsGrow", noo: "slsNoo", fast: "slsFast", enough: "slsEnough" };
+export const trySls = (S, what) => !!(SLS_KEYS[what] && S?.dev?.[SLS_KEYS[what]]);
+export const slsOn = (S) => Object.fromEntries(SLS_IDS.map((k) => [k, trySls(S, k)]));
+export function setSls(S, what, on) {
+  S.dev = S.dev || {};
+  if (!SLS_KEYS[what]) return slsOn(S);
+  S.dev[SLS_KEYS[what]] = !!on;
+  if (what === "grow" && on) S.dev.slsEnough = true;
+  if (what === "enough" && !on) S.dev.slsGrow = false;
+  return slsOn(S);
+}
+/* what planTake is given (drill/drills.js `sls`), or null with every switch off */
+export function slsPlan(S) {
+  const on = slsOn(S);
+  if (!SLS_IDS.some((k) => on[k])) return null;
+  return { semi: on.semi, uphold: on.uphold, noo: on.noo, fast: on.fast, ...(on.grow ? { grow: Math.max(0, Math.floor(S.dev.slsTop || 0)) } : {}) };
+}
+/* after a counted hat take with 丙 on: the top grows a semitone when the last set's top note was on the note */
+export function growHatTop(S, plan, grade) {
+  if (!trySls(S, "grow")) return false;
+  const before = Math.max(0, Math.floor(S.dev.slsTop || 0)), after = growAfter(before, { plan, grade });
+  S.dev.slsTop = after;
+  return after > before;
+}
 export function setFun(S, what, on) {
   S.dev = S.dev || {};
   if (!FUN_KEYS[what]) return funOn(S);

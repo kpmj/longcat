@@ -6,6 +6,7 @@
 import { gradeTake, heardShare } from "./grade.js";
 import { NoteMatcher } from "./match.js";
 import { createOctaveGuard, guardOctave } from "./octave.js";
+import { canEnough, setsDone } from "./sls.js";
 
 export const DEMO_LEAD = 0.5;
 export const DEMO_TAIL = 0.45;
@@ -23,7 +24,7 @@ export const SING_TAIL = 0.55; // keep listening after the last note so a late s
 export function createTake(plan, { delay = 0 } = {}) {
   const d = Number.isFinite(delay) && delay > 0 ? delay : 0;
   const targets = d ? plan.notes.map((n) => ({ ...n, s: n.s + d, e: n.e + d })) : plan.notes;
-  return { plan, delay: d, phase: "demo", t: -DEMO_LEAD, frames: [], demoIdx: -1, beatIdx: -1, singIdx: -1, matcher: new NoteMatcher(targets), octave: createOctaveGuard(), live: [], held: [], grade: null };
+  return { plan, delay: d, phase: "demo", t: -DEMO_LEAD, frames: [], demoIdx: -1, beatIdx: -1, singIdx: -1, matcher: new NoteMatcher(targets, null, { window: plan.matchWindow }), octave: createOctaveGuard(), live: [], held: [], grade: null };
 }
 
 /* GREEN ONLY PAST HALF WAY (the designer, 2026-11-27: "For the note to turn green, always only turn green if the user sing
@@ -153,6 +154,31 @@ export function stepTake(T, dt, frame = null) {
     T.grade = gradeTake(T.frames, P, T.live, latOf(T));
     ev.push({ type: "done", grade: T.grade });
   }
+  return ev;
+}
+
+/* THAT'S ENOUGH (the SLS trial 己, drill/sls.js): the singer ends a take of several sets after a set they have
+   sung. The take is the sets behind them: the plan is cut there, what was sung is judged as it would have been at
+   the end, and the sets not sung are not in it, so they are not off. It counts as any take does (voice heard).
+   Returns the events stepTake would have given at the end, or null when the take cannot end here. */
+export function cutTake(T) {
+  const P = T.plan;
+  if (T.phase !== "sing" || !canEnough(P, T.t, T.delay)) return null;
+  const k = setsDone(P, T.t, T.delay), last = P.reps[k - 1], n = last.i0 + last.n;
+  T.plan = { ...P, notes: P.notes.slice(0, n), reps: P.reps.slice(0, k), cues: P.cues.filter((c) => c.rep < k), total: last.e, cut: { sets: k, of: P.reps.length } };
+  T.matcher.targets = T.matcher.targets.slice(0, n);
+  const ev = [];
+  T.held = T.held.filter((x) => x.index < n);
+  T.held.push(...T.matcher.finish().filter((x) => x.index < n));
+  for (const { index, result } of releaseHeld(T, true)) {
+    const r = { ...result, heard: heardShare(T.frames, T.plan.notes[index], latOf(T)) };
+    T.live[index] = r;
+    ev.push({ type: "note-end", i: index, result: r });
+  }
+  T.live.length = n;
+  T.phase = "done";
+  T.grade = gradeTake(T.frames, T.plan, T.live, latOf(T));
+  ev.push({ type: "done", grade: T.grade });
   return ev;
 }
 

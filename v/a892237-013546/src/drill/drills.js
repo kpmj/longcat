@@ -3,6 +3,7 @@
    placed inside that range. Each garment has a ladder of drills for each time of day (content.js LADDERS); the
    step says how many sets a take has (STEP_RULE below). */
 import { drillAt, sylFor, MOUTH, finaleMelody, stageOf } from "../content.js";
+import { slsDrill, slsSets, slsSyl, fastWindow, GROW_MAX } from "./sls.js";
 
 export const DEFAULT_RANGE = { low: 48, high: 67 }; // C3–G4: used until the range finder has run
 const EDGE = 2; // keep this many semitones away from the edges the singer reached
@@ -168,14 +169,16 @@ export function chordOf(c, rel = [0, 4, 7]) {
    than the rounds ask for they turn round early. `reach` (the hat's drills, which are for the range): the rounds
    end at the edge of what the singer has, the top going up and the bottom coming down, instead of starting from
    the usual place. Returns the lowest note of the lowest round and every round's shift above it. */
-export function roundsFor(range, span, base, { n = 1, way = "up", nudge = 0, reach = false } = {}) {
+/* `by` (the SLS trial 甲): the sets this far apart, whatever the room; `grow` (the SLS trial 丙): a hat that climbs
+   may go this many semitones past where it stops now (drill/sls.js) */
+export function roundsFor(range, span, base, { n = 1, way = "up", nudge = 0, reach = false, by: byAsked = 0, grow = 0 } = {}) {
   if (n <= 1) return { start: base, shifts: [0], by: 0, up: 0 };
   const { lo, hi } = bounds(range);
-  const floor = Math.ceil(lo) + nudge, top = Math.floor(hi) + nudge - span; // where the phrase's lowest note may sit
+  const floor = Math.ceil(lo) + nudge, top = Math.floor(hi) + nudge - span + (reach && way === "up" ? grow : 0); // where the phrase's lowest note may sit
   const room = Math.max(0, top - floor);
   const want = way === "wave" ? Math.floor(n / 2) : n - 1; // a wave of five goes up two and comes down two
   /* Never repeat the same pitch on consecutive sets: step by whole tone when room allows, else at least a semitone */
-  const by = Math.floor(room / 2) >= Math.min(want, 2) ? 2 : 1;
+  const by = byAsked || (Math.floor(room / 2) >= Math.min(want, 2) ? 2 : 1);
   const up = Math.max(1, Math.min(want, Math.floor(room / by)));
   const start = room < 1 ? base : !reach ? Math.max(floor, Math.min(base, top - up * by)) : way === "down" ? floor : top - up * by;
   const shifts = [];
@@ -210,18 +213,20 @@ export const takeSeconds = (P) => Math.ceil(((P.demoTotal ?? P.total) + DEMO_TAI
    the microphone opened; the microphone now opens before the demo (take-screen.js). The empty beat was the designer's, so
    that nobody starts on a starting gun; Go stands on that beat now, still a whole beat before the note. */
 export const COUNT_BEATS = 4;
-export function planTake({ step, place = null, time = "golden", zone = "", range, nudge = 0, seed = "", drill: given = null, rounds = null }) {
+/* `sls`: the trials of 2026-12-12 that are on (state.js slsPlan; drill/sls.js): { semi, uphold, grow, noo, fast },
+   `grow` the semitones the hat's top has grown. Without it the plan is the game's. */
+export function planTake({ step, place = null, time = "golden", zone = "", range, nudge = 0, seed = "", drill: given = null, rounds = null, sls = null }) {
   const parts = String(seed || "").split(".");
   const placeId = place || (parts.length >= 2 ? parts[0] : null);
   const zoneId = zone || parts[parts.length - 1] || "scarf";
-  const drill = given || drillForStep(step, zoneId, time, placeId); // `drill` is for the dev drill editor: hear a drill before it is saved
+  const drill = given || slsDrill(drillForStep(step, zoneId, time, placeId), { zone: zoneId, step, on: sls }); // `drill` is for the dev drill editor: hear a drill before it is saved
   const fl = FLAVOURS[time] || FLAVOURS.golden;
   const rel = drill.rel;
   const low = Math.min(...rel), span = Math.max(...rel) - low;
   /* rootFor places the lowest note of the phrase; a phrase that dips below its first note is lifted to fit */
   const base = rootFor(range, span, { centred: fl.centred, nudge });
   /* Warm-up vowel progression across the 12 steps of a garment: 1-4 "mm", 5-8 "oo", 9-12 "ah" */
-  const syl = sylFor(zoneId, time, step);
+  const syl = slsSyl(sylFor(zoneId, time, step), { zone: zoneId, step, on: sls });
   /* a note's place and the part of it that sounds: the rest of the place is the gap before the next note */
   const slot = drill.dur, every = slot;
   /* `beats`: how many places each note takes (the top's held notes: "walk up three and stay"). A note of two places
@@ -237,8 +242,10 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   const roundBeats = Math.ceil((noteBeats + REST_BEATS) / BAR - 1e-9) * BAR, restBeats = roundBeats - noteBeats;
   /* how many sets: from the 4-Act place progression (capped by drill.sets when a long phrase needs fewer sets) */
   const stageRounds = ruleOf(step || 1, placeId).rounds;
-  const n = rounds || (drill.sets ? Math.min(drill.sets, stageRounds) : stageRounds);
-  const climb = roundsFor(range, span, base, { n, nudge, ...wayOf(zoneId, rel, n) });
+  const n0 = rounds || (drill.sets ? Math.min(drill.sets, stageRounds) : stageRounds);
+  const semi = rounds ? null : slsSets(n0, { zone: zoneId, step, rel, on: sls }), n = semi ? semi.n : n0;
+  const grow = sls?.grow && zoneId === "bottom" ? Math.max(0, Math.min(GROW_MAX, Math.floor(sls.grow) || 0)) : 0;
+  const climb = roundsFor(range, span, base, { n, nudge, ...wayOf(zoneId, rel, n), by: semi ? semi.by : 0, grow });
   const root = climb.start - low;
   const notes = [], reps = [], cues = [], lift = chordLift(root);
   climb.shifts.forEach((shift, k) => {
@@ -263,7 +270,10 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   const dirs = new Set(reps.slice(1).map((r) => r.dir));
   const way = reps.length < 2 ? "once" : dirs.has("same") ? "same" : dirs.size > 1 ? "wave" : [...dirs][0];
   return { step, drill, time, root, notes, total, beat, perNote, restBeats, roundBeats, countBeats: COUNT_BEATS, syl, mouth: MOUTH[syl] || "ah",
-    reps, cues, accents, way, by: climb.by, demoCount: rel.length, demoTotal: reps[0].e };
+    reps, cues, accents, way, by: climb.by, demoCount: rel.length, demoTotal: reps[0].e,
+    /* the SLS trials: the hat's top as it may be now (丙), and a fast scarf step's matching window (戊) */
+    ...(sls && zoneId === "bottom" && Number.isFinite(sls.grow) ? { sls: { grow, ceil: Math.floor(bounds(range).hi) + nudge + grow } } : {}),
+    ...(drill.fast ? { matchWindow: fastWindow(drill.dur) } : {}) };
 }
 
 /* THE CHORD UNDER THE SINGER (a trial behind Dev tools; the designer, 2026-12-10, picked 甲 of docs/feedback/2026-12-10-gameplay.md:

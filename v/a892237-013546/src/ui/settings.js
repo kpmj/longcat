@@ -20,7 +20,7 @@ import { openVoiceCard } from "./voice-card.js";
 /* the first note of the next step, in the current key */
 function firstNote(S) {
   const nt = St.nextTake(S) || { step: 1, time: "morning", seed: "onsen.morning.scarf" };
-  const plan = planTake({ step: nt.step, time: nt.time, zone: nt.zone, range: S.settings.range, nudge: S.settings.nudge, seed: nt.seed });
+  const plan = planTake({ step: nt.step, time: nt.time, zone: nt.zone, range: S.settings.range, nudge: S.settings.nudge, seed: nt.seed, sls: St.slsPlan(S) });
   return { midi: plan.notes[0].midi, step: nt.step };
 }
 
@@ -197,6 +197,16 @@ const TRY_FUN = [
   { id: "animal", name: "The stop’s animal has its rounds (hot spring only)", note: "At the steps whose drill is the hot spring’s own, the snow monkey sits by the judge, hops when a note lands and answers when the step is knitted. Its call is the one it has at Home, for now." },
   { id: "duet", name: "Call and response", note: "The judge sings every round and you answer it on the next bar, instead of the demo once and then every round alone. No chords between rounds. A step is about half as long again." },
 ];
+/* six trials from the SLS study (state.js setSls; drill/sls.js; docs/design/longcat-sls-drills.md): the designer picked
+   「做成開關」 for all six, 2026-12-12 */
+const TRY_SLS = [
+  { id: "semi", name: "甲 Hat: sets a half step apart, six of them", note: "From step 5, a short hat drill that already has two sets or more is sung six times, each a half step above the last, ending where it ends now." },
+  { id: "uphold", name: "乙 Top: the long note at the top", note: "The top’s steps 1 to 4: three notes up, the same long note held there, two notes home. A natural vibrato on it is praised; nothing is said without one." },
+  { id: "grow", name: "丙 Hat: its top grows when you land it", note: "When the last set’s top note is on the note, the next hat climbs one half step further, at most three past the top of your range. It never comes down. Turns on 己 too." },
+  { id: "noo", name: "丁 Hat: “noo” on steps 5 to 8", note: "Instead of “oo”. The demo voice already has it." },
+  { id: "fast", name: "戊 Scarf: steps 9 to 12 faster", note: "A note every 0.46, 0.43, 0.40 and 0.38 s (it was about 0.6). The matcher’s window is made to fit the shorter notes, for these steps only." },
+  { id: "enough", name: "己 Hat: That’s enough", note: "From the second set, a button ends the take after the sets you have sung. It counts; the sets you leave are not off. The hat’s card says so." },
+];
 const PLACE_MUSIC = [
   { id: "place", name: "Each stop's own, where it has one" },
   { id: "home", name: "Home's tune at every stop" },
@@ -222,6 +232,12 @@ export function openDev() {
       <h4>Try: a step as a game (2026-12-11)</h4>
       <p class="muted small">Six changes from the board, each on its own switch. Off for every player. Only adds: no score, nothing lost, no sound while you sing. Try one at a time, then together.</p>
       <div class="radio">${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
+    </div>
+    <div class="try-box">
+      <h4>Try: from the SLS study (2026-12-12)</h4>
+      <p class="muted small">Six changes from the board, each on its own switch. Off for every player. The hat’s top is now ${S.dev.slsTop || 0} half step${(S.dev.slsTop || 0) === 1 ? "" : "s"} past where it stops for players.</p>
+      <div class="radio">${TRY_SLS.map((v) => `<label><input type="checkbox" name="trysls" value="${v.id}" ${St.trySls(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
+      <button class="btn small" data-a="sls-top">Put the hat’s top back</button>
     </div>
     <h4>Sound, live</h4>
     <p class="muted small">If the phone goes quiet, take a screenshot of this line. The clock should keep moving.</p>
@@ -325,6 +341,10 @@ export function openDev() {
      turn "Singing well stays on the garment" on, and turning that off turns them off (state.js setFun, setTry) */
   const funBoxes = $$("input[name=tryfun]", el), syncFun = () => { funBoxes.forEach((i) => (i.checked = St.tryFun(S, i.value))); tm.checked = St.tryMark(S); };
   tm.onchange = () => { St.setTry(S, "mark", tm.checked); app.save(); syncFun(); toast(tm.checked ? "Gold threads and finishes are drawn from now on." : "Garments are drawn as players have them."); };
+  const slsBoxes = $$("input[name=trysls]", el), syncSls = () => slsBoxes.forEach((i) => (i.checked = St.trySls(S, i.value)));
+  slsBoxes.forEach((i) => (i.onchange = () => { St.setSls(S, i.value, i.checked); app.save(); syncSls(); toast(`${TRY_SLS.find((v) => v.id === i.value).name.slice(2)}: ${i.checked ? "on. Sing a step." : "off."}`); }));
+  const slsTop = el.querySelector("[data-a=sls-top]");
+  if (slsTop) slsTop.onclick = () => { S.dev.slsTop = 0; app.save(); toast("The hat’s top is back where players have it."); };
   funBoxes.forEach((i) => (i.onchange = () => { St.setFun(S, i.value, i.checked); app.save(); syncFun(); toast(`${TRY_FUN.find((v) => v.id === i.value).name}: ${i.checked ? "on. Sing a step." : "off."}`); }));
   $$("input[name=micmode]", el).forEach((i) => (i.onchange = () => { S.dev.micMode = i.value; setMicMode(i.value); closeMic(); app.save(); toast(`Microphone: ${MIC_MODES.find((v) => v.id === i.value).name}`); }));
   $$("input[name=demo]", el).forEach((i) => (i.onchange = () => { S.dev.demoVoice = i.value; app.save(); hearDemo(); }));

@@ -16,7 +16,8 @@ import { riseTier, celebration, prizeSpot, prizeNow, prizeWords, actStage, ACT_F
 import { finishMark } from "../art/print/marks.js";
 import { yarnOf } from "../art/print/yarn.js";
 import { PICTURES, inLight } from "../art/pictures.js";
-import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex } from "../drill/take.js";
+import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex, cutTake } from "../drill/take.js";
+import { canEnough, ENOUGH_CARD, SLS_CARD, vibratoOf, vibratoLine } from "../drill/sls.js";
 import { takeMood } from "../drill/grade.js";
 import { steadiness, steadyLine } from "../drill/steady.js";
 import { laneCatSvg, judgeBustSvg, segmentSvg, faceIconSvg, stepPoint } from "../art/index.js";
@@ -564,7 +565,9 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   const F = isFinale || ftueFirst || onboardWarmup ? {} : St.funOn(S);
   const asked = isFinale
     ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
-    : planTake({ step: ctx.step, place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+    : planTake({ step: ctx.step, place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed,
+      /* the six trials from the SLS study (drill/sls.js), by their switches: never in the first step of all or the warm-up */
+      sls: ftueFirst || onboardWarmup ? null : St.slsPlan(S) });
   /* the trial `duet`: the judge sings every set before the singer does (drills.js duetPlan) */
   const plan = F.duet ? duetPlan(asked) : asked;
   const withCard = !isFinale && !ftueFirst && (card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake));
@@ -613,6 +616,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
       </button>
       <button class="btn ghost skip" data-act="skip"${quiet ? " hidden" : ""}>Skip demo</button>
       ${plan.reps.length > 1 ? `<button class="icon-btn pause" data-act="pause" aria-label="Pause" hidden><i></i><i></i></button>` : ""}
+      ${enoughHere(S, ctx, plan, isFinale) ? `<button class="btn ghost skip enough" data-act="enough" hidden>That’s enough</button>` : ""}
     </header>
     <div class="lane-wrap" id="lane-wrap" data-zone="${esc(ctx.zone || "scarf")}"${isFinale ? ' data-finale="1"' : ""}></div>
     <div class="judge-wrap" id="judge-wrap">
@@ -631,6 +635,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   H = box.width > 0 && box.height > 0 ? Math.max(300, Math.min(720, Math.round((W * box.height) / box.width))) : 300;
   MID_Y = H / 2;
   R.geo = geometry(plan);
+  R.enough = enoughHere(S, ctx, plan, isFinale);
   R.headY = yOf(plan.notes[0].midi);
   const spot = F.prize ? prizeSpot({ zone: ctx.zone, plan }) : null;
   R.prize = spot ? { ...spot, state: "open", at: null, set: null } : null;
@@ -673,6 +678,8 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   $("[data-act=card]", root).onclick = () => { if (!R || R.isFinale || R.T.phase === "sing" || R.T.phase === "done") return; const props = { ...app.props, card: true }; keepMicNext = false; stop(); show("take", props); };
   const pz = $("[data-act=pause]", root);
   if (pz) pz.onclick = () => pause();
+  const en = $("[data-act=enough]", root);
+  if (en) en.onclick = () => enough();
   wireTouch(root);
   /* The singing screen's finer motion, a trial behind Dev tools (2026-11-28; the designer: "can you use the animation and vfx
      skill to remake animations inside the drills as well?"). Each piece is switched on by itself there and is off
@@ -723,7 +730,9 @@ function cardFigure(P) {
   return `<svg viewBox="0 0 ${FW} ${FH}" aria-hidden="true">${bars.map((r) => `<rect class="dc-pill" x="${(r.x + shift).toFixed(1)}" y="${(r.y - 6).toFixed(1)}" width="${r.w.toFixed(1)}" height="12" rx="6"/>`).join("")}</svg>`;
 }
 function openCard() {
-  const S = app.S, P = R.plan, d = P.drill, T = timeById(R.ctx.time), words = drillCard(drillKey(d));
+  const S = app.S, P = R.plan, d = P.drill, T = timeById(R.ctx.time), card0 = drillCard(drillKey(d)) || (SLS_CARD[drillKey(d)] ? { goal: SLS_CARD[drillKey(d)][0], how: SLS_CARD[drillKey(d)][1] } : null);
+  /* the SLS trial 己: the hat's card says the top set may be left out */
+  const words = card0 && R.enough ? { ...card0, how: `${card0.how} ${ENOUGH_CARD}` } : card0;
   const fresh = !St.heardDrill(S, drillKey(d)), props = app.props;
   const rounds = P.reps.length > 1 ? ` · ${P.reps.length} rounds, ${wayWords(P)}` : "";
   const el = sheet(`
@@ -778,7 +787,7 @@ export function warmTakeAudio(ctxs) {
     try {
       const plan = ctx.finale
         ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
-        : planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+        : planTake({ step: ctx.step, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed, sls: St.slsPlan(S) });
       const demoMidis = plan.notes.slice(0, plan.demoCount).map((n) => n.midi);
       const cueMidis = plan.cues.map((c) => c.midi).filter((m) => m != null);
       prepareDemo(S.dev.demoVoice, plan.syl, [...demoMidis, ...cueMidis]).catch(() => {});
@@ -1004,6 +1013,25 @@ function laneTip(id, ms, laneY = null) {
    header while such a drill is sung. Paused, the take's clock stands still and no frame is read; "Go on" counts
    3, 2, 1 at the drill's own beat and the take runs on from where it stood, so a note cut in two is finished, not
    started again. The microphone stays open through it (it is still read only while the take runs). */
+/* THE SLS TRIAL 己: "That's enough" on the hat, from its second set. The take ends after the sets sung: they are
+   judged as at the end, the sets not sung are not in it (take.js cutTake), and it counts as any take does. */
+function enoughHere(S, ctx, plan, isFinale) {
+  return !isFinale && ctx.zone === "bottom" && plan.reps.length > 1 && !plan.duet && St.trySls(S, "enough");
+}
+function enough() {
+  if (!R || R.paused || R.T.phase !== "sing") return;
+  const evs = cutTake(R.T);
+  if (!evs) return;
+  stopNodes();
+  R.plan = R.T.plan;
+  const en = document.querySelector("[data-act=enough]");
+  if (en) en.hidden = true;
+  for (const e of evs) {
+    if (e.type === "note-end") onNoteEnd(e.i, e.result);
+    else if (e.type === "done") { draw(null, 0); return finish(e.grade); }
+  }
+}
+
 function pause() {
   if (!R || R.paused || R.T.phase !== "sing") return;
   R.paused = { timers: [] };
@@ -1467,6 +1495,7 @@ export function frame(dt) {
     else if (e.type === "done") { draw(v, 0); return finish(e.grade); }
   }
   if (T.phase === "sing") {
+    if (R.enough) { const en = document.querySelector("[data-act=enough]"), can = canEnough(P, T.t, T.delay); if (en && en.hidden === can) en.hidden = !can; }
     R.silentFor = v ? 0 : R.silentFor + dt;
     /* where the singer is: the picture's time, `T.delay` behind the beat. The round, its rest and the hints go
        by it; the chords and Go go by the beat */
@@ -1889,6 +1918,11 @@ function finish(grade) {
   let steady = "", steadyOf = null;
   try { steadyOf = steadiness(R.T.frames, plan, latOf(R.T)); steady = steadyLine(steadyOf); } catch { /* the result does without it */ }
   const S = app.S, real = app.real();
+  /* the SLS trials: a natural vibrato on the top's long note, praised and never asked for (乙); a hat take ended
+     early (己) */
+  const slsWords = [];
+  if (!isFinale && ctx.zone === "top" && St.trySls(S, "uphold")) { try { const vl = vibratoLine(vibratoOf(R.T.frames, plan, latOf(R.T))); if (vl) slsWords.push(vl); } catch { /* nothing said */ } }
+  if (plan.cut) slsWords.push(`You stopped after set ${plan.cut.sets} of ${plan.cut.of}. That counts.`);
   /* the garment's own finish, if this take won it (drill/finish.js). Only with the trial `tryMark` on: it is then
      kept on the step with the take, drawn and said. With it off nothing is worked out and no save gains a field. */
   const marksOn = St.tryMark(S);
@@ -1906,6 +1940,8 @@ function finish(grade) {
     ? { counted: !!grade.counted, finale: true }
     : retake ? St.retakeStep(S, ctx, grade, real) : St.recordTake(S, ctx, grade, real);
   const smoothed = !!(retake && before?.tuft && !grade.tuft && out.counted);
+  /* the SLS trial 丙: the hat's top grows a semitone when the last set's top note was on the note */
+  if (out.counted && !isFinale && ctx.zone === "bottom" && St.growHatTop(S, plan, grade)) slsWords.push("Next time the hat climbs one step further.");
   const ms = out.counted
     ? St.recordVoiceMetrics(S, { plan, grade, combo: maxCombo || app.combo || 0, steadySec: maxBreathRun || 0, smoothed, finale: isFinale, real })
     : {};
@@ -2059,7 +2095,7 @@ function finish(grade) {
        of 2026-12-11, bug 1). What the step did is on the line under it, which wraps. It says the cat grew, which
        is what the player sees: no stitch is drawn anywhere (the designer, 2026-12-11: 「改成說貓變長」). */
     const sung = `${grade.counts.good}/${grade.notes.length} on the note`;
-    const knitted = `${ms.gold ? "✨ Gold step" : `Step ${ctx.step}`}: the cat grew${finShown ? ` + a ${finShown}` : ""}`;
+    const knitted = `${ms.gold ? "✨ Gold step" : `Step ${ctx.step}`}: the cat grew${finShown ? ` + a ${finShown}` : ""}${slsWords.length ? ` · ${slsWords.join(" ")}` : ""}`;
     /* The trial `tryWait` (the designer, 2026-12-10: 乙一): no ribbon counting down. The cat has grown; the next step's take
        begins now, and what the ribbon said rides along while its demo plays (paintPrev). A drill met for the first
        time still shows its card first. */
@@ -2068,7 +2104,7 @@ function finish(grade) {
       return show("take", { ctx: { ...onward, ...(ctx.back ? { back: ctx.back } : {}) }, keepMic: true,
         prev: { ctx, outcome,
           line: `${ms.gold ? "✨ " : ""}Step ${ctx.step} · ${grade.counts.good}/${grade.notes.length} on the note`,
-          sub: [goldShown ? "gold thread" : "", finShown ? `a ${finShown}` : "", out.treats?.got ? `+${out.treats.got} treats` : ""].filter(Boolean).join(" · ") } });
+          sub: [goldShown ? "gold thread" : "", finShown ? `a ${finShown}` : "", out.treats?.got ? `+${out.treats.got} treats` : "", ...slsWords].filter(Boolean).join(" · ") } });
     }
     const rib = document.getElementById("flow-ribbon");
     if (rib) {
@@ -2136,6 +2172,7 @@ function finish(grade) {
     <div class="note-dots${plan.reps.length > 1 ? " rounds" : ""}" role="img" aria-label="${grade.counts.good} on the note, ${grade.counts.mid} close, ${grade.counts.off} off the note">${plan.reps.map((rep) => `<span>${grade.notes.slice(rep.i0, rep.i0 + rep.n).map((r) => `<i class="nd ${r.verdict}">${NOTE_GLYPH[r.verdict]}</i>`).join("")}</span>`).join("")}</div>
     ${legend ? `<p class="note-key"><i class="nd good">✓</i> on the note <i class="nd mid">~</i> close <i class="nd off">?</i> off the note</p>` : ""}
     ${steady ? `<p class="steady-line">${esc(steady)}</p>` : ""}
+    ${slsWords.map((w) => `<p class="steady-line">${esc(w)}</p>`).join("")}
     ${treatLine(out.treats)}
     ${charmWon ? `<div class="charm-won"><p>🎁 You’ve won this stop’s head charm.</p><button class="btn primary" data-a="charm">See it at Home →</button></div>` : ""}
     ${onward

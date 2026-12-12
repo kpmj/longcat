@@ -191,8 +191,13 @@ function splitHeldRepeats(targets, note, latency) {
 
 /* feed(frame) returns newly finalised { index, result } pairs, in order; finish() gives the rest. */
 export class NoteMatcher {
-  constructor(notes, latencyS = null) {
+  /* `window` (seconds): how far from its place a sung note may start and still be paired with a target. It is
+     MATCH_WINDOW_SECONDS for every take a player meets; only the SLS trial 戊 (a fast scarf step, drill/sls.js
+     fastWindow, behind Dev tools; the designer picked it on 2026-12-12) gives a smaller one, so that the notes either side
+     of a short note are not in reach of it. */
+  constructor(notes, latencyS = null, { window = MATCH_WINDOW_SECONDS } = {}) {
     this.targets = notes;
+    this.window = Number.isFinite(window) && window > 0 ? Math.min(MATCH_WINDOW_SECONDS, window) : MATCH_WINDOW_SECONDS;
     /* a single long note is a hold: let it drift 1.5 semitones before it counts as a new note, as the old
        app's sustain drills did */
     this.segmenter = new OnlineSegmenter({ pitchBreakSemitones: notes.length === 1 ? 1.5 : 0.6 });
@@ -244,11 +249,11 @@ export class NoteMatcher {
       const index = this.results.length;
       const target = this.targets[index];
       const expected = target.s + this.latency;
-      const deadline = expected + MATCH_WINDOW_SECONDS;
+      const deadline = expected + this.window;
       if (!final) {
         if (this.segmenter.frontierTime <= deadline) break;
         const openStart = this.segmenter.openNoteStart;
-        if (openStart !== null && expected - MATCH_WINDOW_SECONDS <= openStart && openStart <= deadline) break; // still being sung
+        if (openStart !== null && expected - this.window <= openStart && openStart <= deadline) break; // still being sung
       }
       const result = this._gradePair(target, this._takeMatch(target, expected));
       this.results.push(result);
@@ -258,7 +263,7 @@ export class NoteMatcher {
   }
 
   _takeMatch(target, expected) {
-    const candidates = this.available.filter((s) => Math.abs(s.start - expected) <= MATCH_WINDOW_SECONDS && Math.abs(s.midi - target.midi) <= 3.0);
+    const candidates = this.available.filter((s) => Math.abs(s.start - expected) <= this.window && Math.abs(s.midi - target.midi) <= 3.0);
     if (!candidates.length) return null;
     const cost = (s) => Math.abs(s.start - expected) + 0.05 * Math.abs(s.midi - target.midi);
     const chosen = candidates.reduce((best, s) => (cost(s) < cost(best) ? s : best));
