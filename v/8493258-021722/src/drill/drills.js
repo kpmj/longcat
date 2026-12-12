@@ -190,6 +190,11 @@ export function roundsFor(range, span, base, { n = 1, way = "up", nudge = 0, rea
   /* coming down, the same walk is taken from the top: 4, 2, 0, and with little room 3, 2, 1, 0, 1 */
   return { start, shifts: way === "down" ? shifts.map((v) => up * by - v) : shifts, by, up };
 }
+/* the semitones a phrase's lowest note may move between the edges (as roundsFor), the hat's grown top included */
+export function roomFor(range, span, { nudge = 0, grow = 0 } = {}) {
+  const { lo, hi } = bounds(range);
+  return Math.floor(hi) + nudge - span + grow - (Math.ceil(lo) + nudge);
+}
 /* How the sets of a garment move. Three sets: a step higher each time, or a step lower when the phrase itself
    comes down. Five sets: up two steps and back, as the first climbing drills did. The hat's drills are for the
    range, so its sets keep going the one way, to the top of what the singer has, or down to the bottom. */
@@ -219,7 +224,7 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   const parts = String(seed || "").split(".");
   const placeId = place || (parts.length >= 2 ? parts[0] : null);
   const zoneId = zone || parts[parts.length - 1] || "scarf";
-  const drill = given || slsDrill(drillForStep(step, zoneId, time, placeId), { zone: zoneId, step, on: sls }); // `drill` is for the dev drill editor: hear a drill before it is saved
+  const drill = given || slsDrill(drillForStep(step, zoneId, time, placeId), { zone: zoneId, step, on: sls, stage: stageOf(placeId) }); // `drill` is for the dev drill editor: hear a drill before it is saved
   const fl = FLAVOURS[time] || FLAVOURS.golden;
   const rel = drill.rel;
   const low = Math.min(...rel), span = Math.max(...rel) - low;
@@ -243,9 +248,12 @@ export function planTake({ step, place = null, time = "golden", zone = "", range
   /* how many sets: from the 4-Act place progression (capped by drill.sets when a long phrase needs fewer sets) */
   const stageRounds = ruleOf(step || 1, placeId).rounds;
   const n0 = rounds || (drill.sets ? Math.min(drill.sets, stageRounds) : stageRounds);
-  const semi = rounds ? null : slsSets(n0, { zone: zoneId, step, rel, on: sls }), n = semi ? semi.n : n0;
   const grow = sls?.grow && zoneId === "bottom" ? Math.max(0, Math.min(GROW_MAX, Math.floor(sls.grow) || 0)) : 0;
-  const climb = roundsFor(range, span, base, { n, nudge, ...wayOf(zoneId, rel, n), by: semi ? semi.by : 0, grow });
+  const walk = wayOf(zoneId, rel, n0);
+  /* the SLS sets (sls.js slsSets): a semitone apart, one way, as many as the room allows */
+  const semi = rounds ? null : slsSets(n0, { zone: zoneId, rel, on: sls, room: roomFor(range, span, { nudge, grow: walk.reach && !(rel[rel.length - 1] < rel[0]) ? grow : 0 }) });
+  const n = semi ? semi.n : n0;
+  const climb = roundsFor(range, span, base, { n, nudge, ...(semi ? { way: semi.way, reach: walk.reach } : wayOf(zoneId, rel, n)), by: semi ? semi.by : 0, grow });
   const root = climb.start - low;
   const notes = [], reps = [], cues = [], lift = chordLift(root);
   climb.shifts.forEach((shift, k) => {

@@ -200,11 +200,11 @@ const TRY_FUN = [
 /* six trials from the SLS study (state.js setSls; drill/sls.js; docs/design/longcat-sls-drills.md): the designer picked
    「做成開關」 for all six, 2026-12-12 */
 const TRY_SLS = [
-  { id: "semi", name: "甲 Hat: sets a half step apart, six of them", note: "From step 5, a short hat drill that already has two sets or more is sung six times, each a half step above the last, ending where it ends now." },
-  { id: "uphold", name: "乙 Top: the long note at the top", note: "The top’s steps 1 to 4: three notes up, the same long note held there, two notes home. A natural vibrato on it is praised; nothing is said without one." },
+  { id: "semi", name: "甲 Sets a half step apart, one way", note: "Every take of two sets or more: each set a half step above the last (below, for a shape that comes down), never up and back. A short scarf or hat shape sings six sets; the top keeps its number. No more sets than your range has room for." },
+  { id: "uphold", name: "乙 Top: the long note at the top", note: "Steps 1 to 4: three notes up, the same long note held there, two notes home. From step 5, a shared top shape holds its top note longest (new names and cards); a stop’s own drill stays. A natural vibrato on a long note is praised; nothing is said without one." },
   { id: "grow", name: "丙 Hat: its top grows when you land it", note: "When the last set’s top note is on the note, the next hat climbs one half step further, at most three past the top of your range. It never comes down." },
-  { id: "noo", name: "丁 Hat: “noo” on steps 5 to 8", note: "Instead of “oo”. The demo voice already has it." },
-  { id: "fast", name: "戊 Scarf: steps 9 to 12 faster", note: "A note every 0.46, 0.43, 0.40 and 0.38 s (it was about 0.6). The matcher’s window is made to fit the shorter notes, for these steps only." },
+  { id: "noo", name: "丁 Hat and scarf: “noo” on steps 5 to 8", note: "Instead of “oo”; the top keeps “oo”. The demo voice already has it." },
+  { id: "fast", name: "戊 Scarf: quicker", note: "Steps 9 to 12 a note every 0.46, 0.43, 0.40 and 0.38 s (it was about 0.6), and every step a little quicker each act: ×0.92, ×0.84, ×0.76 from the third stop, never under 0.38 s. The matcher’s window is made to fit the shorter notes, for these steps only." },
   { id: "enough", name: "己 Hat: That’s enough", note: "From the second set, a button ends the take after the sets you have sung. It counts; the sets you leave are not off. The hat’s card says so." },
 ];
 const PLACE_MUSIC = [
