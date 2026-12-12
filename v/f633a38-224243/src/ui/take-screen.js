@@ -620,7 +620,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
       <div class="fx" id="fx" aria-hidden="true"></div>
       <div class="combo-chip" id="combo" hidden></div>
       <div class="judge-paddle" id="judge-paddle" hidden>10</div>
-      <div class="stitch-pop" id="stitch-pop" hidden>+1 stitch knitted! 🧶</div>
+      <div class="stitch-pop" id="stitch-pop" hidden>🐈 The cat grew longer!</div>
       <div class="turn-animal" id="turn-animal" aria-hidden="true" hidden></div>
     </div>
     <div class="flow-ribbon" id="flow-ribbon" hidden></div>
@@ -1768,7 +1768,7 @@ function resultLine(grade, mood) {
 
 function milestoneChips(ms, S) {
   const chips = [];
-  if (ms.gold) chips.push(`<span class="ms-chip gold">✨ Gold stitch</span>`);
+  if (ms.gold) chips.push(`<span class="ms-chip gold">✨ Gold step</span>`);
   if (ms.fin) chips.push(`<span class="ms-chip gold">🧶 A ${esc(ms.fin)} on this row</span>`); // the trial `tryMark`
   if (ms.smoothed) chips.push(`<span class="ms-chip smooth">🧶 Fold smoothed!</span>`);
   if (ms.newBreath && S.voice?.bestBreath >= 1) chips.push(`<span class="ms-chip">🏆 Breath: ${S.voice.bestBreath.toFixed(1)}s</span>`);
@@ -1831,7 +1831,7 @@ function growBeat({ J, ctx, grade, spec, wear, land, onLand, done, gold = false,
 }
 
 /* 一 (the trial `reveal`, drill/fun.js celebration): THE END OF A STEP IS A REVEAL. Until now the gold frame and
-   "+1 stitch knitted!" came with every counted step, so a step sung well had nothing left to be given. With the
+   "+1 stitch knitted!" (now "The cat grew longer!") came with every counted step, so a step sung well had nothing left to be given. With the
    trial on, the last note is followed by a hold: the judge's face goes blank, the sky round it clears, nothing
    moves for about three quarters of a beat. Then the judge answers, in one of three sizes:
      plain  a nod
@@ -1879,7 +1879,7 @@ function revealBeat({ J, size, beat, done }) {
   later(hold + REVEAL.show, () => { growPending = false; growTimers = []; done(); });
 }
 /* what the piece's landing says, by the size of the celebration */
-const revealWords = (size, fin) => (size === "gold" ? (fin ? `✨ Gold stitch, and the ${fin}!` : "✨ Gold stitch!") : size === "prize" ? `🧶 +1 stitch, and the ${fin}!` : "🧶 +1 stitch");
+const revealWords = (size, fin) => (size === "gold" ? (fin ? `✨ Gold step! The cat grew, and the ${fin}!` : "✨ Gold step! The cat grew longer!") : size === "prize" ? `🐈 The cat grew, and the ${fin}!` : "🐈 The cat grew longer");
 
 function finish(grade) {
   const heardBy = micInfo();
@@ -1945,7 +1945,7 @@ function finish(grade) {
     if (sp) sp.classList.toggle("plain", reveal && size === "plain");
     /* the stop's animal answers the step, a moment after the piece's own sound (the trial `animal`) */
     if (turn) setTimeout(() => { if (app.screen !== "take") return; hopTurn("answer"); try { tapSound(turn.tap, ctx.place); } catch { /* no call */ } }, 420);
-    if (sp) { sp.textContent = reveal ? revealWords(size, finShown) : finShown ? (ms.gold ? `✨ Gold stitch, and a ${finShown}!` : `🧶 +1 stitch, with a ${finShown}!`) : ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+    if (sp) { sp.textContent = reveal ? revealWords(size, finShown) : finShown ? (ms.gold ? `✨ Gold step! The cat grew, and a ${finShown}!` : `🐈 The cat grew, with a ${finShown}!`) : ms.gold ? "✨ Gold step! The cat grew longer!" : "🐈 The cat grew longer!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
     /* the measure in the header: this step's mark fills in */
     const seg = document.querySelector("#take-head .psegs i.now");
     if (seg && !retake) { seg.classList.remove("now"); seg.classList.add("done", "tick"); }
@@ -2019,7 +2019,7 @@ function finish(grade) {
     chime([523, 659, 784]);
     const el = sheet(`
       <div class="rhead">${faceIconSvg(mood === "good" ? "pleased" : "ear-flick", { size: 58 })}<div><p class="eyebrow">First row sung · 1 / ${STEPS}</p><h3>You made it grow!</h3></div></div>
-      <p class="muted">Your voice just added the first stitch around the judge. Let’s head back to the hot spring to see what happened.</p>
+      <p class="muted">Your voice just made your cat a little longer around the judge. Let’s head back to the hot spring to see what happened.</p>
       ${milestoneChips(ms, S)}
       <button class="btn primary big" data-a="see">See the judge at Home →</button>`, { dismissable: false });
     setTimeout(() => goodBurst(el), 340);
@@ -2033,7 +2033,7 @@ function finish(grade) {
     chime([523, 659, 784]);
     const el = sheet(`
       <div class="rhead">${faceIconSvg(mood === "good" ? "pleased" : "ear-flick", { size: 58 })}<div><p class="eyebrow">First step done · 1 / ${STEPS}</p><h3>Nice first hum!</h3></div></div>
-      <p class="muted">You just knitted the first stitch on the judge’s scarf. Want to measure your exact voice range so every drill sits right where you’re comfortable?</p>
+      <p class="muted">Your voice just made the scarf cat a little longer. Want to measure your exact voice range so every drill sits right where you’re comfortable?</p>
       ${milestoneChips(ms, S)}
       <div class="row onward">
         <button class="btn" data-a="range">Measure range</button>
@@ -2056,9 +2056,10 @@ function finish(grade) {
     else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
     /* The ribbon's first line is how the step was sung, alone and short: "5/5 on the note". It used to be the
        end of a longer line and was cut off beside the three buttons on a phone ("Gold stitch! · 5/…"; the feedback
-       of 2026-12-11, bug 1). What was knitted is on the line under it, which wraps. */
+       of 2026-12-11, bug 1). What the step did is on the line under it, which wraps. It says the cat grew, which
+       is what the player sees: no stitch is drawn anywhere (the designer, 2026-12-11: 「改成說貓變長」). */
     const sung = `${grade.counts.good}/${grade.notes.length} on the note`;
-    const knitted = `${ms.gold ? "✨ Gold stitch" : `Step ${ctx.step} knitted`}${finShown ? ` + a ${finShown}` : ""}`;
+    const knitted = `${ms.gold ? "✨ Gold step" : `Step ${ctx.step}`}: the cat grew${finShown ? ` + a ${finShown}` : ""}`;
     /* The trial `tryWait` (the designer, 2026-12-10: 乙一): no ribbon counting down. The cat has grown; the next step's take
        begins now, and what the ribbon said rides along while its demo plays (paintPrev). A drill met for the first
        time still shows its card first. */

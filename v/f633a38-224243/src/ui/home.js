@@ -114,7 +114,7 @@ function wireCells(root) {
       return show("home", { noAutoPick: true, picked: "bottom" });
     }
     if (ftue === "sing") {
-      toast("Tap Sing below to hum your first stitch!");
+      toast("Tap Sing below: every step you sing, the cat grows longer!");
       return;
     }
     openGarment(z, shownTime());
@@ -165,7 +165,7 @@ export function renderHome(root) {
   const activeCat = az ? singerLabel(S, St.singerAt(S, place, shown, az)) : "";
   const ftueBanner =
     ftue === "pick" ? `<div class="ftue-ribbon"><span>📖</span><p>The mountain mist is chilly on the judge’s ears. <b>Tap the Hat cat on the left</b> to choose it first.</p></div>` :
-    ftue === "sing" ? `<div class="ftue-ribbon"><span>🎵</span><p><b>${esc(activeCat || "Your Hat cat")}</b> is ready on the judge’s head. Tap <b>Sing</b> below to hum your first stitch.</p></div>` :
+    ftue === "sing" ? `<div class="ftue-ribbon"><span>🎵</span><p><b>${esc(activeCat || "Your Hat cat")}</b> is ready on the judge’s head. Tap <b>Sing</b> below: every step you sing, it grows longer.</p></div>` :
     ftue === "dress" ? `<div class="ftue-ribbon"><span>🧶</span><p>Look — <b>${esc(activeCat || "your Hat cat")} grew longer</b> on the judge’s head, still in bare fur! Tap its glowing box to add cozy yarn.</p></div>` : "";
   root.innerHTML = `
     <div class="home-art" id="home-scene"></div>

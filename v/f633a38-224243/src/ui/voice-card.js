@@ -68,7 +68,7 @@ export function openVoiceCard() {
     <div class="vc-grid">
       <div class="vc-stat"><em>${sum.bestBreath > 0 ? `${sum.bestBreath.toFixed(1)}s` : "–"}</em><span>Longest steady breath</span></div>
       <div class="vc-stat"><em>${sum.bestCombo > 0 ? `${sum.bestCombo}` : "–"}</em><span>Best notes in a row</span></div>
-      <div class="vc-stat gold"><em>✨ ${sum.goldSteps}</em><span>Gold stitches</span></div>
+      <div class="vc-stat gold"><em>✨ ${sum.goldSteps}</em><span>Gold steps</span></div>
       <div class="vc-stat"><em>🧶 ${sum.smoothed}</em><span>Folds smoothed</span></div>
     </div>
     ${compareSvg(sum.compare)}
