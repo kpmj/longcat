@@ -968,6 +968,9 @@ body { background: var(--sky, var(--soft)); }
 .zone-meter { position: absolute; top: 52px; right: 8px; z-index: 4; padding: 4px 10px; border-radius: 999px;
   font-size: 11.5px; font-weight: 800; background: #fffdf6; border: 1.6px solid #22304f; color: #22304f; pointer-events: none; }
 .lane-wrap.resting .judge-peek, .lane-wrap.resting .zone-meter { opacity: .28; }
+/* the cat's head is under them (a voice above the highest note, far to the right): they go pale so it is seen */
+.judge-peek, .zone-meter { transition: opacity .12s; }
+.judge-peek.away, .zone-meter.away { opacity: .16; }
 .zone-meter.ok { background: #e6f4e8; border-color: #2f8a4a; color: #236938; }
 .zone-meter.gold { background: #fff3c7; border-color: #c48e1a; color: #8c5c04; }
 
@@ -988,6 +991,31 @@ body { background: var(--sky, var(--soft)); }
 .judge-paddle.pop { animation: pad-pop .32s cubic-bezier(.25, 1.3, .45, 1); }
 @keyframes pad-pop { 0% { transform: translateY(18px) scale(.6) rotate(-4deg); opacity: 0; } 100% { transform: translateY(0) scale(1) rotate(7deg); opacity: 1; } }
 
+/* ---------- six trials of making a step a game (Dev tools, 2026-12-11; drill/fun.js, take-screen.js) ---------- */
+/* the prize: the hops of the set that can still win the scarf's tassel */
+.nb-hop.gold { stroke: #e8aa25; stroke-width: 3.2; opacity: 1; }
+/* the duet: what the judge sings before each answer, pale, lit while its note sounds */
+.nb-call { fill: #fffdf6; stroke: #8a7a68; stroke-width: 1.4; stroke-dasharray: 4 3; opacity: .8; pointer-events: none; }
+.nb-call.on { fill: #f6d98a; stroke: #b47a12; stroke-dasharray: none; opacity: 1; }
+/* the acting: from the third face on the judge sways with the beat (--sway: two beats of the step) */
+.judge-wrap.j-sway .judge-art { transform-origin: 50% 100%; animation: j-sway var(--sway, 1.3s) ease-in-out infinite; }
+@keyframes j-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+/* the reveal: a plain step's words are plain */
+.stitch-pop.plain { background: #fffdf6; border-color: #8a7a68; color: #4a3222; box-shadow: none; }
+/* the stop's animal by the judge */
+.turn-animal { position: absolute; left: 4px; bottom: 0; z-index: 3; width: 27%; max-width: 112px; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none;
+  animation: turn-in .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.turn-animal img { width: 100%; height: auto; display: block; }
+.turn-animal b { margin-bottom: 1px; padding: 2px 7px; border-radius: 8px; background: rgba(255, 253, 246, .94); border: 1.5px solid #22304f; font-size: 10.5px; line-height: 1.2; color: #22304f; white-space: nowrap; }
+.turn-animal.hop img { animation: turn-hop .3s ease-out; }
+.turn-animal.answer img { animation: turn-answer .8s ease-in-out; }
+@keyframes turn-in { 0% { transform: translateY(70%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes turn-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-7px); } }
+@keyframes turn-answer { 0%, 100% { transform: translateY(0) rotate(0deg); } 22% { transform: translateY(-13px) rotate(-5deg); } 55% { transform: translateY(-3px) rotate(4deg); } 78% { transform: translateY(-8px) rotate(-2deg); } }
+/* the drill's card: what there is to win on this step */
+.dc-prize { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: #6e4600; }
+@media (prefers-reduced-motion: reduce) { .judge-wrap.j-sway .judge-art, .turn-animal, .turn-animal.hop img, .turn-animal.answer img { animation: none; } }
+
 /* Lightweight Flow Mode auto-advance ribbon (Steps 1-4) */
 .flow-ribbon { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
   max-width: 440px; margin: 0 auto; background: #fffdf6; border: 2px solid #22304f; border-radius: 18px;
@@ -996,7 +1024,8 @@ body { background: var(--sky, var(--soft)); }
 .flow-top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
 .flow-top svg { flex: none; width: 40px; height: 40px; }
 .flow-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.flow-copy b { font-size: 13.5px; color: #22304f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the first line is how the step was sung ("5/5 on the note"): never cut off; it wraps if it must (2026-12-11) */
+.flow-copy b { font-size: 13.5px; line-height: 1.2; color: #22304f; }
 .flow-copy span { font-size: 11.5px; color: var(--muted); }
 .flow-acts { display: flex; align-items: center; gap: 5px; flex: none; }
 .flow-acts .btn.small { min-height: 34px; padding: 0 10px; font-size: 12.5px; }
@@ -1006,7 +1035,7 @@ body { background: var(--sky, var(--soft)); }
 /* the step just sung, shown while the next one's demo plays (a trial behind Dev tools, 2026-12-10: no countdown) */
 .flow-ribbon.prev { margin: 0; max-width: none; border-width: 1.5px; border-radius: 14px; box-shadow: 0 4px 12px rgba(34, 48, 79, .14); animation: none; }
 .flow-ribbon.prev .flow-top { padding: 4px 5px 4px 10px; gap: 6px; }
-.flow-ribbon.prev .flow-copy b { font-size: 12.5px; line-height: 1.2; }
+.flow-ribbon.prev .flow-copy b { font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-ribbon.prev .flow-copy span { font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-ribbon.prev .flow-acts .btn.small { min-height: 32px; padding: 0 9px; }
 /* the drill's card: this drill's demo on or off (the same trial) */

@@ -130,7 +130,15 @@ export const visiting = (S = app.S, place = S.here) => !reachedTimes(S, place).i
 function singButton() {
   const S = app.S, place = S.here;
   if (!currentTime(S, place)) return { big: "Mix", small: "a postcard", label: "Mix a postcard", go: () => show("wardrobe", { tab: "dress" }) };
-  if (S.ftue === "pick") return { big: "Pick", small: "the Hat cat", label: "Tap the Hat cat on the left first", go: () => { if (app.screen !== "home") show("home", { noAutoPick: true }); else { hopCat($("#home-scene"), "bottom"); toast("Tap the glowing Hat cat box on the left!"); } } };
+  if (S.ftue === "pick") return { big: "Pick", small: "the Hat cat", label: "Tap the Hat cat on the left first", go: () => {
+    if (app.screen !== "home") return show("home", { noAutoPick: true });
+    /* "Pick the Hat cat" picks the Hat cat: the button presses the glowing box for the player. It used to hop the
+       cat and say a sentence, and nothing else (the feedback of 2026-12-07 and 2026-12-11). Only if the box is not
+       there does it still say where to tap. */
+    const cell = document.querySelector('.home-cell[data-zone="bottom"]');
+    if (cell) return cell.click();
+    hopCat($("#home-scene"), "bottom"); toast("Tap the glowing Hat cat box on the left!");
+  } };
   const nt = nextTake(S, place);
   if (!nt) return { big: "Pick", small: "a garment", label: "Pick a garment", go: () => (app.screen === "home" ? app.screens.home.openPicker() : show("home")) };
   return { big: "Sing", small: `step ${nt.step}`, label: `Sing step ${nt.step}, ${nt.drill.name}`, go: () => {

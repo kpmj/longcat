@@ -10,8 +10,12 @@ import { isNativeIos } from "../native.js";
 import { openMic, closeMic, micReady, micGranted, micMode, micInfo } from "../audio/mic.js";
 import * as St from "../state.js";
 import { treatLine } from "./cats.js";
-import { planTake, planFinale, underChords, HEAD_DELAY } from "../drill/drills.js";
+import { planTake, planFinale, underChords, duetPlan, HEAD_DELAY } from "../drill/drills.js";
 import { finishOf, finishName } from "../drill/finish.js";
+import { riseTier, celebration, prizeSpot, prizeNow, prizeWords, actStage, ACT_FACES, ACT_SWAY, animalTurn } from "../drill/fun.js";
+import { finishMark } from "../art/print/marks.js";
+import { yarnOf } from "../art/print/yarn.js";
+import { PICTURES, inLight } from "../art/pictures.js";
 import { createTake, stepTake, skipDemo, currentIndex, ticksIn, DEMO_LEAD, latOf, sungTime, sungIndex } from "../drill/take.js";
 import { takeMood } from "../drill/grade.js";
 import { steadiness, steadyLine } from "../drill/steady.js";
@@ -21,12 +25,12 @@ import { laneShape, laneInside, onChart, sweepSeconds, sweepView, FAR_DRAW, OUTL
 import { demoNote, prepareDemo, pianoChord, preparePiano, click, tick, placeSfx, chime, audioContext, now, heardItself, wakeAudio, rebuildAudio, audioRunning, audioState, audioDelay, holdAudio, markAudioStale, audioSettled, setBoost, prepareDrill, setDrillFiles, endDrill } from "../audio/synth.js";
 import { notesNear, farFromPhrase, UNDER_REACH } from "../audio/self.js";
 import { keepTake } from "../drill/pitchlog.js";
-import { musicQuiet } from "../audio/ambient.js";
+import { musicQuiet, tapSound, prepareTaps } from "../audio/ambient.js";
 import { demoVoice } from "../audio/demo-voices.js";
 import { comboTier, nextCombo } from "./combo.js";
 import { TUTORIAL_FACES, NOTE_FACE, NOTE_WORD, NOTE_GLYPH, garmentName, placeById, STEPS, ZONES, drillCard, drillKey, timeById } from "../content.js";
 import { noteName } from "../audio/pitch.js";
-import { tip, hideTip } from "./tips.js";
+import { tip, hideTip, tipUp } from "./tips.js";
 import { micBlocked } from "./onboarding.js";
 import { openMicTest } from "./settings.js";
 import { buzz } from "./haptic.js";
@@ -250,7 +254,7 @@ function laneNotes(plan, zone = "") {
       } else if (zone === "scarf") {
         /* Dotted bouncy hop-arc arching smoothly from stone center-right to next stone center-left */
         const a = agilityArc(plan, i);
-        if (a) links += `<path class="nb-hop" d="M${a.x1.toFixed(1)} ${a.y0.toFixed(1)}Q${a.mx.toFixed(1)} ${a.cy.toFixed(1)} ${a.x2.toFixed(1)} ${a.y1.toFixed(1)}"/>`;
+        if (a) links += `<path class="nb-hop" data-i="${i}" d="M${a.x1.toFixed(1)} ${a.y0.toFixed(1)}Q${a.mx.toFixed(1)} ${a.cy.toFixed(1)} ${a.x2.toFixed(1)} ${a.y1.toFixed(1)}"/>`;
       }
     }
     return `<g class="nb" id="nb-${i}" data-w="${w.toFixed(1)}"><rect class="nb-base" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${BLOCK_H}" rx="${rx}"/><rect class="nb-fill" id="nbf-${i}" x="${x.toFixed(1)}" y="${(y - BLOCK_H / 2).toFixed(1)}" width="0" height="${BLOCK_H}" rx="${rx}"/></g>`;
@@ -421,6 +425,125 @@ function hidePrev() {
   if (rib && rib.classList.contains("prev")) { rib.hidden = true; rib.classList.remove("prev"); rib.innerHTML = ""; for (const k of ["top", "left", "right", "bottom"]) rib.style[k] = ""; }
 }
 
+/* ---------- six trials of making a step a game, behind Dev tools (the designer, 2026-12-11) ----------
+   the designer picked 「做成開關」 for all six on the board docs/design/longcat-drills-fun.md. Each is off for every player
+   and has its own switch (state.js tryFun); the rules are in drill/fun.js, the rest is written where it happens:
+   the reveal in finish(), the rise in showCombo(), the acting in onNoteEnd(). Here: the prize on the note area, the
+   stop's animal by the judge, and the judge's calls in a duet. `R.fun` says which are on for this take: none in the
+   first step of all, the warm-up or the ending's melody. */
+
+/* 二 (`prize`): the garment's finish, drawn small where this take can win it (fun.js prizeSpot), in the garment's
+   own colours. It sits there from the first frame of the demo. Won, it hops to the cat's head and rides there to
+   the end of the take, where the piece that flies to the judge carries it (finish()). No longer to be won, it
+   fades: nothing is shown in its place. The judging is finish.js finishOf's: this only looks where it will look. */
+const PRIZE_SIZE = 2.3, PRIZE_FLY = 0.42, PRIZE_FADE = 0.4;
+function prizeSync() {
+  const Z = R.prize;
+  if (!Z || Z.state !== "open") return;
+  const verdicts = R.plan.notes.map((_, k) => R.T.live[k] && R.T.live[k].verdict);
+  let steady = [];
+  if (Z.zone === "top") { try { steady = steadiness(R.T.frames, R.plan, latOf(R.T)).notes; } catch { /* nothing judged */ } }
+  const now = prizeNow(Z, R.plan, verdicts, steady);
+  if (now.state === "won") {
+    Z.state = "won"; Z.since = wall(); Z.from = { x: Z.px ?? R.headX, y: Z.py ?? R.headY };
+    buzz("medium");
+    showZoneMeter(`🧶 The ${Z.kind} is yours!`, "gold", 1800);
+  } else if (now.state === "gone") { Z.state = "gone"; Z.since = wall(); }
+  else { Z.at = now.at; Z.set = now.set ?? null; }
+  /* the scarf: the hops of the set that can still win the tassel are gold; a note that got away sends the gold on
+     to the next set */
+  if (Z.zone === "scarf") {
+    const rep = Z.state === "open" && Z.set != null ? R.plan.reps[Z.set] : null;
+    document.querySelectorAll("#lane-notes .nb-hop").forEach((el) => { const i = Number(el.dataset.i); el.classList.toggle("gold", !!rep && i >= rep.i0 && i < rep.i0 + rep.n); });
+  }
+}
+function drawPrize(origin, hx) {
+  const Z = R.prize, el = document.getElementById("lane-prize");
+  if (!Z || !el) return;
+  Z.last = { origin, hx };
+  let x, y, o = 1;
+  if (Z.state === "open" && Z.at != null) {
+    const sp = noteSpan(R.plan, Z.at, R.ctx.zone);
+    /* the hat's pompom sits on its note; the top's bobble on the end of its last long note; the scarf's tassel
+       hangs after the last stone of the set */
+    if (Z.zone === "scarf") { x = origin + sp.x + sp.w + 11; y = sp.y - 12; }
+    else if (Z.zone === "top") { x = origin + sp.x + sp.w - 30; y = sp.y - BLOCK_H / 2 - 9; }
+    else { x = origin + sp.x + sp.w / 2; y = sp.y - BLOCK_H / 2 - 10; }
+    if (!lessMotion()) y += Math.sin(wall() * 3.2) * 1.4;
+    Z.px = x; Z.py = y;
+  } else if (Z.state === "won") {
+    const u = lessMotion() ? 1 : Math.min(1, (wall() - Z.since) / PRIZE_FLY), k = u * u * (3 - 2 * u);
+    const tx = hx + 1, ty = R.headY - (Z.kind === "tassel" ? 34 : 22);
+    x = Z.from.x + (tx - Z.from.x) * k; y = Z.from.y + (ty - Z.from.y) * k - Math.sin(Math.PI * u) * 20;
+  } else if (Z.state === "gone" && Z.px != null) {
+    o = 1 - Math.min(1, (wall() - Z.since) / PRIZE_FADE);
+    x = Z.px; y = Z.py + (1 - o) * 6;
+  }
+  if (x == null || o <= 0) { if (el.firstChild) el.innerHTML = ""; return; }
+  const yarn = yarnOf(R.g.yarn), tone = yarn ? { main: yarn.a, alt: yarn.b } : {};
+  el.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${PRIZE_SIZE})" opacity="${o.toFixed(2)}">${finishMark(Z.kind, { x: 0, y: 0, tx: 1, ty: 0 }, 0, tone, 1)}</g>`;
+}
+
+/* the take is over and nothing on the note area is drawn again: the prize is put where its hop or its fading was
+   taking it (a prize won on the last note would stand in the air through the reveal) */
+function settlePrize() {
+  const Z = R.prize;
+  if (!Z || !Z.last || Z.state === "open") return;
+  Z.since = -1e9;
+  drawPrize(Z.last.origin, Z.last.hx);
+}
+
+/* 五 (`animal`): the stop's animal by the judge for a step whose drill is the stop's own (fun.js animalTurn). It
+   comes up as the take is drawn, hops when a note lands, and answers once the step is knitted (finish()), with its
+   own call: after the singing, never while the microphone is read. Its picture is the one Home shows, lit for the
+   time of day. */
+function paintTurn() {
+  const el = document.getElementById("turn-animal"), A = R.turn;
+  const pic = A && PICTURES[A.picture[0]] && inLight(PICTURES[A.picture[0]][A.picture[1]], R.ctx.time);
+  if (!el || !pic) return;
+  el.innerHTML = `<b>The ${esc(A.name)}’s round</b><img src="${esc(pic.href)}" alt="" draggable="false">`;
+  el.hidden = false;
+  try { prepareTaps(); } catch { /* its call is fetched when it is first wanted */ }
+}
+function hopTurn(kind = "hop") {
+  const el = document.getElementById("turn-animal");
+  if (!el || el.hidden) return;
+  el.classList.remove("hop", "answer"); void el.offsetWidth; el.classList.add(kind);
+}
+
+/* 六 (`duet`, drills.js duetPlan): what the judge sings before each answer. The blocks are pale and stand where the
+   cat's head is as each note sounds (the head is `T.delay` behind the beat while a take is sung); each lights while
+   its note sounds. The notes are sung by the demo voice, booked on the audio clock as the demo is, and written
+   down for the self-hearing filter like every demo note, so the judge is never taken for the singer. */
+function laneCalls(plan) {
+  const d = R.T.delay;
+  return (plan.calls || []).map((c, k) => c.notes.map((n, j) => {
+    const x = (n.s - d) * R.pxs, w = Math.max(12, (n.e - n.s) * R.pxs - 4), y = yOf(n.midi);
+    return `<rect class="nb-call" id="nc-${k}-${j}" x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" width="${w.toFixed(1)}" height="22" rx="11"/>`;
+  }).join("")).join("");
+}
+function playCalls() {
+  const P = R.plan, T = R.T, C = P.calls || [];
+  while (R.callK < C.length && T.t >= C[R.callK].t - 0.1) {
+    const c = C[R.callK++], zero = clock() - T.t; // the audio clock's time at the take's 0
+    /* after a pause the notes already sung are not sung again */
+    for (const n of c.notes) if (n.s >= T.t - 0.02) R.nodes.push(demoNote(R.demoKind, zero + n.s, n.midi, n.e - n.s, P.syl));
+  }
+}
+/* the call being sung (or none): its round over the note area, its blocks lit, the judge's small face singing */
+function duetView() {
+  const P = R.plan, T = R.T, C = P.calls || [];
+  const k = C.findIndex((c) => T.t >= c.t - 0.05 && T.t < c.e + 0.05);
+  if (k !== R.calling) {
+    R.calling = k;
+    document.querySelectorAll("#lane-calls .nb-call.on").forEach((el) => el.classList.remove("on"));
+    const el = document.getElementById("set-label");
+    if (el) { const r = k >= 0 ? P.reps[C[k].rep] : null; el.textContent = r ? `Round ${C[k].rep + 1} of ${P.reps.length}${r.dir === "up" ? " ↑" : r.dir === "down" ? " ↓" : ""}` : ""; }
+    if (k >= 0) paintPeek("neutral", "♪");
+  }
+  if (k >= 0) C[k].notes.forEach((n, j) => document.getElementById(`nc-${k}-${j}`)?.classList.toggle("on", T.t >= n.s && T.t < n.e));
+}
+
 /* Every take plays the phrase once before the count (of a climbing drill, its first round). For a few hours on
    2026-11-24 a drill met before gave its first note only; the designer, after playing it: "The demo is too short. The player
    doesn't know what notes to sing next. It will need to play out one sequence at least." "Skip demo" is still in
@@ -434,21 +557,29 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   clearTimeout(quickCueTimer); quickCueTimer = 0;
   audioContext(); // inside the tap that opened this screen, so the browser lets sound start
   const isFinale = !!ctx.finale;
-  const plan = isFinale
-    ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
-    : planTake({ step: ctx.step, place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
   /* a drill met for the first time shows its card before anything sounds; skip during the very first FTUE guided step so singing feels effortless */
   const ftueFirst = S.ftue === "sing" && ctx.step === 1 && !retake;
+  /* the six trials of 2026-12-11 (drill/fun.js), each by its own switch: never in the first step of all, the
+     warm-up or the ending's melody */
+  const F = isFinale || ftueFirst || onboardWarmup ? {} : St.funOn(S);
+  const asked = isFinale
+    ? planFinale({ place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge })
+    : planTake({ step: ctx.step, place: ctx.place, time: ctx.time, zone: ctx.zone, range: S.settings.range, nudge: S.settings.nudge, seed: ctx.seed });
+  /* the trial `duet`: the judge sings every set before the singer does (drills.js duetPlan) */
+  const plan = F.duet ? duetPlan(asked) : asked;
   const withCard = !isFinale && !ftueFirst && (card || (!St.heardDrill(S, drillKey(plan.drill)) && !carded && !retake));
   /* the trial `tryWait`: this drill's demo is off, by the player's own switch on its card (state.js demoOff) */
   const noDemo = !isFinale && !ftueFirst && !onboardWarmup && St.demoOff(S, drillKey(plan.drill));
   /* the trial `tryMark`: a run of notes is counted inside one take. It used to run on from take to take, so every
      take began in rainbow and confetti and the number meant nothing ("5679 in a row", the play test of 2026-12-10). */
   if (St.tryMark(S)) app.combo = 0;
+  if (F.rise) app.combo = 0; // the trial `rise`: the one counter left is this step's
+  const quiet = noDemo && !plan.duet; // in a duet the demo is the first call: it is always sung
   const g = St.garmentSpec(S, ctx.place, ctx.time, ctx.zone);
   R = {
     ctx, retake, outcome, plan, isFinale, onboardWarmup, skipDemoOnce: !!skipDemoOnce, keepMic: !!keepMic,
-    noDemo, ledIn: false, under: [], underK: 0, underVol: 0, underGuard: null, pianoIn: false,
+    noDemo: quiet, ledIn: false, under: [], underK: 0, underVol: 0, underGuard: null, pianoIn: false,
+    fun: F, goods: 0, actRun: 0, act: -1, prize: null, turn: null, callK: 0, calling: -1,
     T: createTake(plan, { delay: headDelay(S) }), geo: null, g, raf: 0, last: 0, nodes: [],
     face: "neutral", faceUntil: 0, mood: "listen", moodUntil: 0, headY: MID_Y, marks: [], silentFor: 0,
     started: false, flash: null, gridOn: null, tier: 0, ticked: -1, raw: [], round: -1, cue: 0,
@@ -480,7 +611,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
         <span class="psegs" aria-hidden="true">${segs}</span>
         <span class="sub">${esc(plan.drill.name)}${plan.reps.length > 1 ? ` × ${plan.reps.length}` : ""} · “${esc(plan.syl)}” · ${esc(zoneBadge)}</span>
       </button>
-      <button class="btn ghost skip" data-act="skip"${noDemo ? " hidden" : ""}>Skip demo</button>
+      <button class="btn ghost skip" data-act="skip"${quiet ? " hidden" : ""}>Skip demo</button>
       ${plan.reps.length > 1 ? `<button class="icon-btn pause" data-act="pause" aria-label="Pause" hidden><i></i><i></i></button>` : ""}
     </header>
     <div class="lane-wrap" id="lane-wrap" data-zone="${esc(ctx.zone || "scarf")}"${isFinale ? ' data-finale="1"' : ""}></div>
@@ -490,6 +621,7 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
       <div class="combo-chip" id="combo" hidden></div>
       <div class="judge-paddle" id="judge-paddle" hidden>10</div>
       <div class="stitch-pop" id="stitch-pop" hidden>+1 stitch knitted! 🧶</div>
+      <div class="turn-animal" id="turn-animal" aria-hidden="true" hidden></div>
     </div>
     <div class="flow-ribbon" id="flow-ribbon" hidden></div>
     `;
@@ -500,15 +632,20 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
   MID_Y = H / 2;
   R.geo = geometry(plan);
   R.headY = yOf(plan.notes[0].midi);
+  const spot = F.prize ? prizeSpot({ zone: ctx.zone, plan }) : null;
+  R.prize = spot ? { ...spot, state: "open", at: null, set: null } : null;
+  R.turn = F.animal ? animalTurn({ place: ctx.place, plan }) : null;
   const grid = laneGrid(plan, ctx.zone, S.voice);
   wrap.innerHTML = `
       <svg class="lane" id="lane" viewBox="0 0 ${W} ${H}" aria-label="Lane">
         <rect width="${W}" height="${H}" class="lane-bg"/>
         <g id="lane-grid">${grid.lines}</g>
         <g id="lane-notes">${laneNotes(plan, ctx.zone)}</g>
+        <g id="lane-calls">${plan.duet ? laneCalls(plan) : ""}</g>
         <line id="playhead" x1="${R.headX}" y1="14" x2="${R.headX}" y2="${H - 14}" class="playhead"/>
         <g id="lane-line"></g>
         <g id="lane-labels">${laneLabels(plan, ctx.zone)}</g>
+        <g id="lane-prize"></g>
         <g id="lane-tether"></g>
         <polyline class="cat-trail" id="lane-trail" points=""/>
         <g id="lane-cat"></g>
@@ -552,7 +689,9 @@ function render(root, { ctx, retake = false, outcome = null, card = false, carde
     root.append(c);
     R.fx = makeFx(c, { width: innerWidth, height: innerHeight });
   }
-  R.tier = comboTier(app.combo || 0);
+  R.tier = F.rise ? 0 : comboTier(app.combo || 0);
+  if (R.prize) prizeSync();
+  if (R.turn) paintTurn();
   paintJudge();
   paintPeek("neutral", "👂");
   showCombo(app.combo || 0, false);
@@ -593,6 +732,7 @@ function openCard() {
     ${d.place ? `<p class="dc-own">Only ${esc(placeById(d.place).at)}</p>` : ""}
     <div class="dc-fig">${cardFigure(P)}<b>“${esc(P.syl)}”</b><span>starts on ${noteName(P.notes[0].midi)}${rounds}</span></div>
     ${words ? `<div class="dc-words"><p class="eyebrow">GOAL</p><p class="dc-goal">${esc(words.goal)}</p><p class="eyebrow">HOW</p><p>${esc(words.how)}</p></div>` : ""}
+    ${R.prize ? `<p class="dc-prize">🧶 ${esc(prizeWords(R.prize))}</p>` : ""}
     ${St.tryWait(S) && !fresh ? `<label class="toggle dc-demo"><input type="checkbox" data-a="demo" ${St.demoOff(S, drillKey(d)) ? "" : "checked"}><span>Play the demo before I sing this one<small>Off: the count gives the first note, then Go.</small></span></label>` : ""}
     <div class="row onward"><button class="btn dc-hear" data-a="hear">▶ Hear it</button><button class="btn primary" data-a="start">Start</button></div>`,
     { onClose: () => { stopPreview(); keepMicNext = false; stop(); show("home"); } });
@@ -655,7 +795,8 @@ async function start() {
   /* Kick off all audio asset fetches (first-round demo voice, piano chords, drill percussion) immediately in
      parallel so network work overlaps with fading out Home's music and waking the audio session! */
   audioContext();
-  const demoMidis = R.plan.notes.slice(0, R.plan.demoCount).map((n) => n.midi);
+  /* (a duet sings every set, so it needs the voice at every pitch of the take) */
+  const demoMidis = R.plan.duet ? [...new Set(R.plan.notes.map((n) => n.midi))] : R.plan.notes.slice(0, R.plan.demoCount).map((n) => n.midi);
   const cueMidis = R.plan.cues.map((c) => c.midi).filter((m) => m != null);
   const demoP = prepareDemo(app.S.dev.demoVoice, R.plan.syl, demoMidis);
   if (cueMidis.length) prepareDemo(app.S.dev.demoVoice, R.plan.syl, cueMidis).catch(() => {});
@@ -872,6 +1013,9 @@ function pause() {
   while (R.cue > 0 && C[R.cue - 1].t + C[R.cue - 1].dur > R.T.t) R.cue--;
   /* and so is what is left of the chord under the set (the trial `tryChord`) */
   while (R.underK > 0 && R.under[R.underK - 1].t + R.under[R.underK - 1].dur > R.T.t) R.underK--;
+  /* and the judge's call in a duet: the notes of it still to come (playCalls) */
+  const calls = R.plan.calls || [];
+  while (R.callK > 0 && calls[R.callK - 1].e > R.T.t) R.callK--;
   hint("", "");
   const wrap = document.getElementById("lane-wrap");
   if (!wrap) return;
@@ -1089,9 +1233,14 @@ function paintFx(tier) {
 }
 function showCombo(n, live = true) {
   const chip = document.getElementById("combo");
-  const tier = comboTier(n);
+  /* the trial `rise` (drill/fun.js riseTier): the sky fills by how much of THIS step has landed, a quarter, a half,
+     three quarters, all of it, so every step rises once from its first note to its last; and of the three counters
+     of the same run the one in the corner of the note area is left (this chip is put away). With the trial `reveal`
+     too, the last rise is the reveal's (finish()). */
+  const rise = !!R.fun.rise;
+  const tier = rise ? Math.min(riseTier(R.goods, R.plan.notes.length), R.fun.reveal ? 3 : 4) : comboTier(n);
   if (chip) {
-    chip.hidden = n < 3;
+    chip.hidden = rise || n < 3;
     chip.dataset.tier = String(tier);
     chip.textContent = `${n} in a row`;
     if (live && n >= 3) { chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump"); }
@@ -1142,6 +1291,20 @@ function onNoteEnd(i, r) {
   R.maxCombo = Math.max(R.maxCombo || 0, app.combo);
   setFace(NOTE_FACE[v], 99); // the face stays until the next note says otherwise
   setLevel(v);
+  if (v === "good") R.goods++;
+  /* the trial `acting` (drill/fun.js actStage): through a clean run the judge cannot keep its face, an ear first,
+     then the head, the eyes, a nod with the beat, and the whole step clean breaks it on the last note. A close note
+     holds the face it had; an off note and it pulls itself together (the note's own face, as always). The faces
+     change only here, between notes. With the trial `reveal` the last one is the reveal's. */
+  let act = -1;
+  if (R.fun.acting) {
+    R.actRun = v === "good" ? R.actRun + 1 : v === "mid" ? R.actRun : 0;
+    if (v === "good") act = Math.min(actStage(R.actRun, R.plan.notes.length), ACT_FACES.length - (R.fun.reveal ? 2 : 1));
+    if (v !== "mid") R.act = act;
+    if (act >= 0) setFace(ACT_FACES[act], 99);
+    const jw = document.getElementById("judge-wrap");
+    if (jw) { jw.style.setProperty("--sway", `${(R.plan.beat * 2).toFixed(2)}s`); jw.classList.toggle("j-sway", R.act >= ACT_SWAY && !lessMotion()); }
+  }
   showCombo(app.combo);
   R.mood = v === "good" ? "smug" : v === "off" ? "wide" : "squint";
   R.moodUntil = R.T.t + 0.75;
@@ -1154,13 +1317,18 @@ function onNoteEnd(i, r) {
   /* Deadpan capybara comedy reactions in gaze + bottom stage + zone celebrations */
   if (v === "good") {
     buzz(app.combo >= 8 ? "medium" : "light");
-    if (app.combo >= 8) { paintPeek("score10", `🏆 10`); reactJudge("score10"); }
-    else if (app.combo >= 3) { paintPeek("pleased", `🔥 ×${app.combo}`); reactJudge("nod"); }
-    else { paintPeek("pleased", "✓"); }
+    /* (the trials: the 10 is the reveal's to hold up, and the judge's own acting is not cut short by it) */
+    const pf = act >= 0 ? ACT_FACES[act] : "pleased";
+    if (app.combo >= 8 && !R.fun.reveal && act < 0) { paintPeek("score10", `🏆 10`); reactJudge("score10"); }
+    else if (app.combo >= 3) { paintPeek(pf, `🔥 ×${app.combo}`); reactJudge("nod"); }
+    else { paintPeek(pf, "✓"); }
+    if (R.turn) hopTurn();
     if (R.ctx.zone === "scarf") {
       R.agilityRun = (R.agilityRun || 0) + 1;
       spawnRipple((R.headX || PLAY_X) / W, yOf(n.midi) / H);
-      showZoneMeter(R.agilityRun >= 3 ? `⚡ ×${R.agilityRun} bouncy!` : `🐾 light hop!`, R.agilityRun >= 3 ? "gold" : "ok", 900);
+      /* (the trial `rise`: the run is counted in one place, the corner's face) */
+      const run = R.agilityRun >= 3 && !R.fun.rise;
+      showZoneMeter(run ? `⚡ ×${R.agilityRun} bouncy!` : `🐾 light hop!`, run ? "gold" : "ok", 900);
     }
     if (R.ctx.zone === "top") popBigBubble();
     /* Hat (Range mode): celebrate breaking personal cleanest high/low note on the spot */
@@ -1194,6 +1362,7 @@ function onNoteEnd(i, r) {
     else R.fx.add(puff({ x, y, colours: ["#6fc17c", "#f6efe0", v === "good" ? "#ebb229" : "#f3c95c"], count: v === "good" ? 9 : 5, stars: v === "good" ? 2 : 0 }));
   }
   document.getElementById(`nl-${i}`)?.classList.add("done"); // the mark is drawn above the cat instead
+  if (R.prize) prizeSync(); // the trial `prize`: has this note won it, or put it out of reach?
 }
 
 /* The metronome runs under the demo and the singing (the designer, 2026-11-13: "add the 節拍器 in the background the
@@ -1253,7 +1422,7 @@ function loop() {
     if (h.ready && (t - h.a0 >= 0.12 || w - h.w0 > 1.5)) {
       R.hold = null; R.stall = 0;
       R.micDelay = audioDelay();
-      countdown("Ready"); hint("", "sing as the notes reach the line");
+      countdown("Ready"); hint("", tipUp() ? "" : "sing as the notes reach the line");
     } else {
       if (!h.told && w - h.since > 0.8) { h.told = true; hint("", "waiting for the microphone…"); }
       dt = 0;
@@ -1285,7 +1454,7 @@ export function frame(dt) {
   for (const e of evs) {
     if (e.type === "demo-note") hint("Listen first", P.reps.length > 1 ? `Then ${P.reps.length} rounds: ${wayWords(P)}` : `${P.drill.name} · ${noteName(P.notes[e.i].midi)}`);
     else if (e.type === "phase" && e.phase === "count") onCount();
-    else if (e.type === "beat") { const w = ["3", "2", "1", "Go"][e.k - (P.countBeats - 4)] || ""; countdown(w, w === "Go"); hint("", R.noDemo ? "no demo: the first note, then Go" : "sing as the notes reach the line"); }
+    else if (e.type === "beat") { const w = ["3", "2", "1", "Go"][e.k - (P.countBeats - 4)] || ""; countdown(w, w === "Go"); hint("", R.noDemo ? "no demo: the first note, then Go" : tipUp() ? "" : "sing as the notes reach the line"); } // (a one-time tip's bubble sits where this line is: not both)
     else if (e.type === "phase" && e.phase === "sing") {
       hint("Sing", `“${P.syl}”`); hideTip();
       hidePrev(); // the step before this one has had its say (the trial `tryWait`)
@@ -1306,6 +1475,7 @@ export function frame(dt) {
     /* a rest between rounds is not the singer being silent: without this, "Sing out" flashed as every round began */
     if (ts > rep.e || ts < rep.s) R.silentFor = 0;
     if (many) { focusRound(k); playCues(); }
+    if (P.duet) { playCalls(); duetView(); }
     /* The rest between two sets counts in as the start of the take does (the designer's 乙 on the simpler-drills board,
        2026-11-28, after "the transition between sets inside the drill is not very clear"): the note area dims, the
        set to come stands over it ("Round 2 of 3 ↑"), and 3, 2, 1, Go come on the beats before it, the two chords on
@@ -1317,13 +1487,16 @@ export function frame(dt) {
     if (prev && T.t > prev.e && T.t < rb.s) {
       const left = Math.ceil((rb.s - T.t) / P.beat - 1e-6);
       if (rb.s - left * P.beat > prev.e - 1e-6) word = ["", "Go", "1", "2", "3"][left] || "";
+      if (P.duet && left !== 1) word = ""; // a duet's rest holds the judge's call: only Go, on the beat before the answer
     }
     if (word !== (R.restWord || "")) { R.restWord = word; countdown(word, word === "Go"); }
-    if (many) restView(prev && T.t > prev.e && T.t < rb.s - P.beat ? kb : -1, P.reps.filter((r) => T.t >= r.s - P.beat).length);
+    /* (in a duet the note area is not dimmed: the judge's call is on it, duetView) */
+    if (many) restView(!P.duet && prev && T.t > prev.e && T.t < rb.s - P.beat ? kb : -1, P.reps.filter((r) => T.t >= r.s - P.beat).length);
     /* one thing at a time: a note's verdict, or where the next round starts, or that nothing is heard. "Sing" is
        said as the singing begins and then goes; it used to sit there for the whole take */
     if (R.flash && T.t < R.flash.until) hint(R.flash.text, "", R.flash.level);
-    else if (resting) hint(dirWords(P, rep), `from ${noteName(P.notes[rep.i0].midi)}`);
+    else if (R.calling >= 0) hint("Listen", `then you, from ${noteName(P.notes[P.reps[P.calls[R.calling].rep].i0].midi)}`);
+    else if (resting) hint(P.duet ? "Your turn" : dirWords(P, rep), `from ${noteName(P.notes[rep.i0].midi)}`);
     else if (R.silentFor > 1.4 && ts < rep.e) hint("Sing out", "the judge can’t hear you yet"); // never in the rest between rounds
     else if (ts < 1.2 && !R.marks.length) hint("Sing", `“${P.syl}”`);
     else hint("", "");
@@ -1375,6 +1548,7 @@ function draw(v, dt = 1 / 60) {
   const notes = document.getElementById("lane-notes");
   if (notes) notes.setAttribute("transform", `translate(${shift.toFixed(1)} 0)`);
   document.getElementById("lane-labels")?.setAttribute("transform", `translate(${shift.toFixed(1)} 0)`);
+  if (P.duet) document.getElementById("lane-calls")?.setAttribute("transform", `translate(${shift.toFixed(1)} 0)`);
   const ph = document.getElementById("playhead");
   if (ph) { ph.setAttribute("x1", hx.toFixed(1)); ph.setAttribute("x2", hx.toFixed(1)); }
   /* What is drawn of the voice (the designer, 2026-11-27: the line was a mess; a line thinner than the note's button,
@@ -1546,6 +1720,15 @@ function draw(v, dt = 1 / 60) {
     tf = `rotate(${(sp * 5.5).toFixed(2)}) scale(${(1 - .06 * st + .05 * sq).toFixed(3)} ${(1 + .1 * st - .06 * sq).toFixed(3)})`;
   }
   if (el) el.innerHTML = laneCatSvg({ subs: [], threads: [], head: { x: hx, y: R.headY + bob, dir: 1, tf }, tail: null, look: R.g.look, yarn: R.g.yarn, kind: R.g.kind, animal: R.g.animal, mood, marks, mouth });
+  if (R.prize) drawPrize(shift, hx);
+  /* The head under the judge's small face in the corner (a voice above the highest note, far to the right): the
+     face and the pill under it go pale, so the head is seen through them (the feedback of 2026-12-11, bug 2). */
+  const under = hx > W - 112 && R.headY < 96;
+  if (under !== !!R.peekAway) {
+    R.peekAway = under;
+    document.getElementById("judge-peek")?.classList.toggle("away", under);
+    document.getElementById("zone-meter")?.classList.toggle("away", under);
+  }
 }
 
 function wireTouch(root) {
@@ -1647,6 +1830,57 @@ function growBeat({ J, ctx, grade, spec, wear, land, onLand, done, gold = false,
   later(landAt + GROW_BEAT.grow + GROW_BEAT.hold, () => { growPending = false; growTimers = []; done(); });
 }
 
+/* 一 (the trial `reveal`, drill/fun.js celebration): THE END OF A STEP IS A REVEAL. Until now the gold frame and
+   "+1 stitch knitted!" came with every counted step, so a step sung well had nothing left to be given. With the
+   trial on, the last note is followed by a hold: the judge's face goes blank, the sky round it clears, nothing
+   moves for about three quarters of a beat. Then the judge answers, in one of three sizes:
+     plain  a nod
+     prize  the garment's finish was won: stars and a slow clap
+     gold   every note landed: paper, music, the 10 held up
+   and only then the piece flies and the cat grows (growBeat), as long as ever and with the same treats: those are
+   the step's. The size is said again where the piece lands (landKnit in finish()): the gold frame is the gold
+   step's alone, and the plain step's words are plain. Nothing here reads the microphone; no sound is added. With
+   reduced motion there is no hold, only the size. The numbers are mine: nobody has felt them. */
+export const REVEAL = { hold: 0.75, min: 420, max: 640, show: 560 }; // hold: beats of the step's own tempo, within min..max ms
+const REVEAL_FACE = { plain: "nod", prize: "slow-clap", gold: "score10" };
+function revealBeat({ J, size, beat, done }) {
+  cancelGrow();
+  const jw = document.getElementById("judge-wrap");
+  if (!jw) return done();
+  growPending = true;
+  const alive = () => growPending && app.screen === "take" && document.getElementById("judge-wrap") === jw;
+  const later = (ms, fn) => growTimers.push(setTimeout(() => { if (alive()) fn(); }, ms));
+  const fx = document.getElementById("fx"), pad = document.getElementById("judge-paddle"), peek = document.getElementById("judge-peek");
+  /* the hold */
+  if (fx) fx.classList.add("ending");
+  if (pad) pad.hidden = true;
+  jw.dataset.level = "";
+  jw.classList.remove("j-sway", "j-nod", "j-wobble", "stitch-glow");
+  J.face = "neutral"; J.tier = 0;
+  paintJudge(J);
+  if (peek) peek.innerHTML = faceIconSvg("neutral", { size: 34 });
+  hint("", "");
+  const hold = Math.max(REVEAL.min, Math.min(REVEAL.max, beat * REVEAL.hold * 1000));
+  later(hold, () => {
+    J.face = REVEAL_FACE[size] || "nod"; J.tier = size === "gold" ? 4 : 0;
+    paintJudge(J);
+    if (peek) { peek.innerHTML = faceIconSvg(J.face, { size: 34 }); peek.classList.remove("pop"); void peek.offsetWidth; peek.classList.add("pop"); }
+    if (fx) {
+      fx.classList.remove("ending", "burst");
+      fx.innerHTML = size === "gold" ? FX[1]() + FX[2]() + FX[4]() : size === "prize" ? FX[1]() : "";
+      fx.dataset.tier = size === "gold" ? "4" : size === "prize" ? "1" : "0";
+      if (size !== "plain") { void fx.offsetWidth; fx.classList.add("burst"); }
+    }
+    if (size === "gold" && pad) { pad.hidden = false; pad.classList.remove("pop"); void pad.offsetWidth; pad.classList.add("pop"); }
+    if (size === "gold" && J.fx) { const r = jw.getBoundingClientRect(); J.fx.add(paperBurst({ x: r.left + r.width / 2, y: r.top + r.height * 0.22, count: 26 })); }
+    if (size !== "gold") { void jw.offsetWidth; jw.classList.add("j-nod"); }
+    buzz(size === "gold" ? "success" : size === "prize" ? "medium" : "light");
+  });
+  later(hold + REVEAL.show, () => { growPending = false; growTimers = []; done(); });
+}
+/* what the piece's landing says, by the size of the celebration */
+const revealWords = (size, fin) => (size === "gold" ? (fin ? `✨ Gold stitch, and the ${fin}!` : "✨ Gold stitch!") : size === "prize" ? `🧶 +1 stitch, and the ${fin}!` : "🧶 +1 stitch");
+
 function finish(grade) {
   const heardBy = micInfo();
   try { keepTake({ raw: R.raw, plan: R.plan, grade, latency: latOf(R.T), extra: { headDelay: R.T.delay, voice: app.S.dev.voice, mic: heardBy, retake: !!R.retake, sound: audioState(), soundDelay: R.micDelay ?? audioDelay(), ...(R.plan.reps.length > 1 ? { rounds: R.plan.reps.map((r) => [r.i0, r.n, r.shift]) } : {}) } }); } catch { /* debugging aid only */ }
@@ -1691,6 +1925,11 @@ function finish(grade) {
   /* Live-knit feedback: the judge below wears the step just sung. `J` is the take's own state, kept for the grow
      beat, which goes on drawing the judge after the take is over. */
   const J = R;
+  if (J.prize) settlePrize();
+  /* the trials of 2026-12-11: the size of this step's celebration (the reveal), and the stop's animal, which answers */
+  const reveal = !!J.fun.reveal && out.counted && !isFinale, size = celebration({ gold: !!ms.gold, fin: !!finShown });
+  const turn = J.turn;
+  document.getElementById("judge-wrap")?.classList.remove("j-sway");
   const wearNow = (grow) => ["scarf", "top", "bottom"].map((z) => {
     const spec = St.garmentSpec(S, ctx.place, ctx.time, z);
     return z !== ctx.zone ? spec : grow == null ? { ...spec, glow: ctx.step } : { ...spec, grow };
@@ -1700,9 +1939,13 @@ function finish(grade) {
     J.judgeBack = ""; // force full judge+garment redraw so the new stitch visibly appears on the capybara!
     paintJudge(J);
     const jw = document.getElementById("judge-wrap");
-    if (jw) { jw.classList.remove("stitch-glow"); void jw.offsetWidth; jw.classList.add("stitch-glow"); }
+    /* (the trial `reveal`: the gold frame is the gold step's alone, and the words are the size's) */
+    if (jw) { jw.classList.remove("stitch-glow"); void jw.offsetWidth; if (!reveal || size === "gold") jw.classList.add("stitch-glow"); }
     const sp = document.getElementById("stitch-pop");
-    if (sp) { sp.textContent = finShown ? (ms.gold ? `✨ Gold stitch, and a ${finShown}!` : `🧶 +1 stitch, with a ${finShown}!`) : ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+    if (sp) sp.classList.toggle("plain", reveal && size === "plain");
+    /* the stop's animal answers the step, a moment after the piece's own sound (the trial `animal`) */
+    if (turn) setTimeout(() => { if (app.screen !== "take") return; hopTurn("answer"); try { tapSound(turn.tap, ctx.place); } catch { /* no call */ } }, 420);
+    if (sp) { sp.textContent = reveal ? revealWords(size, finShown) : finShown ? (ms.gold ? `✨ Gold stitch, and a ${finShown}!` : `🧶 +1 stitch, with a ${finShown}!`) : ms.gold ? "✨ +1 gold stitch knitted!" : "🧶 +1 stitch knitted!"; sp.hidden = false; sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
     /* the measure in the header: this step's mark fills in */
     const seg = document.querySelector("#take-head .psegs i.now");
     if (seg && !retake) { seg.classList.remove("now"); seg.classList.add("done", "tick"); }
@@ -1712,7 +1955,8 @@ function finish(grade) {
   const grows = out.counted && !isFinale && !retake && !lessMotion();
   if (out.counted && !isFinale) {
     J.face = takeFace(smoothed ? "good" : takeMood(grade), learnedAll, !retake && out.learned);
-    if (grows) paintJudge(J); else landKnit();
+    /* (with the trial `reveal` the judge holds still first and nothing lands yet: revealBeat, below) */
+    if (reveal && !lessMotion()) { /* held */ } else if (grows) paintJudge(J); else landKnit();
   }
   const outcome = retake ? props.outcome : out;
   const name = isFinale ? `${placeById(ctx.place).name} Melody` : garmentName(ctx.time, ctx.zone);
@@ -1810,7 +2054,11 @@ function finish(grade) {
     if (landed) { /* its sound was the piece landing */ }
     else if (mood === "good") { chime(); placeSfx(ctx.place, ctx.time, "hit", 0.7); }
     else placeSfx(ctx.place, ctx.time, mood === "off" ? "miss" : "hit", 0.6);
-    const knitted = `${ms.gold ? "✨ Gold stitch!" : `Step ${ctx.step} knitted`}${finShown ? ` + a ${finShown}` : ""} · ${grade.counts.good}/${grade.notes.length} on the note`;
+    /* The ribbon's first line is how the step was sung, alone and short: "5/5 on the note". It used to be the
+       end of a longer line and was cut off beside the three buttons on a phone ("Gold stitch! · 5/…"; the feedback
+       of 2026-12-11, bug 1). What was knitted is on the line under it, which wraps. */
+    const sung = `${grade.counts.good}/${grade.notes.length} on the note`;
+    const knitted = `${ms.gold ? "✨ Gold stitch" : `Step ${ctx.step} knitted`}${finShown ? ` + a ${finShown}` : ""}`;
     /* The trial `tryWait` (the designer, 2026-12-10: 乙一): no ribbon counting down. The cat has grown; the next step's take
        begins now, and what the ribbon said rides along while its demo plays (paintPrev). A drill met for the first
        time still shows its card first. */
@@ -1839,8 +2087,8 @@ function finish(grade) {
         <div class="flow-top">
           ${faceIconSvg(takeFace(mood, learnedAll, out.learned), { size: 42 })}
           <div class="flow-copy">
-            <b>${esc(knitted)}</b>
-            <span>Next up: Step ${onward.step} of ${STEPS}${treatTxt}</span>
+            <b>${esc(sung)}</b>
+            <span>${esc(knitted)} · next: step ${onward.step}${treatTxt}</span>
           </div>
           <div class="flow-acts">
             <button class="btn small" data-fa="again" aria-label="Sing again">↻</button>
@@ -1917,10 +2165,10 @@ function finish(grade) {
   el.querySelector("[data-a=higher]")?.addEventListener("click", () => key(1));
   if (grade.counts.off > 0) setTimeout(() => tip("fold", el.querySelector(".seg"), { at: "below", x: 0.6 }), 380);
   };
-  if (!grows) return rest();
   /* a take's own sounds wait for the sheets that have their own (the first take ever, the fast-start warm-up) */
   const ownSound = (S.ftue === "sing" && !retake) || onboardWarmup;
-  growBeat({
+  const held = reveal && !lessMotion();
+  const grow = () => growBeat({
     J, ctx, grade, spec: St.garmentSpec(S, ctx.place, ctx.time, ctx.zone), wear: wearNow, land: landKnit, gold: goldShown, fin: finShown,
     onLand: () => {
       buzz(ownSound ? "light" : "medium");
@@ -1932,6 +2180,10 @@ function finish(grade) {
     },
     done: rest,
   });
+  /* the reveal first (the trial), then the piece flies; a step sung again has no piece: it lands where it is */
+  const onward2 = () => { if (grows) return grow(); if (held) landKnit(); rest(); };
+  if (held) return revealBeat({ J, size, beat: plan.beat, done: onward2 });
+  onward2();
 }
 
 /* After "Keep it": a finished place plays the completion beat; a finished garment asks for the next one. */

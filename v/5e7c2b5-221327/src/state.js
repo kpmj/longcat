@@ -67,7 +67,10 @@ export function freshSave(real = new Date()) {
     dev: { dayOffset: 0, voice: "mic", panel: false, shortBody: "snap", demoVoice: "rec2", recVoice: true, voice2: true, drillEdits: null, homeMusic: "yuzu", yuzuHome: true, micMode: "speaker", between: "both", firstNote: true, headDelay: null, view: "sweep", allTimes: false, unlockAll: false, allLocations: false, freeTreats: false, reviewStops: false, replayRides: false,
       /* three trials of the singing itself, behind Dev tools (the designer, 2026-12-10: 「甲乙丙」, docs/feedback/2026-12-10-gameplay.md):
          a chord under the singer ("off" | "soft" | "full"), less waiting, and singing well staying on the garment */
-      tryChord: "off", tryWait: false, tryMark: false },
+      tryChord: "off", tryWait: false, tryMark: false,
+      /* six trials of making a step a game, behind Dev tools (the designer, 2026-12-11: all six 「做成開關」 on the board
+         docs/design/longcat-drills-fun.md); see tryFun */
+      tryReveal: false, tryPrize: false, tryRise: false, tryActing: false, tryAnimal: false, tryDuet: false },
   };
 }
 
@@ -498,8 +501,36 @@ export function setTry(S, what, value) {
   S.dev = S.dev || {};
   if (what === "chord") S.dev.tryChord = TRY_CHORDS.includes(value) ? value : "off";
   else if (what === "wait") S.dev.tryWait = !!value;
-  else if (what === "mark") S.dev.tryMark = !!value;
+  else if (what === "mark") {
+    S.dev.tryMark = !!value;
+    /* the reveal and the prize stand on what a take won (tryFun): without it they have nothing to show */
+    if (!value) for (const k of FUN_NEEDS_MARK) if (S.dev[FUN_KEYS[k]]) S.dev[FUN_KEYS[k]] = false;
+  }
   return { chord: tryChord(S), wait: tryWait(S), mark: tryMark(S) };
+}
+/* ---------- six trials of making a step a game (Dev tools, 2026-12-11) ----------
+   the designer's picks on the board docs/design/longcat-drills-fun.md: all six as switches. Off for every player, each on
+   its own switch; what each does is in drill/fun.js and where it happens in ui/take-screen.js.
+     reveal  the end of a step is a reveal, the celebration has three sizes
+     prize   the garment's finish is on the note area before the singing
+     rise    the effects follow this step, and one counter is left of three
+     acting  the judge loses its straight face through a clean run
+     animal  a stop's own drill is its animal's round (the hot spring first)
+     duet    call and response: the judge sings a set, the singer answers
+   The reveal and the prize show what a take won, which is worked out only with `tryMark` on (丙 of 2026-12-10):
+   turning either on turns that on, and turning that off turns them off. Nothing a switch showed is taken out of the
+   save; turning all of them off puts the game back as players have it. */
+export const FUN = ["reveal", "prize", "rise", "acting", "animal", "duet"];
+const FUN_KEYS = { reveal: "tryReveal", prize: "tryPrize", rise: "tryRise", acting: "tryActing", animal: "tryAnimal", duet: "tryDuet" };
+const FUN_NEEDS_MARK = ["reveal", "prize"];
+export const tryFun = (S, what) => !!(FUN_KEYS[what] && S?.dev?.[FUN_KEYS[what]]);
+export const funOn = (S) => Object.fromEntries(FUN.map((k) => [k, tryFun(S, k)]));
+export function setFun(S, what, on) {
+  S.dev = S.dev || {};
+  if (!FUN_KEYS[what]) return funOn(S);
+  S.dev[FUN_KEYS[what]] = !!on;
+  if (on && FUN_NEEDS_MARK.includes(what)) S.dev.tryMark = true;
+  return funOn(S);
 }
 /* a drill's demo, turned off by the player on its card: only a drill already met, and only while the trial is on */
 export const demoOff = (S, id) => tryWait(S) && heardDrill(S, id) && Array.isArray(S.noDemo) && S.noDemo.includes(id);

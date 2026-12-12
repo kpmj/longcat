@@ -187,6 +187,16 @@ const TRY_CHORD = [
   { id: "soft", name: "Soft: the set’s piano chord under your voice, struck again every bar" },
   { id: "full", name: "Fuller: the same chord, louder" },
 ];
+/* six trials of making a step a game (state.js setFun; drill/fun.js; docs/design/longcat-drills-fun.md): the designer picked
+   「做成開關」 for all six, 2026-12-11 */
+const TRY_FUN = [
+  { id: "reveal", name: "The end of a step is a reveal", note: "After the last note the judge holds still for a moment, then answers in one of three sizes: a nod; stars and a slow clap when the garment’s finish was won; paper and the 10 when every note landed. The gold frame is the gold step’s alone. The cat grows as much as ever. Turns on “Singing well stays on the garment”." },
+  { id: "prize", name: "The prize is on the note area before you sing", note: "The hat’s pompom sits on the highest note (the lowest in a drill that comes down), the scarf’s tassel after a round whose hops are gold, the top’s bobble on its last long note. Won, it hops onto the cat’s head; out of reach, it fades. Turns on “Singing well stays on the garment”." },
+  { id: "rise", name: "The effects follow this step", note: "Stars, music, the rainbow and the paper come at a quarter, a half, three quarters and all of this step’s notes on the note, instead of 5, 10, 15 and 25 in a row. One counter is left: the corner of the note area." },
+  { id: "acting", name: "The judge loses its straight face", note: "Through a clean run: an ear, a tilt of the head, the eyes close, it nods and sways with the beat, and a whole clean step breaks it on the last note." },
+  { id: "animal", name: "The stop’s animal has its rounds (hot spring only)", note: "At the steps whose drill is the hot spring’s own, the snow monkey sits by the judge, hops when a note lands and answers when the step is knitted. Its call is the one it has at Home, for now." },
+  { id: "duet", name: "Call and response", note: "The judge sings every round and you answer it on the next bar, instead of the demo once and then every round alone. No chords between rounds. A step is about half as long again." },
+];
 const PLACE_MUSIC = [
   { id: "place", name: "Each stop's own, where it has one" },
   { id: "home", name: "Home's tune at every stop" },
@@ -207,6 +217,11 @@ export function openDev() {
         <label><input type="checkbox" name="trywait" ${St.tryWait(S) ? "checked" : ""}> <span><b>Less waiting</b><small>The next step’s demo starts as soon as the cat has grown: no countdown; ↻ and Stop stay while it plays. And a drill you know can have its demo turned off: tap the drill’s name at the top of the singing screen.</small></span></label>
         <label><input type="checkbox" name="trymark" ${St.tryMark(S) ? "checked" : ""}> <span><b>Singing well stays on the garment</b><small>A step with every note on the note gets a gold thread. Each garment has one more thing to win: a tassel on the scarf (one whole set clean), a bobble on the top (every held note steady), a pompom on the hat (the highest note landed, or the lowest in a drill that comes down). A step sung again never loses them. “In a row” counts inside one step.</small></span></label>
       </div>
+    </div>
+    <div class="try-box">
+      <h4>Try: a step as a game (2026-12-11)</h4>
+      <p class="muted small">Six changes from the board, each on its own switch. Off for every player. Only adds: no score, nothing lost, no sound while you sing. Try one at a time, then together.</p>
+      <div class="radio">${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
     </div>
     <h4>Sound, live</h4>
     <p class="muted small">If the phone goes quiet, take a screenshot of this line. The clock should keep moving.</p>
@@ -306,7 +321,11 @@ export function openDev() {
   const tw = el.querySelector("input[name=trywait]");
   tw.onchange = () => { St.setTry(S, "wait", tw.checked); app.save(); toast(tw.checked ? "Less waiting is on. Sing two steps in a row." : "The countdown between steps is back."); };
   const tm = el.querySelector("input[name=trymark]");
-  tm.onchange = () => { St.setTry(S, "mark", tm.checked); app.save(); toast(tm.checked ? "Gold threads and finishes are drawn from now on." : "Garments are drawn as players have them."); };
+  /* the six trials of a step as a game: each on its own; the reveal and the prize stand on what a take won, so they
+     turn "Singing well stays on the garment" on, and turning that off turns them off (state.js setFun, setTry) */
+  const funBoxes = $$("input[name=tryfun]", el), syncFun = () => { funBoxes.forEach((i) => (i.checked = St.tryFun(S, i.value))); tm.checked = St.tryMark(S); };
+  tm.onchange = () => { St.setTry(S, "mark", tm.checked); app.save(); syncFun(); toast(tm.checked ? "Gold threads and finishes are drawn from now on." : "Garments are drawn as players have them."); };
+  funBoxes.forEach((i) => (i.onchange = () => { St.setFun(S, i.value, i.checked); app.save(); syncFun(); toast(`${TRY_FUN.find((v) => v.id === i.value).name}: ${i.checked ? "on. Sing a step." : "off."}`); }));
   $$("input[name=micmode]", el).forEach((i) => (i.onchange = () => { S.dev.micMode = i.value; setMicMode(i.value); closeMic(); app.save(); toast(`Microphone: ${MIC_MODES.find((v) => v.id === i.value).name}`); }));
   $$("input[name=demo]", el).forEach((i) => (i.onchange = () => { S.dev.demoVoice = i.value; app.save(); hearDemo(); }));
   const hearDemo = async () => { audioContext(); const m = firstNote(S).midi, hs = sylFor("bottom", St.currentTime(S, place) || "morning"), kind = await prepareDemo(S.dev.demoVoice, hs, [0, 2, 4].map((d) => m + d)); [0, 2, 4, 2, 0].forEach((d, k) => demoNote(kind, now() + 0.08 + k * 0.6, m + d, 0.52, hs)); };

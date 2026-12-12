@@ -57,3 +57,5 @@ export function bubble(anchor, text, { at = "above", x = 0.5, y = null, ms = 0 }
 }
 
 export function resetTips() { app.S.tips = []; app.save(); }
+/* is a bubble up now? (the singing screen keeps its own small line from under it) */
+export const tipUp = () => !!cur;
