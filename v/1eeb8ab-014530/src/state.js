@@ -72,9 +72,10 @@ export function freshSave(real = new Date()) {
       /* six trials of making a step a game, behind Dev tools (the designer, 2026-12-11: all six 「做成開關」 on the board
          docs/design/longcat-drills-fun.md); see tryFun */
       tryReveal: false, tryPrize: false, tryRise: false, tryActing: false, tryAnimal: false, tryDuet: false,
-      /* six trials from the SLS study, behind Dev tools (the designer, 2026-12-12: all six 「做成開關」 on the board
-         docs/design/longcat-sls-drills.md); see trySls. `slsGrow`: how far the hat's top has grown (丙) */
-      slsSemi: false, slsUphold: false, slsGrow: false, slsNoo: false, slsFast: false, slsEnough: false, slsTop: 0 },
+      /* six changes from the SLS study (the designer, 2026-12-12: all six 「做成開關」 on the board
+         docs/design/longcat-sls-drills.md, then 甲乙丙丁戊 into the game for everyone the same day); see trySls.
+         `slsTop`: how far the hat's top has grown (丙); `slsLive`: this save has had 甲 to 戊 turned on once */
+      slsSemi: true, slsUphold: true, slsGrow: true, slsNoo: true, slsFast: true, slsEnough: false, slsTop: 0, slsLive: true },
   };
 }
 
@@ -161,6 +162,9 @@ export function migrate(o, real = new Date()) {
   /* 2026-12-06: between two sets the next set's first note is sung again, beside the chords (take-screen.js
      playCues). A save that holds the old default, chords alone, moves to both once; a pick made after this stays. */
   if (!o.dev || !o.dev.firstNote) { if (S.dev.between === "chords") S.dev.between = "both"; S.dev.firstNote = true; }
+  /* 2026-12-12: 甲 to 戊 of the SLS study are the game's (the designer: 「可以把甲乙丙丁戊都放進正式版裡面嗎」). A save from
+     before, where they were Dev tools' trials and off, turns them on once; Dev tools can still turn one off. */
+  if (!o.dev || !o.dev.slsLive) { for (const k of ["slsSemi", "slsUphold", "slsGrow", "slsNoo", "slsFast"]) S.dev[k] = true; S.dev.slsLive = true; }
   for (const k of ["journal", "takes", "letters"]) if (!Array.isArray(S[k])) S[k] = [];
   if (!S.months || typeof S.months !== "object") S.months = {};
   /* 2026-11-14: coats (swapped fur) became yarn (a swapped sleeve); an old month's coat swaps are dropped */
@@ -530,11 +534,11 @@ const FUN_NEEDS_MARK = ["reveal", "prize"];
 export const tryFun = (S, what) => !!(FUN_KEYS[what] && S?.dev?.[FUN_KEYS[what]]);
 export const funOn = (S) => Object.fromEntries(FUN.map((k) => [k, tryFun(S, k)]));
 
-/* ---------- six trials from the SLS study (Dev tools, 2026-12-12) ----------
-   the designer's picks on the board docs/design/longcat-sls-drills.md: all six as switches, each its own, off for every
-   player; the rules are in drill/sls.js. 丙 (the hat's top grows) needs 己 (That's enough): a top that climbs past
-   what was measured must have a way out, so turning it on turns that on, and turning that off turns it off.
-   `slsTop` is kept when the switch is turned off, so turning it on again goes on from where the singer was. */
+/* ---------- six changes from the SLS study (2026-12-12) ----------
+   the designer's picks on the board docs/design/longcat-sls-drills.md: all six as switches, each its own; the same day 甲 to
+   戊 went into the game for everyone (on in a new save, and turned on once in an old one: migrate), and 己 (That's
+   enough) stayed a trial, off. Dev tools can turn any of them off or on. The rules are in drill/sls.js.
+   `slsTop` is kept when 丙 is turned off, so turning it on again goes on from where the singer was. */
 export const SLS_IDS = ["semi", "uphold", "grow", "noo", "fast", "enough"];
 const SLS_KEYS = { semi: "slsSemi", uphold: "slsUphold", grow: "slsGrow", noo: "slsNoo", fast: "slsFast", enough: "slsEnough" };
 export const trySls = (S, what) => !!(SLS_KEYS[what] && S?.dev?.[SLS_KEYS[what]]);
@@ -543,8 +547,6 @@ export function setSls(S, what, on) {
   S.dev = S.dev || {};
   if (!SLS_KEYS[what]) return slsOn(S);
   S.dev[SLS_KEYS[what]] = !!on;
-  if (what === "grow" && on) S.dev.slsEnough = true;
-  if (what === "enough" && !on) S.dev.slsGrow = false;
   return slsOn(S);
 }
 /* what planTake is given (drill/drills.js `sls`), or null with every switch off */

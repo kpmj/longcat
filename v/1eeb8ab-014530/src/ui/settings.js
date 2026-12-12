@@ -202,7 +202,7 @@ const TRY_FUN = [
 const TRY_SLS = [
   { id: "semi", name: "甲 Hat: sets a half step apart, six of them", note: "From step 5, a short hat drill that already has two sets or more is sung six times, each a half step above the last, ending where it ends now." },
   { id: "uphold", name: "乙 Top: the long note at the top", note: "The top’s steps 1 to 4: three notes up, the same long note held there, two notes home. A natural vibrato on it is praised; nothing is said without one." },
-  { id: "grow", name: "丙 Hat: its top grows when you land it", note: "When the last set’s top note is on the note, the next hat climbs one half step further, at most three past the top of your range. It never comes down. Turns on 己 too." },
+  { id: "grow", name: "丙 Hat: its top grows when you land it", note: "When the last set’s top note is on the note, the next hat climbs one half step further, at most three past the top of your range. It never comes down." },
   { id: "noo", name: "丁 Hat: “noo” on steps 5 to 8", note: "Instead of “oo”. The demo voice already has it." },
   { id: "fast", name: "戊 Scarf: steps 9 to 12 faster", note: "A note every 0.46, 0.43, 0.40 and 0.38 s (it was about 0.6). The matcher’s window is made to fit the shorter notes, for these steps only." },
   { id: "enough", name: "己 Hat: That’s enough", note: "From the second set, a button ends the take after the sets you have sung. It counts; the sets you leave are not off. The hat’s card says so." },
@@ -234,8 +234,8 @@ export function openDev() {
       <div class="radio">${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
     </div>
     <div class="try-box">
-      <h4>Try: from the SLS study (2026-12-12)</h4>
-      <p class="muted small">Six changes from the board, each on its own switch. Off for every player. The hat’s top is now ${S.dev.slsTop || 0} half step${(S.dev.slsTop || 0) === 1 ? "" : "s"} past where it stops for players.</p>
+      <h4>From the SLS study (2026-12-12)</h4>
+      <p class="muted small">Six changes from the board, each on its own switch. 甲 to 戊 are in the game for everyone; turn one off to hear the game without it. 己 is a trial, off for players. The hat’s top is now ${S.dev.slsTop || 0} half step${(S.dev.slsTop || 0) === 1 ? "" : "s"} past where it stops for players.</p>
       <div class="radio">${TRY_SLS.map((v) => `<label><input type="checkbox" name="trysls" value="${v.id}" ${St.trySls(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
       <button class="btn small" data-a="sls-top">Put the hat’s top back</button>
     </div>

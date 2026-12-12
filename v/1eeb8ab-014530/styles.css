@@ -363,6 +363,10 @@ button.time-chip:focus-visible { outline: 2px solid var(--brand); outline-offset
 .dev-fab { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 10px); z-index: 30; background: #3a3330; color: #fff6e6; font-size: 12px; font-weight: 800; padding: 7px 11px; border-radius: 999px; opacity: .8; }
 @media (min-width: 461px) { .dev-fab { right: calc(50% - 230px + 12px); } }
 body.is-full .dev-fab { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); }
+/* the singing screen's header is full to its right edge (Skip demo, That's enough): there the Dev button sits in
+   the lower left corner instead, over the judge's strip, where it covers no button */
+body.is-take .dev-fab { top: auto; right: auto; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+@media (min-width: 461px) { body.is-take .dev-fab { right: auto; left: calc(50% - 230px + 12px); } }
 
 @media (max-height: 700px) {
   .scene-wrap { height: min(110vw, calc(100dvh - 300px)); }

@@ -99,6 +99,7 @@ export function show(name, props = {}) {
   $("#dock").hidden = !!full;
   document.body.classList.toggle("is-full", !!full);
   document.body.classList.toggle("is-home", name === "home");
+  document.body.classList.toggle("is-take", name === "take");
   paintSky();
   paintDock();
   def?.render(root, props);
