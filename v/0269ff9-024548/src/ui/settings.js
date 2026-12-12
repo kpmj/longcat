@@ -212,16 +212,12 @@ export function openDev() {
     <h3>Dev tools</h3>
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
     <div class="try-box">
-      <h4>Try: the singing (2026-12-10)</h4>
-      <p class="muted small">Off for every player. (The chord under the singer and Less waiting were taken out on 2026-12-12.)</p>
+      <h4>Try: a step as a game (2026-12-11)</h4>
+      <p class="muted small">Each on its own switch. The effects, the judge’s face and the animal are in the game for everyone; turn one off to see the game without it. Singing well staying on the garment, the reveal and the prize are trials, off for players; the reveal and the prize turn the first on. (Call and response, the chord under the singer and Less waiting were taken out on 2026-12-12.)</p>
       <div class="radio">
         <label><input type="checkbox" name="trymark" ${St.tryMark(S) ? "checked" : ""}> <span><b>Singing well stays on the garment</b><small>A step with every note on the note gets a gold thread. Each garment has one more thing to win: a tassel on the scarf (one whole set clean), a bobble on the top (every held note steady), a pompom on the hat (the highest note landed, or the lowest in a drill that comes down). A step sung again never loses them. “In a row” counts inside one step.</small></span></label>
+        ${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}
       </div>
-    </div>
-    <div class="try-box">
-      <h4>Try: a step as a game (2026-12-11)</h4>
-      <p class="muted small">Each on its own switch. The effects, the judge’s face and the animal are in the game for everyone; turn one off to see the game without it. The reveal and the prize are trials, off for players. (Call and response was taken out on 2026-12-12.)</p>
-      <div class="radio">${TRY_FUN.map((v) => `<label><input type="checkbox" name="tryfun" value="${v.id}" ${St.tryFun(S, v.id) ? "checked" : ""}> <span><b>${esc(v.name)}</b><small>${esc(v.note)}</small></span></label>`).join("")}</div>
     </div>
     <div class="try-box">
       <h4>From the SLS study (2026-12-12)</h4>
@@ -327,6 +323,8 @@ export function openDev() {
     catch { ta.hidden = false; ta.value = text; ta.focus(); ta.select(); toast("Select all and copy."); }
   };
   /* the trials of the singing: each on its own; the next take reads them when it starts */
+  /* "Singing well stays on the garment" (the trial of 2026-12-10) sits first in the box of a step as a game since
+     2026-12-12 (the designer drew an arrow there): the reveal and the prize stand on it */
   const tm = el.querySelector("input[name=trymark]");
   /* the six trials of a step as a game: each on its own; the reveal and the prize stand on what a take won, so they
      turn "Singing well stays on the garment" on, and turning that off turns them off (state.js setFun, setTry) */
