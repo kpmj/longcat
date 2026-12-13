@@ -5,10 +5,24 @@
    Audio never leaves the device: frames are turned into numbers on-device and the stream is never recorded. */
 import { yin } from "./pitch.js";
 import { audioContext } from "./synth.js";
-import { isNativeIos, nativeAudioMode, nativeOpenMic, nativeCloseMic, nativeReadMic, nativeMicInfo } from "../native.js";
+import {
+  isNativeIos,
+  nativeAudioMode,
+  nativeOpenMic,
+  nativeCloseMic,
+  nativeReadMic,
+  nativeMicInfo,
+  nativeClipStart,
+  nativeClipStop,
+  nativeClipInfo,
+  nativeClipPlay,
+  nativeClipStopPlay,
+  nativeClipClear,
+} from "../native.js";
 
 let stream = null, srcNode = null, analyser = null, buf = null, granted = false, streamEc = null;
 let nativeOpen = false;
+let webClipProc = null, webClipMute = null, webClipChunks = [], webClipFrames = 0, webClipCapturing = false, webClipSrc = null;
 
 /* How the microphone is opened in web browsers (an iPhone browser decides where a page's sound comes out by how the
    page asked for the microphone):
@@ -86,8 +100,12 @@ export function closeMic() {
     return;
   }
   try { if (srcNode) srcNode.disconnect(); } catch { /* ignore */ }
+  try { if (webClipProc) webClipProc.disconnect(); if (webClipMute) webClipMute.disconnect(); } catch { /* ignore */ }
   srcNode = null;
   analyser = null;
+  webClipProc = null;
+  webClipMute = null;
+  webClipCapturing = false;
   /* On browsers with navigator.audioSession (iOS 17+ Safari / Home-Screen Web Apps), switching audioSession back to
      "playback" and disabling the track restores normal playback loudness WITHOUT calling track.stop(), which prevents
      iOS Standalone Web Apps from re-prompting for microphone permission on every drill! */
@@ -105,4 +123,117 @@ export function readMic() {
   if (!analyser) return null;
   analyser.getFloatTimeDomainData(buf);
   return yin(buf, audioContext().sampleRate);
+}
+
+/* Ephemeral in-memory RAM voice clip capture for post-stage replay (never touches disk or network; wiped on clear) */
+export function startVoiceClip() {
+  stopVoiceClipPlayback();
+  if (isNativeIos()) {
+    if (nativeOpen) nativeClipStart();
+    return;
+  }
+  webClipChunks = [];
+  webClipFrames = 0;
+  const ac = audioContext();
+  if (!ac || !srcNode) return;
+  if (!webClipProc && ac.createScriptProcessor) {
+    webClipProc = ac.createScriptProcessor(2048, 1, 1);
+    webClipMute = ac.createGain();
+    webClipMute.gain.value = 0;
+    webClipProc.onaudioprocess = (ev) => {
+      if (!webClipCapturing) return;
+      const maxFrames = ac.sampleRate * 24;
+      if (webClipFrames >= maxFrames) return;
+      const inp = ev.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(inp.length);
+      copy.set(inp);
+      webClipChunks.push(copy);
+      webClipFrames += copy.length;
+    };
+    try {
+      srcNode.connect(webClipProc);
+      webClipProc.connect(webClipMute);
+      webClipMute.connect(ac.destination);
+    } catch { /* ignore */ }
+  }
+  webClipCapturing = true;
+}
+
+export function stopVoiceClip() {
+  if (isNativeIos()) {
+    nativeClipStop();
+    return;
+  }
+  webClipCapturing = false;
+}
+
+export async function voiceClipInfo() {
+  if (isNativeIos()) return nativeClipInfo();
+  const ac = audioContext();
+  const sr = ac?.sampleRate || 48000;
+  return { ok: webClipFrames > sr * 0.25, samples: webClipFrames, duration: webClipFrames / sr };
+}
+
+export function playVoiceClip({ gain = 1.0, onEnded = null } = {}) {
+  stopVoiceClipPlayback();
+  if (isNativeIos()) {
+    nativeClipPlay(gain, onEnded);
+    return true;
+  }
+  const ac = audioContext();
+  if (!ac || webClipFrames < 1024) return false;
+  const buffer = ac.createBuffer(1, webClipFrames, ac.sampleRate);
+  const dst = buffer.getChannelData(0);
+  let off = 0, peak = 0.001;
+  for (const ch of webClipChunks) {
+    for (let i = 0; i < ch.length; i++) {
+      const a = Math.abs(ch[i]);
+      if (a > peak) peak = a;
+    }
+    dst.set(ch, off);
+    off += ch.length;
+  }
+  const norm = Math.min(4.2, 0.82 / Math.max(0.025, peak)) * Math.max(0.2, Math.min(2.0, gain));
+  for (let i = 0; i < dst.length; i++) {
+    dst[i] = Math.max(-0.98, Math.min(0.98, dst[i] * norm));
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ac.destination);
+  src.onended = () => {
+    if (webClipSrc === src) webClipSrc = null;
+    if (typeof onEnded === "function") onEnded();
+  };
+  webClipSrc = src;
+  src.start();
+  return true;
+}
+
+export function stopVoiceClipPlayback() {
+  if (isNativeIos()) {
+    nativeClipStopPlay();
+    return;
+  }
+  if (webClipSrc) {
+    try { webClipSrc.onended = null; webClipSrc.stop(); } catch { /* ignore */ }
+    webClipSrc = null;
+  }
+}
+
+export function clearVoiceClip() {
+  stopVoiceClipPlayback();
+  if (isNativeIos()) {
+    nativeClipClear();
+    return;
+  }
+  webClipCapturing = false;
+  for (const ch of webClipChunks) ch.fill(0);
+  webClipChunks = [];
+  webClipFrames = 0;
+  try {
+    if (webClipProc) webClipProc.disconnect();
+    if (webClipMute) webClipMute.disconnect();
+  } catch { /* ignore */ }
+  webClipProc = null;
+  webClipMute = null;
 }

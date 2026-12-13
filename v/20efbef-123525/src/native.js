@@ -2,6 +2,7 @@
    In a normal web browser every call is a harmless no-op, so the web build stays 100% standalone. */
 
 let latestPitch = null;
+let clipEndedCb = null;
 let nativeMeta = { mode: "iphone-internal", port: "builtInMic", rate: 48000, ec: false, ns: false, agc: false };
 
 if (typeof window !== "undefined") {
@@ -11,6 +12,11 @@ if (typeof window !== "undefined") {
       return;
     }
     latestPitch = { midi, conf, rms, at: performance.now() };
+  };
+  window.__lcClipEnded = () => {
+    const fn = clipEndedCb;
+    clipEndedCb = null;
+    if (typeof fn === "function") fn();
   };
 }
 
@@ -112,3 +118,20 @@ export const nativeIapPrice = async () => (await postAsync({ type: "iapProduct" 
 export const nativeIapBuy = () => postAsync({ type: "iapBuy" });
 export const nativeIapRestore = () => postAsync({ type: "iapRestore" });
 export const nativeIapOwned = async () => !!(await postAsync({ type: "iapOwned" }))?.owned;
+
+/* Ephemeral On-Device RAM Voice Clip Replay (prototype stage voice replay; zero disk, zero network) */
+export function nativeClipStart() { post({ type: "clipStart" }); }
+export function nativeClipStop() { post({ type: "clipStop" }); }
+export async function nativeClipInfo() { return (await postAsync({ type: "clipInfo" })) || { ok: false, duration: 0 }; }
+export function nativeClipPlay(gain = 1.0, onEnded = null) {
+  clipEndedCb = onEnded;
+  post({ type: "clipPlay", gain });
+}
+export function nativeClipStopPlay() {
+  clipEndedCb = null;
+  post({ type: "clipStopPlay" });
+}
+export function nativeClipClear() {
+  clipEndedCb = null;
+  post({ type: "clipClear" });
+}
