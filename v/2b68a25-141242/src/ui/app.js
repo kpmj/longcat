@@ -1,6 +1,6 @@
 /* The app shell: the save, a tiny router, bottom sheets, toasts and the voice source.
    Screens register themselves in `screens`; nothing here knows what a screen draws. */
-import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, noteTap, currentTime, skyOf, reachedTimes, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone } from "../state.js";
+import { SAVE_KEY, loadSave, writeSave, freshSave, newIn, markSeen, noteTap, currentTime, skyOf, reachedTimes, visitableTimes, nextTake, beatPending, homeScene, pat, activeZone, playMode } from "../state.js";
 import { nativeSave, nativeRestoreSave } from "../native.js";
 import { sceneParts } from "../art/index.js";
 import { tapSound, stopMusic } from "../audio/ambient.js";
@@ -142,10 +142,16 @@ function singButton() {
   } };
   const nt = nextTake(S, place);
   if (!nt) return { big: "Pick", small: "a garment", label: "Pick a garment", go: () => (app.screen === "home" ? app.screens.home.openPicker() : show("home")) };
-  return { big: "Sing", small: `step ${nt.step}`, label: `Sing step ${nt.step}, ${nt.drill.name}`, go: () => {
-    if (S.ftue === "dress") { S.ftue = "done"; app.save(); }
-    return beatPending(S, place) ? show("home") : show("take", { ctx: nextTake(S, place) });
-  } };
+  const isGame = playMode(S) === "game";
+  return {
+    big: isGame ? "Play" : "Sing",
+    small: isGame ? `stage ${nt.step}` : `step ${nt.step}`,
+    label: isGame ? `Play stage ${nt.step}` : `Sing step ${nt.step}, ${nt.drill.name}`,
+    go: () => {
+      if (S.ftue === "dress") { S.ftue = "done"; app.save(); }
+      return beatPending(S, place) ? show("home") : show(isGame ? "game" : "take", { ctx: nextTake(S, place) });
+    },
+  };
 }
 function renderDock() {
   const d = $("#dock");

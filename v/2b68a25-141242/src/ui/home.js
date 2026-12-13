@@ -179,7 +179,13 @@ export function renderHome(root) {
     ${special ? '<span class="home-special paper">New Year visit</span>' : ""}
     <section class="home-tray paper" aria-label="The three garments">
       ${ftueBanner}
-      ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : noteHtml ? `<p class="home-note">${noteHtml}</p>` : ""}
+      <div class="home-tray-head">
+        ${away ? `<p class="home-note away">${ahead ? `Looking ahead at the ${esc(T.name.toLowerCase())} (dev tools).` : `Looking back at the ${esc(T.name.toLowerCase())}.`} <button class="linkish" data-act="now">Back to ${esc(nowName)}</button></p>` : noteHtml ? `<p class="home-note">${noteHtml}</p>` : `<p class="home-note">Mode</p>`}
+        <div class="home-mode-toggle" role="group" aria-label="Play mode switch">
+          <button class="hmt-btn${St.playMode(S) === "drill" ? " on" : ""}" data-play-mode="drill" aria-pressed="${St.playMode(S) === "drill"}">🎵 Drill</button>
+          <button class="hmt-btn${St.playMode(S) === "game" ? " on" : ""}" data-play-mode="game" aria-pressed="${St.playMode(S) === "game"}">🎮 Game</button>
+        </div>
+      </div>
       <div class="home-cells">${garmentCells(S, place, shown)}</div>
     </section>`;
   const singBtn = document.querySelector("#dock .dock-sing");
@@ -251,6 +257,20 @@ export function renderHome(root) {
   if (lb) lb.onclick = () => openLetter(unread[0]);
   const vb = $("[data-act=voice]", root);
   if (vb) vb.onclick = () => openVoiceCard();
+  $$("[data-play-mode]", root).forEach((b) => (b.onclick = () => {
+    const next = b.dataset.playMode;
+    if (St.playMode(S) === next) return;
+    St.setPlayMode(S, next);
+    app.save();
+    buzz("light");
+    paintDock();
+    $$("[data-play-mode]", root).forEach((x) => {
+      const on = x.dataset.playMode === next;
+      x.classList.toggle("on", on);
+      x.setAttribute("aria-pressed", String(on));
+    });
+    toast(next === "game" ? "Game Mode on — tap Play below!" : "Drill Mode on — tap Sing below!");
+  }));
   /* with no garment chosen the picker opens by itself. For a few hours on 2026-11-28 it opened only in the tutorial
      and a tap on a waiting cat sang its garment, with a tip; the designer tried it and took it back the same day: 「如果點最一開始的三隻貓咪 還是地方原本的動畫就好 不要馬上開始唱 也不用提示詞」
      (a waiting cat is patted like any other, wireTaps) */

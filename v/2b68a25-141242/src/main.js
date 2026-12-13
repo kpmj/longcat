@@ -12,6 +12,7 @@ import "./ui/settings.js";
 import "./ui/drill-editor.js";
 import "./ui/onboarding.js";
 import "./ui/hum-proto.js";
+import "./ui/game-screen.js";
 import { runFrames, running } from "./ui/take-screen.js";
 import { rangeFrame } from "./ui/onboarding.js";
 import { openDev } from "./ui/settings.js";

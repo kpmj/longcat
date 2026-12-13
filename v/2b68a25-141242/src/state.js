@@ -43,7 +43,7 @@ export function freshSave(real = new Date()) {
     ftue: "pick",                    // guided story tutorial on Home: "pick" -> "sing" -> "dress" -> "done"
     fullJourney: false,              // Free trial covers Stop 1 (Hot Spring); one-time unlock ($1.99) opens Stops 2-10 + Little Otter
     endingDone: false,               // true once the player completes the Stop 10 <Cast Off> playable finale
-    settings: { range: null, nudge: 0, sound: true, music: true, letterNotify: false, flowMode: true },
+    settings: { range: null, nudge: 0, sound: true, music: true, letterNotify: false, flowMode: true, playMode: "drill" },
     voice: { bestBreath: 0, bestLow: null, bestHigh: null, bestCombo: 0, goldSteps: 0, smoothed: 0, finales: 0, firstShapes: {}, latestShapes: {} },
     faces: 0,
     journal: [],
@@ -819,6 +819,14 @@ export const FTUE_STEPS = ["pick", "sing", "dress", "done"];
 export function setFtue(S, step) {
   if (FTUE_STEPS.includes(step)) S.ftue = step;
   return S.ftue;
+}
+
+/* Temporary Home play-mode switch ("drill" | "game") for side-by-side comparison before final launch */
+export const playMode = (S) => (S?.settings?.playMode === "game" ? "game" : "drill");
+export function setPlayMode(S, mode) {
+  if (!S.settings || typeof S.settings !== "object") S.settings = {};
+  S.settings.playMode = mode === "game" ? "game" : "drill";
+  return S.settings.playMode;
 }
 
 /* which yarn a garment is in, as a key: every new garment starts bare (NO_YARN) until dressed in its own
