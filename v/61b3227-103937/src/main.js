@@ -11,6 +11,7 @@ import "./ui/places.js";
 import "./ui/settings.js";
 import "./ui/drill-editor.js";
 import "./ui/onboarding.js";
+import { humFrames, humState } from "./ui/hum-screen.js";
 import { runFrames, running } from "./ui/take-screen.js";
 import { rangeFrame } from "./ui/onboarding.js";
 import { openDev } from "./ui/settings.js";
@@ -74,5 +75,7 @@ window.LC = {
   resetPlace: (place = app.S.here) => { const ok = St.devResetPlace(app.S, place); if (ok) { app.save(); show("home"); } return ok; },
   unlockAll: (on = true) => { const r = St.setAllLocations(app.S, on); app.save(); show("home", { noAutoPick: true }); return r; },
   freeTreats: (on = true) => { const r = St.setFreeTreats(app.S, on); app.save(); return r; },
+  /* the hum game's demo (Dev tools): advance it, read where it is */
+  hum: { run: (seconds, fps) => humFrames(seconds, fps), get state() { return humState(); } },
   allItems: (on = true) => { const r = St.setAllItems(app.S, on); app.save(); show("home", { noAutoPick: true }); return r; },
 };
