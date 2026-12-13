@@ -212,6 +212,11 @@ export function openDev() {
     <h3>Dev tools</h3>
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
     <div class="try-box">
+      <h4>Try: Zelda × Undertale singing game prototype (2026-12-13)</h4>
+      <p class="muted small">Playable prototype of the three proposed voice-game modes (1. Forgiving Contour Hum + World Musical Callback, 2. 3-String Yarn Loom Box, 3. Sky-Bell Breath Box). Runs in its own sandbox without touching your save.</p>
+      <button class="btn small primary" data-a="hum-proto">Open playable demo</button>
+    </div>
+    <div class="try-box">
       <h4>Try: a step as a game (2026-12-11)</h4>
       <p class="muted small">Each on its own switch. The effects, the judge’s face and the animal are in the game for everyone; turn one off to see the game without it. Singing well staying on the garment, the reveal and the prize are trials, off for players; the reveal and the prize turn the first on. (Call and response, the chord under the singer and Less waiting were taken out on 2026-12-12.)</p>
       <div class="radio">
@@ -315,6 +320,8 @@ export function openDev() {
       setPlaceMusic(S.dev.placeMusic !== false);
       if (S.settings.sound !== false && S.settings.music !== false) startMusic(shownTime(S, S.here), { fade: 0.6, place: S.here });
     } });
+  const hpBtn = el.querySelector("[data-a=hum-proto]");
+  if (hpBtn) hpBtn.onclick = () => { const from = app.screen || "home"; closeSheet(true); show("hum-proto", { back: from }); };
   const pl = el.querySelector("[data-a=pitchlog]"), ta = el.querySelector(".pitchlog");
   pl.onclick = async () => {
     const text = lastTakeText();

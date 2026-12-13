@@ -11,6 +11,7 @@ import "./ui/places.js";
 import "./ui/settings.js";
 import "./ui/drill-editor.js";
 import "./ui/onboarding.js";
+import "./ui/hum-proto.js";
 import { runFrames, running } from "./ui/take-screen.js";
 import { rangeFrame } from "./ui/onboarding.js";
 import { openDev } from "./ui/settings.js";
@@ -31,7 +32,8 @@ if (app.S.dev.panel) {
   b.onclick = () => openDev();
   document.body.appendChild(b);
 }
-show(app.S.onboarded ? "home" : "onboard");
+const wantProto = typeof location !== "undefined" && new URLSearchParams(location.search || "").get("proto") === "hum";
+show(wantProto ? "hum-proto" : app.S.onboarded ? "home" : "onboard");
 syncPurchase();
 
 /* When running as a published web / Safari Home-Screen app (/v/<ver>/src/main.js), check own-origin version.txt
