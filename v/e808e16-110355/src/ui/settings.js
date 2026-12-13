@@ -212,11 +212,6 @@ export function openDev() {
     <h3>Dev tools</h3>
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
     <div class="try-box">
-      <h4>Hum game (demo, 2026-12-13)</h4>
-      <p class="muted small">Three visitors at the hot spring. Each has a feeling that comes across the picture: hum as a round one reaches the cat, hush for a spiky one. Then hum it a little tune (going up, coming down, one long note); the cats sing it back and the visitor answers. A finger works too: press the picture to hum, tap a card. Nothing is kept. The board is docs/design/longcat-hum-game.md.</p>
-      <button class="btn small primary" data-a="hum-demo">Play the demo</button>
-    </div>
-    <div class="try-box">
       <h4>Try: a step as a game (2026-12-11)</h4>
       <p class="muted small">Each on its own switch. The effects, the judge’s face and the animal are in the game for everyone; turn one off to see the game without it. Singing well staying on the garment, the reveal and the prize are trials, off for players; the reveal and the prize turn the first on. (Call and response, the chord under the singer and Less waiting were taken out on 2026-12-12.)</p>
       <div class="radio">
@@ -442,7 +437,6 @@ export function openDev() {
   const liveTimer = setInterval(paint, 500);
   paint();
   const act = (a, fn) => { const b = el.querySelector(`[data-a=${a}]`); if (b) b.onclick = fn; };
-  act("hum-demo", () => { audioContext(); closeSheet(true); show("hum"); });
   act("one",() => done(St.recordTake(S, St.nextTake(S, place), St.devGrade(false), real)));
   act("tuft", () => done(St.recordTake(S, St.nextTake(S, place), St.devGrade(true), real)));
   act("garment", () => { const name = garmentName(nt.time, nt.zone); const out = St.devFillGarment(S, place, real, { tufts: true }); done(out, name); });
