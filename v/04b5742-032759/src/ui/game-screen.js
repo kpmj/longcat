@@ -1,8 +1,13 @@
 /* Production Game Mode Screen ("game"):
    Dedicated woodblock-styled gameplay UX/UI built directly on Longcat's real progression, garments, stops, skies,
    resident animals, Treats, and on-device ephemeral voice replay.
-   Reuses the unit-tested voice-gate, 3-tone profile, and aerodynamic wind-momentum engines from hum-proto.js. */
-import { app, show, sheet, closeSheet, esc, toast, $, $$, shownTime, paintDock } from "./app.js";
+   Hosts all 5 distinct voice gameplay dimensions:
+   1. 🧶 3-String Yarn Loom (Discrete High/Mid/Low Pitch + Silence Clouds + Boss Toss + Secret Song)
+   2. 🪂 Siren Wind Glider (Continuous Pitch Slide + Aerodynamic Momentum + Canyon Launch)
+   3. 🎣 Voice Tension Bobber (Volume / Loudness Dynamics Soft <-> Loud — 100% Pitch-Free!)
+   4. 🙈 Red Light, Yarn Cat! (Sustained Voice Sprint + Instant Freeze — 100% Pitch-Free!)
+   5. 🥁 Animal Rhythm Echo (Call-and-Response Tap / Hold / Rest Rhythm — 100% Pitch-Free!) */
+import { app, show, sheet, closeSheet, esc, $, $$, shownTime, paintDock } from "./app.js";
 import * as St from "../state.js";
 import { STEPS, placeById, garmentName } from "../content.js";
 import {
@@ -35,12 +40,30 @@ import {
   sirenLiftTarget,
   matchSecretSong,
 } from "./hum-proto.js";
+import {
+  createBobberState,
+  stepBobberPhysics,
+  createFreezeState,
+  stepFreezeState,
+  evaluateRhythmToken,
+  buildEchoPhrases,
+} from "./game-modes.js";
 
 const CAT_SOUL_SVG = inked(catHead(0, 0, 0.76, "normal", 1, COATS.ginger, "point"));
 const LOOM_Y = [52, 112, 172];
 const PENTA = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2];
 const LANE_COLORS = ["#e05a47", "#eab034", "#4b83b8"];
 const CAL_STORAGE_KEY = "lc_proto_cal_v35";
+
+export const GAME_MECHANICS = [
+  { id: "loom",   icon: "🧶", short: "Loom" },
+  { id: "glide",  icon: "🪂", short: "Glide" },
+  { id: "bobber", icon: "🎣", short: "Bobber" },
+  { id: "freeze", icon: "🙈", short: "Freeze" },
+  { id: "echo",   icon: "🥁", short: "Echo" },
+];
+
+const STEP_ROTATION = ["loom", "glide", "bobber", "freeze", "echo"];
 
 const RESIDENT_FRIENDS = {
   onsen:         { name: "Snow Monkey",  href: () => PICTURES.onsen?.monkey?.href },
@@ -55,18 +78,16 @@ const RESIDENT_FRIENDS = {
   station:       { name: "Station Bell", href: () => PICTURES.station?.chime?.href || PICTURES.onsen?.monkey?.href },
 };
 
-/* Interleaved Stage Choreography across every Stop & Step:
-   Alternates Loom (odd steps) & Wind Glider (even steps) so no two consecutive stages ever feel repetitive! */
+/* Cycles through all 5 distinct voice gameplay mechanics across steps so no stage ever feels repetitive! */
 export function stageSpecFor(ctx, overrideMech = null) {
   const place = ctx?.place || "onsen";
   const step = Math.max(1, Number(ctx?.step) || 1);
   const friend = RESIDENT_FRIENDS[place] || RESIDENT_FRIENDS.onsen;
-  const mech = overrideMech === "loom" || overrideMech === "glide"
-    ? overrideMech
-    : (step % 2 === 1 ? "loom" : "glide");
+  const validOverride = GAME_MECHANICS.some((m) => m.id === overrideMech) ? overrideMech : null;
+  const mech = validOverride || STEP_ROTATION[(step - 1) % STEP_ROTATION.length];
 
   if (mech === "loom") {
-    const idx = Math.floor((step - 1) / 2) % 3;
+    const idx = Math.floor((step - 1) / 5) % 3;
     if (idx === 0) {
       return {
         mech: "loom",
@@ -79,48 +100,81 @@ export function stageSpecFor(ctx, overrideMech = null) {
     if (idx === 1) {
       return {
         mech: "loom",
-        variant: "clouds",
-        title: "Breath Clouds & Ribbons",
-        badge: "🧶 3-String Loom",
-        goal: "Hold steady on yarn ribbons, and stay quiet to glide smoothly through blue breath clouds!",
+        variant: "twinkle",
+        title: "Starlight Secret Melody",
+        badge: "🌟 Secret Song Loom",
+        secretTitle: "Twinkle Twinkle Little Star",
+        secretLanes: TWINKLE_LANES,
+        goal: "Hint: hum the relative melody of a famous bedtime star song in ANY key to dodge every fireball!",
       };
     }
     return {
       mech: "loom",
-      variant: "twinkle",
-      title: "Starlight Secret Melody",
-      badge: "🌟 Secret Song Loom",
-      secretTitle: "Twinkle Twinkle Little Star",
-      secretLanes: TWINKLE_LANES,
-      goal: "Hint: hum the relative melody of a famous bedtime star song in ANY key to dodge every fireball!",
+      variant: "clouds",
+      title: "Breath Clouds & Ribbons",
+      badge: "🧶 3-String Loom",
+      goal: "Hold steady on yarn ribbons, and stay quiet to glide smoothly through blue breath clouds!",
     };
   }
 
-  const gIdx = Math.floor((step - 1) / 2) % 3;
-  if (gIdx === 0) {
+  if (mech === "glide") {
+    const gIdx = Math.floor((step - 1) / 5) % 3;
+    if (gIdx === 0) {
+      return {
+        mech: "glide",
+        variant: "hills",
+        title: "Thermal Glide Hills",
+        badge: "🪂 Wind Glider",
+        goal: "Slide your voice up (woo~↗) & down (ah~↘) along the wind rails to open your cape and light pearls!",
+      };
+    }
+    if (gIdx === 1) {
+      return {
+        mech: "glide",
+        variant: "canyon",
+        title: "Cloud Canyon Launch",
+        badge: "🪂 Wind Glider",
+        goal: "Slide upward on the ramp to fill Wind Boost, launch across the canyon, and ring the golden bell!",
+      };
+    }
     return {
       mech: "glide",
-      variant: "hills",
-      title: "Thermal Glide Hills",
+      variant: "coaster",
+      title: "S-Wave Sky Coaster",
       badge: "🪂 Wind Glider",
-      goal: "Slide your voice up (woo~↗) & down (ah~↘) along the wind rails to open your cape and light pearls!",
+      goal: "Slide smoothly up and down the S-wave in one breath to perform a 360° mid-air barrel roll!",
     };
   }
-  if (gIdx === 1) {
+
+  if (mech === "bobber") {
+    const darty = step >= 6;
     return {
-      mech: "glide",
-      variant: "canyon",
-      title: "Cloud Canyon Launch",
-      badge: "🪂 Wind Glider",
-      goal: "Slide upward on the ramp to fill Wind Boost, launch across the canyon, and ring the golden bell!",
+      mech: "bobber",
+      variant: darty ? "darty" : "calm",
+      title: darty ? "Playful Fish Tension" : "Voice Tension Fishing",
+      badge: "🎣 Volume Bobber",
+      goal: "Pitch doesn't matter! Sing LOUDER to lift the yarn box, SOFTER to hover, QUIET to drop — keep the fish inside!",
     };
   }
+
+  if (mech === "freeze") {
+    const quick = step >= 7;
+    return {
+      mech: "freeze",
+      variant: quick ? "quick" : "classic",
+      title: `Red Light, ${friend.name}!`,
+      badge: "🙈 Sprint & Freeze",
+      goal: `Make ANY steady sound on GREEN to stretch toward the yarn — FREEZE instantly when ${friend.name} turns around!`,
+    };
+  }
+
+  const sync = step >= 8;
   return {
-    mech: "glide",
-    variant: "coaster",
-    title: "S-Wave Sky Coaster",
-    badge: "🪂 Wind Glider",
-    goal: "Slide smoothly up and down the S-wave in one breath to perform a 360° mid-air barrel roll!",
+    mech: "echo",
+    variant: sync ? "syncopated" : "classic",
+    title: `${friend.name} Rhythm Echo`,
+    badge: "🥁 Rhythm Echo",
+    goal: `Pitch-free! Listen to ${friend.name}'s rhythm, then reply with taps, holds, or silly sounds on the beat!`,
   };
 }
 
@@ -301,12 +355,28 @@ function stepReplay(dt) {
       G.loom.lane = cur.lane ?? G.loom.lane;
       G.loom.voiced = !!cur.voiced;
       drawLoomSvg(true, R.elapsed, R.duration);
-    } else if (G.glide) {
+    } else if (G.spec.mech === "glide" && G.glide) {
       G.glide.catY = cur.catY ?? G.glide.catY;
       G.glide.capeOpen = cur.capeOpen ?? 0;
       G.glide.tiltDeg = cur.tiltDeg ?? 0;
       G.glide.rollAngle = cur.rollAngle ?? 0;
       drawGlideSvg(true, R.elapsed, R.duration);
+    } else if (G.spec.mech === "bobber" && G.bobber) {
+      G.bobber.barY = cur.barY ?? G.bobber.barY;
+      G.bobber.fishY = cur.fishY ?? G.bobber.fishY;
+      G.bobber.inside = !!cur.inside;
+      G.bobber.catchProg = cur.catchProg ?? G.bobber.catchProg;
+      G.bobber.loudness = cur.loudness ?? 0;
+      drawBobberSvg(true, R.elapsed, R.duration);
+    } else if (G.spec.mech === "freeze" && G.freeze) {
+      G.freeze.progress = cur.progress ?? G.freeze.progress;
+      G.freeze.light = cur.light ?? G.freeze.light;
+      G.freeze.voiced = !!cur.voiced;
+      drawFreezeSvg(true, R.elapsed, R.duration);
+    } else if (G.spec.mech === "echo" && G.echo) {
+      G.echo.voiced = !!cur.voiced;
+      G.echo.pulse = cur.voiced ? 1 : 0;
+      drawEchoSvg(true, R.elapsed, R.duration);
     }
   }
   if (R.elapsed >= R.duration + 0.15) {
@@ -316,7 +386,7 @@ function stepReplay(dt) {
   return true;
 }
 
-/* ---------- Stage Builders (Loom & Glider) ---------- */
+/* ---------- Stage Builders (All 5 Mechanics) ---------- */
 
 function buildLoomItems(variant) {
   const items = [];
@@ -428,6 +498,13 @@ function resetStageState(active = false) {
   G.gate.reset();
   G.phase = active ? "playing" : "ready";
   G.result = null;
+  G.loom = null;
+  G.glide = null;
+  G.bobber = null;
+  G.freeze = null;
+  G.echo = null;
+  G.touchLoud = null;
+
   if (G.spec.mech === "loom") {
     G.loom = {
       elapsed: 0,
@@ -451,8 +528,7 @@ function resetStageState(active = false) {
       tailPts: [],
       items: buildLoomItems(G.spec.variant),
     };
-    G.glide = null;
-  } else {
+  } else if (G.spec.mech === "glide") {
     G.glide = {
       elapsed: 0,
       duration: 16.6,
@@ -473,7 +549,29 @@ function resetStageState(active = false) {
       warnUntil: 0,
       ramps: buildGlideRamps(G.spec.variant),
     };
-    G.loom = null;
+  } else if (G.spec.mech === "bobber") {
+    G.bobber = createBobberState(G.spec.variant);
+    G.bobber.tickAccum = 0;
+  } else if (G.spec.mech === "freeze") {
+    G.freeze = createFreezeState(G.spec.variant);
+    G.freeze.stepNoteAccum = 0;
+  } else {
+    const phrases = buildEchoPhrases(G.spec.variant);
+    G.echo = {
+      elapsed: 0,
+      duration: 16.4,
+      voiced: false,
+      prevVoiced: false,
+      lastOnset: -9,
+      pulse: 0,
+      bossPulse: 0,
+      hits: 0,
+      total: phrases.reduce((s, p) => s + p.tokens.length, 0),
+      phaseLabel: "Listen to the beat…",
+      popText: "",
+      popUntil: 0,
+      phrases,
+    };
   }
   if (active) beginRecording();
 }
@@ -511,6 +609,7 @@ function completeStage({ score, maxScore, secretHit = "" }) {
   buzz("success");
   setJudgeMood("score10", 5.0);
 
+  const curElapsed = G.loom?.elapsed ?? G.glide?.elapsed ?? G.bobber?.elapsed ?? G.freeze?.elapsed ?? G.echo?.elapsed ?? 10;
   G.result = {
     score,
     secretHit,
@@ -522,7 +621,7 @@ function completeStage({ score, maxScore, secretHit = "" }) {
   };
 
   if (G.lastRun) {
-    G.lastRun.duration = Math.max(1, G.spec.mech === "loom" ? G.loom.elapsed : G.glide.elapsed);
+    G.lastRun.duration = Math.max(1, curElapsed);
     G.lastRun.secretMatched = secretHit;
     voiceClipInfo().then((info) => {
       if (!G?.lastRun) return;
@@ -533,7 +632,7 @@ function completeStage({ score, maxScore, secretHit = "" }) {
   renderScreen();
 }
 
-/* ---------- Frame Step Loops ---------- */
+/* ---------- Frame Step Loops (All 5 Mechanics) ---------- */
 
 function stepSpringY(gl, targetY, omega, dt) {
   const safeDt = Math.min(0.05, dt);
@@ -830,7 +929,201 @@ function stepGlide(dt, voice) {
   drawGlideSvg();
 }
 
-/* ---------- Playfield SVG Renderers (352 × 228) ---------- */
+function stepBobber(dt, gateInfo) {
+  const B = G.bobber;
+  if (G.phase !== "playing") {
+    drawBobberSvg();
+    return;
+  }
+  const overrideLoudness = G.touchLoud != null ? G.touchLoud : null;
+  const out = stepBobberPhysics(B, {
+    rms: gateInfo?.rms || 0,
+    onsetThr: gateInfo?.onsetThr || 0.011,
+    dt,
+    overrideLoudness,
+  });
+
+  if (out.inside) {
+    B.tickAccum += dt;
+    if (B.tickAccum >= 0.42) {
+      B.tickAccum = 0;
+      const noteM = G.profile.mid + Math.round(B.catchProg * 9);
+      playTone(noteM, 0.16, 0.36);
+      recordNote(B.elapsed, noteM, 0.16, false);
+    }
+  }
+  if (out.caughtNow) {
+    B.splashUntil = G.clock + 0.9;
+    chime([587, 784, 1046]);
+    playWarmChord(G.profile.mid, [0, 4, 7, 12], 0.38);
+    recordNote(B.elapsed, G.profile.mid, 0.6, true);
+    buzz("success");
+    showPop(B, `🎣 Splendid Catch! (${B.catches}/${B.targetCatches})`);
+    setJudgeMood("applause", 1.5);
+  }
+
+  recordFrame(B.elapsed, { barY: B.barY, fishY: B.fishY, inside: B.inside, catchProg: B.catchProg, loudness: B.loudness });
+
+  if (out.done) {
+    completeStage({ score: B.catches * 10 + Math.round(B.catchProg * 8), maxScore: 20 });
+    return;
+  }
+  drawBobberSvg();
+}
+
+function stepFreeze(dt, voice) {
+  const F = G.freeze;
+  if (G.phase !== "playing") {
+    drawFreezeSvg();
+    return;
+  }
+  const voiced = !!voice;
+  const out = stepFreezeState(F, { voiced, dt });
+
+  if (voiced && F.light === "green") {
+    F.stepNoteAccum += dt;
+    if (F.stepNoteAccum >= 0.32) {
+      F.stepNoteAccum = 0;
+      const noteM = G.profile.mid + PENTA[Math.floor(F.progress * 12) % PENTA.length];
+      playTone(noteM, 0.16, 0.34);
+      recordNote(F.elapsed, noteM, 0.16, false);
+    }
+  }
+
+  if (out.event === "warn") {
+    playTone(G.profile.mid + 9, 0.12, 0.45);
+    buzz("light");
+    showPop(F, "❗ Turning around… get ready to FREEZE!", 0.75);
+  } else if (out.event === "red") {
+    playTone(G.profile.mid + 12, 0.15, 0.50);
+    buzz("medium");
+  } else if (out.event === "foul") {
+    F.shakeUntil = G.clock + 0.55;
+    playTone(G.profile.mid - 7, 0.25, 0.45);
+    buzz("warning");
+    showPop(F, "👀 CAUGHT!! Boinged back!", 1.1);
+    setJudgeMood("oops", 1.1);
+  } else if (out.event === "clean_freeze") {
+    chime([659, 784]);
+    buzz("light");
+    showPop(F, "🤫 Phew! Clean freeze!", 0.9);
+    setJudgeMood("pleased", 0.9);
+  }
+
+  recordFrame(F.elapsed, { progress: F.progress, light: F.light, voiced });
+
+  if (out.done) {
+    completeStage({ score: Math.round(F.progress * 16) + F.cleanFreezes * 2, maxScore: 18 });
+    return;
+  }
+  drawFreezeSvg();
+}
+
+function stepEcho(dt, rawVoice) {
+  const E = G.echo;
+  const isVoiced = !!rawVoice;
+  if (isVoiced && !E.prevVoiced) {
+    E.lastOnset = E.elapsed;
+    E.pulse = 1;
+  }
+  E.prevVoiced = isVoiced;
+  E.voiced = isVoiced;
+  E.pulse = Math.max(0, E.pulse - dt * 3.8);
+  E.bossPulse = Math.max(0, E.bossPulse - dt * 3.5);
+
+  if (G.phase !== "playing") {
+    drawEchoSvg();
+    return;
+  }
+
+  E.elapsed += dt;
+  recordFrame(E.elapsed, { voiced: E.voiced });
+
+  let activePhrase = E.phrases[0];
+  for (const ph of E.phrases) {
+    if (E.elapsed >= ph.callStart - 0.2) activePhrase = ph;
+  }
+  const inReply = E.elapsed >= activePhrase.replyStart - 0.35;
+  E.phaseLabel = inReply ? "🎤 Your turn! (Any pitch or sound!)" : `🔊 Listen… ${activePhrase.title}`;
+
+  for (const ph of E.phrases) {
+    for (const tk of ph.tokens) {
+      if (!tk.callPlayed && E.elapsed >= tk.callTime) {
+        tk.callPlayed = true;
+        E.bossPulse = 1;
+        if (tk.kind !== "rest") {
+          playTone(G.profile.mid + tk.semi, tk.kind === "hold" ? (tk.dur || 0.6) : 0.18, 0.52);
+        }
+      }
+      if (tk.done) continue;
+      if (tk.kind === "tap") {
+        if (E.lastOnset >= tk.hitTime - 0.28 && E.lastOnset <= tk.hitTime + 0.28) {
+          const res = evaluateRhythmToken("tap", { onsetDelta: E.lastOnset - tk.hitTime });
+          if (res.ok) {
+            tk.done = true;
+            tk.grade = res.grade;
+            E.lastOnset = -9;
+            E.hits++;
+            const noteM = G.profile.mid + tk.semi;
+            playTone(noteM, 0.22, 0.56);
+            recordNote(E.elapsed, noteM, 0.22, false);
+            buzz("light");
+            showPop(E, res.grade === "perfect" ? "🥁 Perfect Beat!" : "👍 Nice!");
+            setJudgeMood("pleased", 0.8);
+          }
+        } else if (E.elapsed > tk.hitTime + 0.30) {
+          tk.done = true;
+          tk.grade = "miss";
+        }
+      } else if (tk.kind === "hold") {
+        const endT = tk.hitTime + (tk.dur || 0.65);
+        if (E.elapsed >= tk.hitTime - 0.18 && E.elapsed <= endT + 0.18 && E.voiced) tk.held += dt;
+        if (!tk.done && tk.held >= 0.36 && E.elapsed >= tk.hitTime + 0.30) {
+          tk.done = true;
+          tk.grade = "perfect";
+          E.hits++;
+          const noteM = G.profile.mid + tk.semi;
+          playWarmChord(noteM, [0, 4, 7], 0.38);
+          recordNote(E.elapsed, noteM, 0.55, true);
+          buzz("success");
+          showPop(E, "✨ Full Hold Duet!");
+          setJudgeMood("applause", 1.2);
+        } else if (E.elapsed > endT + 0.22) {
+          tk.done = true;
+          tk.grade = "miss";
+        }
+      } else if (tk.kind === "rest") {
+        if (Math.abs(E.elapsed - tk.hitTime) <= 0.18 && E.voiced) {
+          tk.done = true;
+          tk.grade = "noisy";
+          showPop(E, "🤫 Stay quiet on the rest!");
+        } else if (E.elapsed > tk.hitTime + 0.20) {
+          tk.done = true;
+          tk.grade = "clean_rest";
+          E.hits++;
+          showPop(E, "🤫 Crisp Silent Rest!");
+        }
+      }
+    }
+  }
+
+  if (E.elapsed >= E.duration) {
+    completeStage({ score: E.hits, maxScore: E.total });
+    return;
+  }
+  drawEchoSvg();
+}
+
+/* ---------- Playfield SVG Renderers (All 5 Mechanics, 352 × 228) ---------- */
+
+function drawCurrentPlayfield() {
+  if (!G) return;
+  if (G.spec.mech === "loom") drawLoomSvg();
+  else if (G.spec.mech === "glide") drawGlideSvg();
+  else if (G.spec.mech === "bobber") drawBobberSvg();
+  else if (G.spec.mech === "freeze") drawFreezeSvg();
+  else drawEchoSvg();
+}
 
 function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
@@ -1018,10 +1311,7 @@ function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
     : "";
 
   const boostPct = Math.round(gl.boost * 100);
-  const stateChip = gl.capeOpen > 0.35
-    ? (gl.rideState === "coasting" || gl.rideState === "momentum" ? "⚡Coasting" : "🦅Gliding")
-    : "";
-
+  const stateChip = gl.capeOpen > 0.35 ? (gl.rideState === "coasting" || gl.rideState === "momentum" ? "⚡Coasting" : "🦅Gliding") : "";
   const warn = isReplaying
     ? `<g transform="translate(176 24)"><rect x="-84" y="-11" width="168" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fffdf6">🎙️ Replaying your glide…</text></g>`
     : (nowSec < gl.warnUntil && gl.flatWarn
@@ -1055,6 +1345,222 @@ function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
     <text x="334" y="23" text-anchor="end" font-size="11" font-weight="800" fill="#fffdf6">✨ ${gl.pearlsLit} · 🔔 ${gl.bellsRung}</text>`;
 }
 
+/* NEW #1: Voice Tension Bobber Renderer (Stardew-Style Loudness Gauge + Cozy Pond!) */
+function drawBobberSvg(isReplaying = false, repT = 0, repDur = 1) {
+  const el = $("#gm-box-svg", G?.root);
+  if (!el || !G?.bobber) return;
+  const B = G.bobber;
+  const trackTop = 32, trackH = 164; // y = 32..196
+  const toY = (n) => trackTop + (1 - n) * trackH;
+  const barCenterY = toY(B.barY);
+  const barPxH = B.barHalfH * 2 * trackH;
+  const fishPxY = toY(B.fishY);
+  const progH = Math.round(B.catchProg * trackH);
+  const loudW = Math.round(B.loudness * 140);
+  const pondFishY = 166 - B.catchProg * 58;
+  const splash = G.clock < B.splashUntil;
+
+  const badge = isReplaying
+    ? `<g transform="translate(116 22)"><rect x="-78" y="-11" width="156" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#fffdf6">🎙️ Replaying your voice…</text></g>`
+    : (G.clock < B.popUntil && B.popText
+        ? `<g transform="translate(116 24)"><rect x="-92" y="-11" width="184" height="22" rx="11" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffd97d">${esc(B.popText)}</text></g>`
+        : `<text x="16" y="24" font-size="10.5" font-weight="900" fill="#1e5370">🎣 Caught: ${B.catches}/${B.targetCatches}</text>`);
+
+  const pct = isReplaying
+    ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
+    : Math.min(100, Math.round((B.elapsed / B.duration) * 100));
+
+  el.innerHTML = `
+    <rect x="2" y="2" width="348" height="224" rx="18" fill="#eef6f9" stroke="#262122" stroke-width="2.6"/>
+    <!-- Left Cozy Pond & Fishing Cat Scene -->
+    <path d="M12 138 Q68 130 120 138 T222 138 L222 198 Q222 204 214 204 L20 204 Q12 204 12 198 Z" fill="#89c5dc" stroke="#262122" stroke-width="1.8"/>
+    <path d="M28 158 Q62 153 96 158 M132 168 Q166 163 200 168" fill="none" stroke="#fffdf6" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+    <!-- Wooden Dock & Fishing Cat -->
+    <rect x="14" y="116" width="76" height="14" rx="5" fill="#c7955c" stroke="#262122" stroke-width="1.8"/>
+    <path d="M68 104 Q118 46 160 66" fill="none" stroke="#7a4b2e" stroke-width="3.2" stroke-linecap="round"/>
+    <line x1="160" y1="66" x2="160" y2="${pondFishY.toFixed(1)}" stroke="#fffdf6" stroke-width="2" stroke-dasharray="${B.inside ? "none" : "4 3"}"/>
+    <g transform="translate(56 96) rotate(${(B.loudness * -14).toFixed(1)})">${CAT_SOUL_SVG}</g>
+    <!-- Rising Golden Fish / Yuzu in Pond -->
+    <g transform="translate(160 ${pondFishY.toFixed(1)})">
+      ${B.inside ? `<circle r="22" fill="#ffe066" opacity="0.45"/>` : ""}
+      <circle r="15" fill="${splash ? "#ffe066" : "#f49738"}" stroke="#262122" stroke-width="2"/>
+      <text y="5" text-anchor="middle" font-size="14">${splash ? "✨" : "🐟"}</text>
+    </g>
+    <!-- Loudness Lift Meter at bottom-left -->
+    <g transform="translate(18 182)">
+      <text x="0" y="-4" font-size="9.2" font-weight="900" fill="#184766">🔊 Voice Lift (Loud=Up · Soft=Hover)</text>
+      <rect width="140" height="10" rx="5" fill="#fffdf6" stroke="#262122" stroke-width="1.4"/>
+      <rect width="${loudW}" height="10" rx="5" fill="${B.loudness > 0.36 ? "#e05a47" : "#4b83b8"}"/>
+      <line x1="50" y1="-2" x2="50" y2="12" stroke="#262122" stroke-width="1.6"/>
+    </g>
+
+    <!-- Right Stardew-Style Vertical Tension Column (x=238..290) -->
+    <rect x="238" y="${trackTop}" width="52" height="${trackH}" rx="14" fill="#d8edf5" stroke="#262122" stroke-width="2.2"/>
+    <!-- Player Voice-Controlled Yarn Catch Frame -->
+    <rect x="242" y="${(barCenterY - barPxH / 2).toFixed(1)}" width="44" height="${barPxH.toFixed(1)}" rx="10"
+      fill="${B.inside ? "rgba(111, 193, 124, 0.78)" : "rgba(224, 90, 71, 0.45)"}"
+      stroke="${B.inside ? "#1d6e31" : "#a33322"}" stroke-width="2.4"/>
+    <!-- Moving Target Fish Icon -->
+    <g transform="translate(264 ${fishPxY.toFixed(1)})">
+      <circle r="12" fill="#f7b23b" stroke="#262122" stroke-width="2"/>
+      <text y="4.5" text-anchor="middle" font-size="12">🐟</text>
+    </g>
+
+    <!-- Far-Right Catch Progress Bar (x=304..326) -->
+    <rect x="304" y="${trackTop}" width="22" height="${trackH}" rx="11" fill="#eadcc2" stroke="#262122" stroke-width="2"/>
+    <rect x="306" y="${trackTop + trackH - progH}" width="18" height="${Math.max(4, progH)}" rx="9" fill="${B.inside ? "#4caf62" : "#d4961a"}"/>
+    <text x="315" y="25" text-anchor="middle" font-size="9.2" font-weight="900" fill="#262122">${Math.round(B.catchProg * 100)}%</text>
+
+    ${badge}
+    <rect x="18" y="213" width="316" height="5" rx="2.5" fill="#d4e4eb"/>
+    <rect x="18" y="213" width="${(3.16 * pct).toFixed(1)}" height="5" rx="2.5" fill="#2c6294"/>`;
+}
+
+/* NEW #2: Red Light, Yarn Cat! Renderer (Sustained Voice Sprint + Instant Freeze!) */
+function drawFreezeSvg(isReplaying = false, repT = 0, repDur = 1) {
+  const el = $("#gm-box-svg", G?.root);
+  if (!el || !G?.freeze) return;
+  const F = G.freeze;
+  const fr = friendOf(G.ctx.place);
+  const startX = 34, goalX = 278;
+  const headX = startX + F.progress * (goalX - startX);
+  const laneY = 140;
+  const shakeX = G.clock < F.shakeUntil ? Math.sin(G.clock * 70) * 5 : 0;
+
+  const bgCol = F.light === "red" ? "#fbe3df" : F.light === "warn" ? "#fff4d4" : "#eef6ea";
+  const lightBg = F.light === "red" ? "#c93b2b" : F.light === "warn" ? "#d48d16" : "#2f7a3f";
+  const lightTxt = F.light === "red"
+    ? "🔴 FREEZE!! STOP SINGING! 👀"
+    : F.light === "warn"
+      ? "🟡 TURNING AROUND… ❗"
+      : (F.sustainSec >= 0.85 ? "🟢 ⚡ TURBO STRETCH!! KEEP GOING!" : "🟢 SING ANYTHING TO SPRINT!");
+
+  const pct = isReplaying
+    ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
+    : Math.min(100, Math.round((F.elapsed / F.duration) * 100));
+
+  const badge = isReplaying
+    ? `<g transform="translate(176 24)"><rect x="-90" y="-12" width="180" height="24" rx="12" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.8" font-weight="900" fill="#fffdf6">🎙️ Replaying your sprint…</text></g>`
+    : `<g transform="translate(176 26)"><rect x="-132" y="-14" width="264" height="28" rx="14" fill="${lightBg}" stroke="#262122" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fffdf6">${lightTxt}</text></g>`;
+
+  const pop = !isReplaying && G.clock < F.popUntil && F.popText
+    ? `<g transform="translate(176 64)"><rect x="-106" y="-11" width="212" height="22" rx="11" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffd97d">${esc(F.popText)}</text></g>`
+    : "";
+
+  /* Animal faces AWAY on Green, looks sideways on Warn, stares RIGHT AT CAT on Red! */
+  const animalFlip = F.light === "green" ? "scale(-1, 1)" : "scale(1, 1)";
+  const animalBubble = F.light === "red" ? "👀" : F.light === "warn" ? "❗" : "💤";
+
+  el.innerHTML = `
+    <rect x="2" y="2" width="348" height="224" rx="18" fill="${bgCol}" stroke="${F.light === "red" ? "#c93b2b" : "#262122"}" stroke-width="2.8"/>
+    ${badge}
+    ${pop}
+
+    <!-- Ground Track -->
+    <rect x="18" y="168" width="316" height="18" rx="9" fill="#e6d6b8" stroke="#262122" stroke-width="1.6"/>
+    <!-- Goal Golden Yarn Ball -->
+    <g transform="translate(${goalX + 8} ${laneY - 2})">
+      <circle r="16" fill="#ffd54f" stroke="#262122" stroke-width="2.2"/>
+      <path d="M-8 -5H8M-9 0H9M-8 5H8" stroke="#8c5408" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+
+    <!-- Guarding Resident Animal -->
+    <g transform="translate(310 ${laneY - 8})">
+      <circle r="26" fill="${F.light === "red" ? "#ffd2cc" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
+      <g transform="${animalFlip}">
+        <image href="${fr.href}" x="-22" y="-24" width="44" height="46" preserveAspectRatio="xMidYMax meet"/>
+      </g>
+      <text x="0" y="-31" text-anchor="middle" font-size="15">${animalBubble}</text>
+    </g>
+
+    <!-- Red Sight Cone during Red Light! -->
+    ${F.light === "red" ? `<polygon points="284,${laneY - 12} 28,${laneY - 52} 28,${laneY + 34}" fill="rgba(217, 69, 52, 0.14)"/>` : ""}
+
+    <!-- Stretching Longcat Body (knitted ribbon growing dynamically from startX to headX!) -->
+    <g transform="translate(${shakeX.toFixed(1)} 0)">
+      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="${F.sustainSec >= 0.85 ? "#f4b93c" : "#e05a47"}" stroke-width="20" stroke-linecap="round"/>
+      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="#262122" stroke-width="2.2" stroke-dasharray="4 6" stroke-linecap="round"/>
+      <g transform="translate(${headX.toFixed(1)} ${laneY})">
+        ${F.voiced ? `<circle r="22" fill="${F.light === "red" ? "#c93b2b" : "#4caf62"}" opacity="0.28"/>` : ""}
+        ${CAT_SOUL_SVG}
+      </g>
+    </g>
+
+    <text x="176" y="203" text-anchor="middle" font-size="10" font-weight="800" fill="#5e4b3a">Distance ${Math.round(F.progress * 100)}% · Clean Freezes ${F.cleanFreezes} · Caught ${F.caughtCount}</text>
+    <rect x="18" y="213" width="316" height="5" rx="2.5" fill="#dfd2b8"/>
+    <rect x="18" y="213" width="${(3.16 * pct).toFixed(1)}" height="5" rx="2.5" fill="${lightBg}"/>`;
+}
+
+/* NEW #3: Animal Rhythm Echo Renderer (100% Pitch-Free Call & Response!) */
+function drawEchoSvg(isReplaying = false, repT = 0, repDur = 1) {
+  const el = $("#gm-box-svg", G?.root);
+  if (!el || !G?.echo) return;
+  const E = G.echo;
+  const hitX = 76, yMid = 118, speed = 112;
+  const fr = friendOf(G.ctx.place);
+
+  let tokensSvg = "";
+  if (!isReplaying && G.phase === "playing") {
+    for (const ph of E.phrases) {
+      for (const tk of ph.tokens) {
+        const x = hitX + (tk.hitTime - E.elapsed) * speed;
+        if (x < -90 || x > 350) continue;
+        if (tk.kind === "tap") {
+          const col = tk.grade === "perfect" || tk.grade === "good" ? "#6fc17c" : tk.grade === "miss" ? "#d98273" : "#eab034";
+          tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
+            <circle r="15" fill="${col}" stroke="#262122" stroke-width="2.2"/>
+            <text y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#262122">Tap</text>
+          </g>`;
+        } else if (tk.kind === "hold") {
+          const w = (tk.dur || 0.65) * speed;
+          const prog = Math.min(1, tk.held / 0.40);
+          tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
+            <rect x="0" y="-14" width="${w.toFixed(1)}" height="28" rx="14" fill="#f3e6cb" stroke="#262122" stroke-width="2.2"/>
+            <rect x="0" y="-14" width="${(w * prog).toFixed(1)}" height="28" rx="14" fill="#e05a47"/>
+            <text x="${(w / 2).toFixed(1)}" y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#262122">Hold━━</text>
+          </g>`;
+        } else if (tk.kind === "rest") {
+          tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
+            <circle r="14" fill="#d9eef9" stroke="#2b6b94" stroke-width="2" stroke-dasharray="3 3"/>
+            <text y="4" text-anchor="middle" font-size="12">🤫</text>
+          </g>`;
+        }
+      }
+    }
+  }
+
+  const ringScale = (1 + E.pulse * 0.22).toFixed(2);
+  const bossScale = (1 + E.bossPulse * 0.18).toFixed(2);
+  const pct = isReplaying
+    ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
+    : Math.min(100, Math.round((E.elapsed / E.duration) * 100));
+
+  const badge = isReplaying
+    ? `<g transform="translate(176 23)"><rect x="-86" y="-11" width="172" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fffdf6">🎙️ Replaying your rhythm…</text></g>`
+    : `<text x="18" y="25" font-size="10.5" font-weight="900" fill="#8c311f">${esc(E.phaseLabel)}</text>`;
+
+  const pop = !isReplaying && G.clock < E.popUntil && E.popText
+    ? `<g transform="translate(176 58)"><rect x="-84" y="-11" width="168" height="21" rx="10.5" fill="#262122"/><text y="3" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffd97d">${esc(E.popText)}</text></g>`
+    : "";
+
+  el.innerHTML = `
+    <rect x="2" y="2" width="348" height="224" rx="18" fill="#fcf5e3" stroke="#262122" stroke-width="2.6"/>
+    ${badge}
+    <text x="334" y="25" text-anchor="end" font-size="11.5" font-weight="800" fill="#262122">🥁 ${E.hits}/${E.total}</text>
+    <line x1="20" y1="${yMid}" x2="300" y2="${yMid}" stroke="#cbb792" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="${hitX}" cy="${yMid}" r="26" fill="${E.voiced ? "#ffe082" : "#f3ead6"}" stroke="#8c311f" stroke-width="2.5" stroke-dasharray="5 4"/>
+    ${tokensSvg}
+    <g transform="translate(${hitX} ${yMid}) scale(${ringScale})">${CAT_SOUL_SVG}</g>
+    <g transform="translate(314 ${yMid}) scale(${bossScale})">
+      <circle r="23" fill="${E.bossPulse > 0.1 ? "#ffe066" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
+      <image href="${fr.href}" x="-20" y="-21" width="40" height="42" preserveAspectRatio="xMidYMax meet"/>
+    </g>
+    ${pop}
+    <text x="176" y="192" text-anchor="middle" font-size="9.8" font-weight="800" fill="#6b5847">💡 Pitch-free! Hum, sing, or make silly animal sounds on the beat</text>
+    <rect x="18" y="211" width="316" height="5.5" rx="2.8" fill="#eadcc2"/>
+    <rect x="18" y="211" width="${(3.16 * pct).toFixed(1)}" height="5.5" rx="2.8" fill="#2f7a3f"/>`;
+}
+
 /* ---------- iOS Swipe-Down 3-Tone & Noise-Gate Bottom Sheet (`openTuneSheet`) ---------- */
 
 function openTuneSheet() {
@@ -1080,7 +1586,7 @@ function openTuneSheet() {
   `, {
     onClose: () => {
       if (G) G.cal = null;
-      if (G?.spec.mech === "loom") drawLoomSvg();
+      drawCurrentPlayfield();
     },
   });
   G.calSheetEl = sh;
@@ -1275,17 +1781,13 @@ function stepTuneSheet(dt, voice, gateInfo) {
     <rect x="14" y="24" width="234" height="50" rx="10" fill="${onLane === 0 && voice ? "#fde2dc" : "#faf1e4"}" stroke="${onLane === 0 ? "#e05a47" : "#d8c7a8"}" stroke-width="${onLane === 0 ? 2.4 : 1.4}"/>
     <text x="24" y="45" font-size="11" font-weight="900" fill="#c23f2d">⬆ High (${noteName(Math.round(p.high))})</text>
     <text x="24" y="60" font-size="9" font-weight="700" fill="#8c6d58">Above ${noteName(Math.round(midHigh))}</text>
-
     <rect x="14" y="78" width="234" height="48" rx="10" fill="${onLane === 1 && voice ? "#fef0c7" : "#faf1e4"}" stroke="${onLane === 1 ? "#d4961a" : "#d8c7a8"}" stroke-width="${onLane === 1 ? 2.4 : 1.4}"/>
     <text x="24" y="99" font-size="11" font-weight="900" fill="#9c6308">● Mid (${noteName(Math.round(p.mid))})</text>
     <text x="24" y="114" font-size="9" font-weight="700" fill="#8c6d58">Natural center zone</text>
-
     <rect x="14" y="130" width="234" height="50" rx="10" fill="${onLane === 2 && voice ? "#dcecf9" : "#faf1e4"}" stroke="${onLane === 2 ? "#4b83b8" : "#d8c7a8"}" stroke-width="${onLane === 2 ? 2.4 : 1.4}"/>
     <text x="24" y="151" font-size="11" font-weight="900" fill="#2c6294">⬇ Low (${noteName(Math.round(p.low))})</text>
     <text x="24" y="166" font-size="9" font-weight="700" fill="#8c6d58">Below ${noteName(Math.round(lowMid))}</text>
-
     <g transform="translate(212 ${C.cursorY.toFixed(1)})">${voice ? `<circle r="20" fill="${LANE_COLORS[onLane]}" opacity="0.28"/>` : ""}${CAT_SOUL_SVG}</g>
-
     <rect x="260" y="24" width="76" height="156" rx="12" fill="#f5ead4" stroke="#262122" stroke-width="1.8"/>
     <text x="298" y="38" text-anchor="middle" font-size="9.2" font-weight="900" fill="#262122">Noise Gate</text>
     <rect x="284" y="45" width="28" height="128" rx="8" fill="#e6d6b8" stroke="#262122" stroke-width="1.4"/>
@@ -1296,7 +1798,7 @@ function stepTuneSheet(dt, voice, gateInfo) {
   `;
 }
 
-/* ---------- Screen Shell & Rendering ---------- */
+/* ---------- Screen Shell & Main Loop ---------- */
 
 function readVoice(dt) {
   if (!G) return { voice: null, gateInfo: { active: false, rms: 0, conf: 0, onsetThr: 0.011, reason: "silent" } };
@@ -1315,6 +1817,18 @@ function readVoice(dt) {
   if (f && f.midi != null && heardItself(f.midi)) {
     return { voice: null, gateInfo: { active: false, rms: 0, conf: 0, onsetThr: G.gate.thresholds().onset, reason: "speaker_echo" } };
   }
+  /* Pitch-free Rhythm Echo accepts any clear vocal/clap burst above noise gate even if unpitched! */
+  if (G.spec.mech === "echo" && !G.cal && f) {
+    const thr = G.gate.thresholds().onset;
+    if ((f.rms ?? 0) >= thr * 1.05 && ((f.conf ?? 0) >= 0.32 || (f.rms ?? 0) >= thr * 2.0)) {
+      return {
+        voice: { midi: f.midi || G.profile.mid, conf: f.conf ?? 0.6, rms: f.rms, source: "mic" },
+        gateInfo: { active: true, midi: f.midi || G.profile.mid, rms: f.rms, conf: f.conf ?? 0.6, onsetThr: thr, reason: "voiced" },
+      };
+    }
+    return { voice: null, gateInfo: { active: false, rms: f.rms ?? 0, conf: f.conf ?? 0, onsetThr: thr, reason: "below_gate" } };
+  }
+
   const adapt = !(G.cal && G.cal.step === "noise");
   const g = G.gate.step(f, dt, adapt);
   if (!g.active || g.midi == null) return { voice: null, gateInfo: g };
@@ -1340,7 +1854,7 @@ function advanceGame(dt) {
   const mr = $("#gm-mic-lbl", G.root);
   if (mr) {
     mr.textContent = voice
-      ? `🎵 ${noteName(Math.round(voice.midi))}`
+      ? (G.spec.mech === "bobber" || G.spec.mech === "freeze" || G.spec.mech === "echo" ? "🔊 Live" : `🎵 ${noteName(Math.round(voice.midi))}`)
       : gateInfo.reason === "breath_noise"
         ? "🛡"
         : G.micOn ? "🎤" : "🎤 Off";
@@ -1351,7 +1865,10 @@ function advanceGame(dt) {
     return;
   }
   if (G.spec.mech === "loom") stepLoom(dt, voice, gateInfo);
-  else stepGlide(dt, voice);
+  else if (G.spec.mech === "glide") stepGlide(dt, voice);
+  else if (G.spec.mech === "bobber") stepBobber(dt, gateInfo);
+  else if (G.spec.mech === "freeze") stepFreeze(dt, voice);
+  else stepEcho(dt, voice);
 }
 
 export function stepGameScreen(seconds, fps = 50) {
@@ -1459,11 +1976,13 @@ function renderScreen() {
   const p = placeById(G.ctx.place);
   const gName = garmentName(shownTime(app.S, G.ctx.place), G.ctx.zone);
   const fr = friendOf(G.ctx.place);
-  const otherMech = G.spec.mech === "loom" ? "glide" : "loom";
-  const otherLabel = otherMech === "glide" ? "🪂 Switch to Glider" : "🧶 Switch to Loom";
 
   let readyOverlay = "";
+  let bottomHtml = "";
   if (G.phase === "ready") {
+    const picker = GAME_MECHANICS.map((m) =>
+      `<button class="hp-chip${m.id === G.spec.mech ? " on" : ""}" data-pick-mech="${m.id}">${m.icon} ${m.short}</button>`
+    ).join("");
     readyOverlay = `
       <div class="gm-ready-overlay">
         <span class="gm-badge">${esc(G.spec.badge)}</span>
@@ -1472,37 +1991,47 @@ function renderScreen() {
         <div class="gm-ready-btns">
           <button class="btn primary" data-act="start-play">▶ Play Stage</button>
         </div>
-        <div class="gm-ready-sub">
-          <button class="hp-chip" data-act="switch-mech">⇄ ${esc(otherLabel)}</button>
-          <button class="hp-chip" data-act="open-tune">🎛️ Tune 3 Tones</button>
-        </div>
+      </div>`;
+    bottomHtml = `
+      <div class="gm-picker-card">
+        <span class="gm-picker-lbl">Switch Voice Mode (5)</span>
+        <div class="gm-ready-sub">${picker}</div>
       </div>`;
   }
 
-  let bottomHtml = "";
   if (G.phase === "playing") {
-    bottomHtml = G.spec.mech === "loom"
-      ? `<div class="gm-play-ctrl">
-          <div class="hp-lane-btns four">
-            <button class="btn small" data-lane-btn="0">⬆ High</button>
-            <button class="btn small" data-lane-btn="1">● Mid</button>
-            <button class="btn small" data-lane-btn="2">⬇ Low</button>
-            <button class="btn small" data-act="silence-breath">🤫 Quiet</button>
-          </div>
-          <div class="hp-actions">
-            <button class="btn small" data-act="restart">↻ Restart</button>
-            <button class="btn small" data-act="open-tune">🎛️ Tune Voice</button>
-          </div>
-        </div>`
-      : `<div class="gm-play-ctrl">
-          <div class="hp-pad" id="gm-touch-pad" role="slider" aria-label="Touch Glide Pad">
-            <span>👆 Touch Glide Pad: drag right = woo~↗ · drag left = ah~↘</span>
-          </div>
-          <div class="hp-actions">
-            <button class="btn small" data-act="restart">↻ Restart</button>
-            <button class="btn small" data-act="open-tune">🎛️ Tune Voice</button>
-          </div>
-        </div>`;
+    let padHtml = "";
+    if (G.spec.mech === "loom") {
+      padHtml = `<div class="hp-lane-btns four">
+        <button class="btn small" data-lane-btn="0">⬆ High</button>
+        <button class="btn small" data-lane-btn="1">● Mid</button>
+        <button class="btn small" data-lane-btn="2">⬇ Low</button>
+        <button class="btn small" data-act="silence-breath">🤫 Quiet</button>
+      </div>`;
+    } else if (G.spec.mech === "glide") {
+      padHtml = `<div class="hp-pad" id="gm-touch-pad" role="slider" aria-label="Touch Glide Pad">
+        <span>👆 Touch Glide Pad: drag right = woo~↗ · drag left = ah~↘</span>
+      </div>`;
+    } else if (G.spec.mech === "bobber") {
+      padHtml = `<div class="hp-pad" id="gm-bobber-pad" role="button" aria-label="Touch Loudness Lift">
+        <span>🔊 Touch Lift: Hold = Sing Loud (Up) · Release = Drop</span>
+      </div>`;
+    } else if (G.spec.mech === "freeze") {
+      padHtml = `<div class="hp-pad" id="gm-freeze-pad" role="button" aria-label="Touch Sprint and Freeze">
+        <span>🏃 Touch Test: Hold to Sprint on GREEN · Release to FREEZE on RED!</span>
+      </div>`;
+    } else {
+      padHtml = `<div class="hp-pad" id="gm-echo-pad" role="button" aria-label="Touch Rhythm Drum">
+        <span>🥁 Touch Drum: Tap = Short Beat · Hold = Long Beat━━</span>
+      </div>`;
+    }
+    bottomHtml = `<div class="gm-play-ctrl">${padHtml}
+      <div class="hp-actions">
+        <button class="btn small" data-act="restart">↻ Restart</button>
+        <button class="btn small" data-act="back-pick">🎮 Switch Mode</button>
+        <button class="btn small" data-act="open-tune">🎛️ Tune</button>
+      </div>
+    </div>`;
   }
 
   G.root.innerHTML = `
@@ -1535,8 +2064,7 @@ function renderScreen() {
       <div id="gm-bottom-slot">${bottomHtml}</div>
     </div>`;
 
-  if (G.spec.mech === "loom") drawLoomSvg();
-  else drawGlideSvg();
+  drawCurrentPlayfield();
   if (G.phase === "result") renderResultPanel();
   wireGameEvents();
 }
@@ -1559,10 +2087,16 @@ function wireGameEvents() {
     renderScreen();
   };
 
-  const swBtn = $("[data-act=switch-mech]", r);
-  if (swBtn) swBtn.onclick = () => {
-    G.overrideMech = G.spec.mech === "loom" ? "glide" : "loom";
+  $$("[data-pick-mech]", r).forEach((b) => (b.onclick = () => {
+    G.overrideMech = b.dataset.pickMech;
     G.spec = stageSpecFor(G.ctx, G.overrideMech);
+    resetStageState(false);
+    renderScreen();
+  }));
+
+  const backPick = $("[data-act=back-pick]", r);
+  if (backPick) backPick.onclick = () => {
+    stopVoiceClip();
     resetStageState(false);
     renderScreen();
   };
@@ -1627,6 +2161,24 @@ function wireGameEvents() {
     pad.addEventListener("pointerup", endTouch);
     pad.addEventListener("pointercancel", endTouch);
   }
+
+  const bobPad = $("#gm-bobber-pad", r);
+  if (bobPad) {
+    const down = (e) => { e.preventDefault?.(); audioContext(); G.touchLoud = 0.88; };
+    const up = () => { G.touchLoud = null; };
+    bobPad.addEventListener("pointerdown", (e) => { bobPad.setPointerCapture?.(e.pointerId); down(e); });
+    bobPad.addEventListener("pointerup", up);
+    bobPad.addEventListener("pointercancel", up);
+  }
+
+  const holdPad = $("#gm-freeze-pad", r) || $("#gm-echo-pad", r);
+  if (holdPad) {
+    const down = (e) => { e.preventDefault?.(); audioContext(); G.touchMidi = G.profile.mid; G.touchHoldUntil = 0; };
+    const up = () => { G.touchMidi = null; };
+    holdPad.addEventListener("pointerdown", (e) => { holdPad.setPointerCapture?.(e.pointerId); down(e); });
+    holdPad.addEventListener("pointerup", up);
+    holdPad.addEventListener("pointercancel", up);
+  }
 }
 
 export function renderGameScreen(root, { ctx = null } = {}) {
@@ -1649,6 +2201,7 @@ export function renderGameScreen(root, { ctx = null } = {}) {
     cal: null,
     calSheetEl: null,
     touchMidi: null,
+    touchLoud: null,
     touchHoldUntil: 0,
     touchSilenced: false,
     face: "pleased",
@@ -1660,6 +2213,9 @@ export function renderGameScreen(root, { ctx = null } = {}) {
     replay: null,
     loom: null,
     glide: null,
+    bobber: null,
+    freeze: null,
+    echo: null,
   };
   if (typeof window !== "undefined") window.LC_GAME_STEP = stepGameScreen;
   resetStageState(false);
