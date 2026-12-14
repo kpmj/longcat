@@ -1,15 +1,14 @@
-/* Production Game Mode Screen ("game"):
-   Dedicated woodblock-styled gameplay UX/UI built directly on Longcat's real progression, garments, stops, skies,
-   resident animals, Treats, and on-device ephemeral voice replay.
-   Hosts all 5 distinct voice gameplay dimensions:
-   1. 🧶 3-String Yarn Loom (Discrete High/Mid/Low Pitch + Silence Clouds + Boss Toss + Secret Song)
-   2. 🪂 Siren Wind Glider (Continuous Pitch Slide + Aerodynamic Momentum + Canyon Launch)
-   3. 🎣 Voice Tension Bobber (Volume / Loudness Dynamics Soft <-> Loud — 100% Pitch-Free!)
-   4. 🙈 Red Light, Yarn Cat! (Sustained Voice Sprint + Instant Freeze — 100% Pitch-Free!)
-   5. 🥁 Animal Rhythm Echo (Call-and-Response Tap / Hold / Rest Rhythm — 100% Pitch-Free!) */
+/* Full-Screen Production Game Mode Screen ("game"):
+   Edge-to-edge 100dvh full-screen layout matching Drill (take-screen.js):
+   - Band 1: Slim woodblock header with 12-segment garment progress bar, Tune sheet & live Mic pill
+   - Band 2: Full-bleed edge-to-edge playfield (flex: 1) across all 5 voice mechanics + in-gaze Judge peek
+   - Band 3: Full-width living Judge stage at the bottom with zero-flash .bust-fig expression swaps,
+     ACT_FACES progression, j-nod / j-wobble / j-sway motion, floating "10" paddle & Combo Sky (stars/notes/rainbow/confetti)!
+   - Post-stage Result Bottom Sheet with real progression, Treats, and full-screen synced Real-Voice Replay. */
 import { app, show, sheet, closeSheet, esc, $, $$, shownTime, paintDock } from "./app.js";
 import * as St from "../state.js";
 import { STEPS, placeById, garmentName } from "../content.js";
+import { ACT_FACES, ACT_SWAY } from "../drill/fun.js";
 import {
   openMic,
   closeMic,
@@ -25,7 +24,8 @@ import {
 import { audioContext, now, demoNote, pianoChord, preparePiano, chime, heardItself } from "../audio/synth.js";
 import { noteName } from "../audio/pitch.js";
 import { buzz } from "./haptic.js";
-import { judgeBustSvg } from "../art/index.js";
+import { judgeBustSvg, faceIconSvg } from "../art/index.js";
+import { burstOver, lessMotion } from "../art/fx.js";
 import { catHead, COATS } from "../art/print/cat.js";
 import { inked } from "../art/print/light.js";
 import { PICTURES } from "../art/pictures.js";
@@ -49,11 +49,21 @@ import {
   buildEchoPhrases,
 } from "./game-modes.js";
 
-const CAT_SOUL_SVG = inked(catHead(0, 0, 0.76, "normal", 1, COATS.ginger, "point"));
-const LOOM_Y = [52, 112, 172];
+const CAT_SOUL_SVG = inked(catHead(0, 0, 0.82, "normal", 1, COATS.ginger, "point"));
+const W = 390, H = 310;
+const LOOM_Y = [78, 152, 226];
 const PENTA = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2];
 const LANE_COLORS = ["#e05a47", "#eab034", "#4b83b8"];
 const CAL_STORAGE_KEY = "lc_proto_cal_v35";
+const JUDGE_VIEW = { bust: "0 6 300 220", scarf: "0 34 300 220", top: "0 16 300 220" };
+
+/* Same twinkling stars, floating musical notes & confetti sky as Drill (take-screen.js) */
+const STAR_FX = (x, y, s, d) => `<i class="fx-star" style="left:${x}%;top:${y}%;--s:${s};animation-delay:${d}s"><svg viewBox="-10 -10 20 20"><path d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4Z"/></svg></i>`;
+const COMBO_FX = {
+  1: () => [[7, 18, 1, 0], [88, 14, .8, .5], [14, 62, .7, 1.1], [84, 58, 1, .3], [30, 8, .6, .8], [70, 6, .7, 1.4]].map((a) => STAR_FX(...a)).join(""),
+  2: () => [[10, "♪", 0], [86, "♫", 1.1], [20, "♫", 2.2], [76, "♪", .6], [50, "♪", 1.7]].map(([x, n, d]) => `<i class="fx-note" style="left:${x}%;animation-delay:${d}s">${n}</i>`).join(""),
+  4: () => Array.from({ length: 16 }, (_, i) => `<i class="fx-confetti c${i % 5}" style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.29) % 2.4).toFixed(2)}s;--r:${(i * 47) % 360}deg"></i>`).join(""),
+};
 
 export const GAME_MECHANICS = [
   { id: "loom",   icon: "🧶", short: "Loom" },
@@ -92,6 +102,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
       return {
         mech: "loom",
         variant: "boss",
+        bg: "#fffdf6",
         title: `${friend.name} Toss`,
         badge: "🧶 3-String Loom",
         goal: `Hum High, Mid & Low to catch spools, dodge ${friend.name}'s fireballs, and fill 3 colors for Fever!`,
@@ -101,6 +112,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
       return {
         mech: "loom",
         variant: "twinkle",
+        bg: "#fffdf6",
         title: "Starlight Secret Melody",
         badge: "🌟 Secret Song Loom",
         secretTitle: "Twinkle Twinkle Little Star",
@@ -111,6 +123,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
     return {
       mech: "loom",
       variant: "clouds",
+      bg: "#fffdf6",
       title: "Breath Clouds & Ribbons",
       badge: "🧶 3-String Loom",
       goal: "Hold steady on yarn ribbons, and stay quiet to glide smoothly through blue breath clouds!",
@@ -123,6 +136,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
       return {
         mech: "glide",
         variant: "hills",
+        bg: "#1d2b44",
         title: "Thermal Glide Hills",
         badge: "🪂 Wind Glider",
         goal: "Slide your voice up (woo~↗) & down (ah~↘) along the wind rails to open your cape and light pearls!",
@@ -132,6 +146,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
       return {
         mech: "glide",
         variant: "canyon",
+        bg: "#1d2b44",
         title: "Cloud Canyon Launch",
         badge: "🪂 Wind Glider",
         goal: "Slide upward on the ramp to fill Wind Boost, launch across the canyon, and ring the golden bell!",
@@ -140,6 +155,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
     return {
       mech: "glide",
       variant: "coaster",
+      bg: "#1d2b44",
       title: "S-Wave Sky Coaster",
       badge: "🪂 Wind Glider",
       goal: "Slide smoothly up and down the S-wave in one breath to perform a 360° mid-air barrel roll!",
@@ -151,6 +167,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
     return {
       mech: "bobber",
       variant: darty ? "darty" : "calm",
+      bg: "#eaf5f9",
       title: darty ? "Playful Fish Tension" : "Voice Tension Fishing",
       badge: "🎣 Volume Bobber",
       goal: "Pitch doesn't matter! Sing LOUDER to lift the yarn box, SOFTER to hover, QUIET to drop — keep the fish inside!",
@@ -162,6 +179,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
     return {
       mech: "freeze",
       variant: quick ? "quick" : "classic",
+      bg: "#eef6ea",
       title: `Red Light, ${friend.name}!`,
       badge: "🙈 Sprint & Freeze",
       goal: `Make ANY steady sound on GREEN to stretch toward the yarn — FREEZE instantly when ${friend.name} turns around!`,
@@ -172,6 +190,7 @@ export function stageSpecFor(ctx, overrideMech = null) {
   return {
     mech: "echo",
     variant: sync ? "syncopated" : "classic",
+    bg: "#fcf5e3",
     title: `${friend.name} Rhythm Echo`,
     badge: "🥁 Rhythm Echo",
     goal: `Pitch-free! Listen to ${friend.name}'s rhythm, then reply with taps, holds, or silly sounds on the beat!`,
@@ -243,27 +262,155 @@ function friendOf(place) {
   return { name: f.name, href: f.href() || PICTURES.onsen.monkey.href };
 }
 
-function judgeHeroSvg(face) {
+/* ---------- Full Drill-Grade Living Judge Reactivity Engine ---------- */
+
+function paintJudge(forceAll = false) {
+  if (!G) return;
+  const el = $("#gm-judge", G.root);
+  if (!el) return;
   const S = app.S;
   const place = G.ctx.place;
   const time = shownTime(S, place);
-  const scene = St.homeScene(S, place, app.real(), { time, face });
-  return judgeBustSvg({
+  const hang = G.ctx.zone === "scarf" && (G.ctx.step || 0) > 8;
+  const framing = G.ctx.zone === "top" || hang ? "torso" : "bust";
+  const scene = St.homeScene(S, place, app.real(), { time, face: G.face });
+
+  const box = document.createElement("div");
+  box.innerHTML = judgeBustSvg({
+    face: G.face,
     place,
     time,
-    face,
-    headItem: scene.headItem,
-    animate: true,
     garments: scene.garments,
+    rainbow: G.tier >= 3,
+    headItem: scene.headItem,
+    framing,
   });
+  const svg = box.firstElementChild;
+  if (!svg) return;
+  svg.setAttribute("preserveAspectRatio", "xMidYMax slice");
+  const look = hang ? JUDGE_VIEW.top : JUDGE_VIEW[G.ctx.zone] || JUDGE_VIEW.bust;
+  svg.setAttribute("viewBox", look);
+
+  const backKey = `${place}|${time}|${framing}|${look}|${G.tier >= 3 ? "rb" : "no"}`;
+  const old = el.firstElementChild;
+  const was = old && old.querySelector(".bust-fig");
+  const nowFig = svg.querySelector(".bust-fig");
+  const frameAttr = (s) => s.firstElementChild && s.firstElementChild.getAttribute("transform");
+  /* Zero-flash surgical swap of .bust-fig — scenery stays rock-steady while expressions react live! */
+  if (!forceAll && was && nowFig && G.judgeBack === backKey && frameAttr(old) === frameAttr(svg)) {
+    was.replaceWith(nowFig);
+  } else {
+    el.replaceChildren(svg);
+    G.judgeBack = backKey;
+  }
 }
 
-function setJudgeMood(face, ttl = 1.2) {
+function setJudgeFace(face, hold = 1.6) {
   if (!G) return;
+  G.faceUntil = G.clock + hold;
+  if (face === G.face) return;
   G.face = face;
-  G.faceUntil = G.clock + ttl;
-  const el = $("#gm-judge", G.root);
-  if (el) el.innerHTML = judgeHeroSvg(G.face);
+  paintJudge();
+}
+
+function paintPeek(face, tag = "") {
+  if (!G) return;
+  const el = $("#gm-judge-peek", G.root);
+  if (!el) return;
+  if (face === G.peekFace && tag === G.peekTag) return;
+  G.peekFace = face;
+  G.peekTag = tag;
+  el.innerHTML = `${faceIconSvg(face, { size: 32 })}${tag ? `<b>${esc(tag)}</b>` : ""}`;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+}
+
+function reactJudge(kind) {
+  if (!G) return;
+  const wrap = $("#gm-judge-wrap", G.root);
+  const pad = $("#gm-paddle", G.root);
+  if (!wrap) return;
+  wrap.classList.remove("j-nod", "j-wobble");
+  void wrap.offsetWidth;
+  if (kind === "nod") wrap.classList.add("j-nod");
+  else if (kind === "wobble") wrap.classList.add("j-wobble");
+  if (pad) {
+    if (kind === "score10") {
+      pad.hidden = false;
+      pad.classList.remove("pop");
+      void pad.offsetWidth;
+      pad.classList.add("pop");
+    } else if (kind === "wobble") {
+      pad.hidden = true;
+    }
+  }
+}
+
+function paintComboFx(tier) {
+  if (!G) return;
+  const fx = $("#gm-fx", G.root);
+  if (!fx) return;
+  let html = "";
+  if (tier >= 1) html += COMBO_FX[1]();
+  if (tier >= 2) html += COMBO_FX[2]();
+  if (tier >= 4) html += COMBO_FX[4]();
+  fx.innerHTML = html;
+  fx.dataset.tier = String(tier);
+}
+
+function setComboTier(nextTier) {
+  if (!G) return;
+  const t = Math.max(0, Math.min(4, nextTier));
+  if (t === G.tier) return;
+  const rbChanged = (t >= 3) !== (G.tier >= 3);
+  G.tier = t;
+  paintComboFx(t);
+  if (rbChanged) paintJudge(true);
+}
+
+function onGameGood(label = "✓", big = false) {
+  if (!G) return;
+  G.streak = (G.streak || 0) + (big ? 2 : 1);
+  const actIdx = Math.min(ACT_FACES.length - 1, Math.floor((G.streak - 1) / 2));
+  const face = big ? "applause" : ACT_FACES[actIdx] || "pleased";
+  setJudgeFace(face, 3.0);
+
+  const wrap = $("#gm-judge-wrap", G.root);
+  if (wrap) {
+    wrap.dataset.level = "good";
+    wrap.style.setProperty("--sway", "1.1s");
+    wrap.classList.toggle("j-sway", G.streak >= 4 && !lessMotion());
+  }
+
+  /* Escalate Combo Sky: 2->stars, 4->notes, 6->rainbow, 9->confetti! */
+  const tier = G.streak >= 9 ? 4 : G.streak >= 6 ? 3 : G.streak >= 4 ? 2 : G.streak >= 2 ? 1 : 0;
+  setComboTier(Math.max(G.tier, tier));
+
+  if (G.streak >= 7 || big) {
+    paintPeek("score10", big ? `✨ ${label}` : `🏆 ×${G.streak}`);
+    reactJudge(G.streak >= 7 ? "score10" : "nod");
+  } else if (G.streak >= 3) {
+    paintPeek(face, `🔥 ×${G.streak}`);
+    reactJudge("nod");
+  } else {
+    paintPeek(face, label);
+    reactJudge("nod");
+  }
+}
+
+function onGameOops(tag = "🤨") {
+  if (!G) return;
+  G.streak = 0;
+  setJudgeFace("brow", 1.8);
+  const wrap = $("#gm-judge-wrap", G.root);
+  if (wrap) {
+    wrap.dataset.level = "off";
+    wrap.classList.remove("j-sway");
+  }
+  setComboTier(0);
+  paintPeek("brow", tag);
+  reactJudge("wobble");
 }
 
 function showPop(obj, txt, dur = 1.0) {
@@ -305,11 +452,14 @@ function stopReplayPlayback() {
     G.replay.playing = false;
     G.replay = null;
   }
+  const bar = $("#gm-replay-bar", G.root);
+  if (bar) bar.hidden = true;
 }
 
 function startReplay(withMusic = false) {
   if (!G?.lastRun || !G.lastRun.frames.length) return;
   audioContext();
+  closeSheet(true); // Dismiss sheet temporarily so player watches full-screen cat + Judge live replay!
   stopReplayPlayback();
   G.replay = {
     playing: true,
@@ -318,19 +468,23 @@ function startReplay(withMusic = false) {
     noteIdx: 0,
     duration: G.lastRun.duration,
   };
+  const bar = $("#gm-replay-bar", G.root);
+  if (bar) {
+    bar.hidden = false;
+    const lbl = $("#gm-replay-lbl", bar);
+    if (lbl) lbl.textContent = withMusic ? "🎹 Replaying Voice + Piano…" : "😂 Replaying Your Real Voice…";
+  }
   if (G.lastRun.hasMicAudio) {
     playVoiceClip({
       gain: withMusic ? 1.0 : 1.25,
       onEnded: () => {
         if (G?.replay) {
-          G.replay.playing = false;
-          G.replay = null;
-          renderResultPanel();
+          stopReplayPlayback();
+          openResultSheet();
         }
       },
     });
   }
-  renderResultPanel();
 }
 
 function stepReplay(dt) {
@@ -379,14 +533,14 @@ function stepReplay(dt) {
       drawEchoSvg(true, R.elapsed, R.duration);
     }
   }
-  if (R.elapsed >= R.duration + 0.15) {
+  if (R.elapsed >= R.duration + 0.18) {
     stopReplayPlayback();
-    renderResultPanel();
+    openResultSheet();
   }
   return true;
 }
 
-/* ---------- Stage Builders (All 5 Mechanics) ---------- */
+/* ---------- Stage Builders (All 5 Mechanics, scaled smoothly for Full-Screen 390 × 310 SVG) ---------- */
 
 function buildLoomItems(variant) {
   const items = [];
@@ -411,7 +565,7 @@ function buildLoomItems(variant) {
       { t: 15.5, kind: "spool", lane: 1, bossLane: 1 },
       { t: 16.2, kind: "spool", lane: 0, bossLane: 0 },
     ];
-    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 360, semi: PENTA[id % PENTA.length], ...s });
+    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 396, semi: PENTA[id % PENTA.length], ...s });
   } else if (variant === "clouds") {
     const seq = [
       { t: 0.8, kind: "spool", lane: 1 },
@@ -430,7 +584,7 @@ function buildLoomItems(variant) {
       { t: 15.8, kind: "spool", lane: 1 },
       { t: 16.5, kind: "spool", lane: 0 },
     ];
-    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 360, semi: PENTA[id % PENTA.length], ...s });
+    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 396, semi: PENTA[id % PENTA.length], ...s });
   } else {
     const seq = [
       { t: 0.9,  kind: "spool",  lane: 2, semi: 0 },
@@ -453,7 +607,7 @@ function buildLoomItems(variant) {
       { t: 14.6, kind: "spool",  lane: 2, semi: 2 },
       { t: 15.3, kind: "ribbon", lane: 2, len: 1.1, semi: 0 },
     ];
-    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 360, semi: 0, ...s });
+    for (const s of seq) items.push({ id: id++, hit: false, prog: 0, done: false, x: 396, semi: 0, ...s });
   }
   return items;
 }
@@ -461,23 +615,23 @@ function buildLoomItems(variant) {
 function buildGlideRamps(variant) {
   if (variant === "hills") {
     return [
-      { id: 1, kind: "ramp", dir: "up",   t: 0.7, dur: 2.3, y0: 170, y1: 56,  pearls: [false, false, false, false, false], bellLit: false },
-      { id: 2, kind: "ramp", dir: "down", t: 4.5, dur: 2.3, y0: 56,  y1: 170, pearls: [false, false, false, false, false], bellLit: false },
-      { id: 3, kind: "ramp", dir: "up",   t: 8.3, dur: 2.4, y0: 172, y1: 52,  pearls: [false, false, false, false, false], bellLit: false },
-      { id: 4, kind: "ramp", dir: "down", t: 12.2, dur: 2.2, y0: 52, y1: 168, pearls: [false, false, false, false, false], bellLit: false },
+      { id: 1, kind: "ramp", dir: "up",   t: 0.7, dur: 2.3, y0: 218, y1: 76,  pearls: [false, false, false, false, false], bellLit: false },
+      { id: 2, kind: "ramp", dir: "down", t: 4.5, dur: 2.3, y0: 76,  y1: 218, pearls: [false, false, false, false, false], bellLit: false },
+      { id: 3, kind: "ramp", dir: "up",   t: 8.3, dur: 2.4, y0: 222, y1: 68,  pearls: [false, false, false, false, false], bellLit: false },
+      { id: 4, kind: "ramp", dir: "down", t: 12.2, dur: 2.2, y0: 68, y1: 214, pearls: [false, false, false, false, false], bellLit: false },
     ];
   }
   if (variant === "canyon") {
     return [
-      { id: 1, kind: "canyon", dir: "up", t: 0.8, dur: 2.2, gapDur: 1.55, y0: 174, y1: 60, pearls: [false, false, false, false, false], bellLit: false, launched: false },
-      { id: 2, kind: "ramp",   dir: "down", t: 5.9, dur: 2.0, y0: 58, y1: 170, pearls: [false, false, false, false, false], bellLit: false },
-      { id: 3, kind: "canyon", dir: "up", t: 9.4, dur: 2.2, gapDur: 1.60, y0: 174, y1: 54, pearls: [false, false, false, false, false], bellLit: false, launched: false },
+      { id: 1, kind: "canyon", dir: "up", t: 0.8, dur: 2.2, gapDur: 1.55, y0: 222, y1: 82, pearls: [false, false, false, false, false], bellLit: false, launched: false },
+      { id: 2, kind: "ramp",   dir: "down", t: 5.9, dur: 2.0, y0: 80, y1: 218, pearls: [false, false, false, false, false], bellLit: false },
+      { id: 3, kind: "canyon", dir: "up", t: 9.4, dur: 2.2, gapDur: 1.60, y0: 222, y1: 72, pearls: [false, false, false, false, false], bellLit: false, launched: false },
     ];
   }
   return [
-    { id: 1, kind: "wave", t: 0.8, dur: 3.5, yBase: 166, yPeak: 50, pearls: [false, false, false, false, false, false, false], bellLit: false, rolled: false },
-    { id: 2, kind: "wave", t: 6.2, dur: 3.5, yBase: 168, yPeak: 46, pearls: [false, false, false, false, false, false, false], bellLit: false, rolled: false },
-    { id: 3, kind: "canyon", dir: "up", t: 11.6, dur: 2.2, gapDur: 1.55, y0: 174, y1: 54, pearls: [false, false, false, false, false], bellLit: false, launched: false },
+    { id: 1, kind: "wave", t: 0.8, dur: 3.5, yBase: 214, yPeak: 68, pearls: [false, false, false, false, false, false, false], bellLit: false, rolled: false },
+    { id: 2, kind: "wave", t: 6.2, dur: 3.5, yBase: 216, yPeak: 64, pearls: [false, false, false, false, false, false, false], bellLit: false, rolled: false },
+    { id: 3, kind: "canyon", dir: "up", t: 11.6, dur: 2.2, gapDur: 1.55, y0: 222, y1: 72, pearls: [false, false, false, false, false], bellLit: false, launched: false },
   ];
 }
 
@@ -498,6 +652,11 @@ function resetStageState(active = false) {
   G.gate.reset();
   G.phase = active ? "playing" : "ready";
   G.result = null;
+  G.streak = 0;
+  G.tier = 0;
+  G.face = "neutral";
+  G.peekFace = "";
+  G.peekTag = "";
   G.loom = null;
   G.glide = null;
   G.bobber = null;
@@ -532,7 +691,7 @@ function resetStageState(active = false) {
     G.glide = {
       elapsed: 0,
       duration: 16.6,
-      catY: 180,
+      catY: 226,
       catVy: 0,
       tiltDeg: 0,
       windState: { clock: 0, history: [], smoothMidi: null, anchorMidi: null, caughtWind: false, windEnergy: 0, dropoutAge: 0, lastDir: null },
@@ -540,7 +699,7 @@ function resetStageState(active = false) {
       boost: 0,
       soarStart: 0,
       soarDur: 0,
-      soarFromY: 60,
+      soarFromY: 82,
       rollAngle: 0,
       pearlsLit: 0,
       bellsRung: 0,
@@ -576,7 +735,7 @@ function resetStageState(active = false) {
   if (active) beginRecording();
 }
 
-/* ---------- Completing a Stage: Real Progression, Treats & Viral Replay ---------- */
+/* ---------- Completing a Stage: Real Progression, Living Judge Celebration & Bottom Sheet Result ---------- */
 
 function completeStage({ score, maxScore, secretHit = "" }) {
   if (!G || G.phase === "result") return;
@@ -607,7 +766,20 @@ function completeStage({ score, maxScore, secretHit = "" }) {
   chime([523, 659, 784, 1046]);
   playWarmChord(G.profile.mid, [0, 4, 7, 12], 0.44);
   buzz("success");
-  setJudgeMood("score10", 5.0);
+
+  /* Full Drill-style victory Judge celebration: score10 face, confetti sky, 10 paddle, stitch pop & burst! */
+  setJudgeFace("score10", 99);
+  setComboTier(4);
+  paintPeek("score10", "🏆 10");
+  reactJudge("score10");
+  const jw = $("#gm-judge-wrap", G.root);
+  if (jw) {
+    jw.classList.add("j-sway");
+    const r = jw.getBoundingClientRect();
+    if (r.width > 0) burstOver(r.left + r.width / 2, r.top + r.height * 0.25);
+  }
+  const sp = $("#gm-stitch-pop", G.root);
+  if (sp) sp.hidden = false;
 
   const curElapsed = G.loom?.elapsed ?? G.glide?.elapsed ?? G.bobber?.elapsed ?? G.freeze?.elapsed ?? G.echo?.elapsed ?? 10;
   G.result = {
@@ -626,20 +798,92 @@ function completeStage({ score, maxScore, secretHit = "" }) {
     voiceClipInfo().then((info) => {
       if (!G?.lastRun) return;
       G.lastRun.hasMicAudio = !!info?.ok;
-      renderResultPanel();
+      if (G.phase === "result" && !G.replay?.playing) openResultSheet();
     }).catch(() => {});
   }
-  renderScreen();
+  /* Hide in-game bottom touch bar cleanly & present Result Sheet! */
+  const fb = $("#gm-float-bar", G.root);
+  if (fb) fb.hidden = true;
+  openResultSheet();
 }
 
-/* ---------- Frame Step Loops (All 5 Mechanics) ---------- */
+function openResultSheet() {
+  if (!G || !G.result) return;
+  const R = G.result;
+  const run = G.lastRun;
+  const gName = garmentName(shownTime(app.S, G.ctx.place), G.ctx.zone);
+  const nt = St.nextTake(app.S, G.ctx.place);
+  const nextLabel = R.monthDone
+    ? "Back to Home ✨"
+    : R.garmentDone
+      ? `Finished ${gName}! Home →`
+      : nt
+        ? `Next Stage (${nt.step}/${STEPS}) →`
+        : "Back to Home →";
+
+  const sh = sheet(`
+    <div class="gm-res-sheet">
+      <div class="gm-res-top">
+        <b>🎉 ${esc(gName)} grew to ${R.stepNow}/${STEPS}!</b>
+        ${R.treatsGot ? `<span class="gm-treat-pill">+${R.treatsGot} Treats</span>` : ""}
+      </div>
+      ${R.secretHit ? `<div class="hp-secret-pill">🌟 Secret Melody Decoded: ${esc(R.secretHit)}!</div>` : ""}
+      <div class="gm-replay-box">
+        <span class="gm-replay-hint">${run?.hasMicAudio ? "🎙️ Your real gameplay voice is ready to replay (on-device only)" : "🎬 Replay your full-screen stage run"}</span>
+        <div class="gm-replay-row">
+          <button class="btn small" data-act="rep-raw">${run?.hasMicAudio ? "😂 Replay My Voice" : "▶️ Replay Run"}</button>
+          <button class="btn small" data-act="rep-duet">🎹 Voice + Piano</button>
+        </div>
+      </div>
+      <div class="row onward" style="margin-top:6px">
+        <button class="btn again" data-act="play-again" aria-label="Play again">↻</button>
+        <button class="btn primary" data-act="next-stage">${esc(nextLabel)}</button>
+      </div>
+      <button class="linkish stop-here" data-act="go-home">Back to Home</button>
+    </div>
+  `, { dismissable: false });
+
+  $("[data-act=rep-raw]", sh).onclick = () => startReplay(false);
+  $("[data-act=rep-duet]", sh).onclick = () => startReplay(true);
+  $("[data-act=play-again]", sh).onclick = () => {
+    closeSheet(true);
+    audioContext();
+    stopReplayPlayback();
+    resetStageState(true);
+    renderScreen();
+  };
+  $("[data-act=next-stage]", sh).onclick = () => {
+    closeSheet(true);
+    stopReplayPlayback();
+    const nextCtx = St.nextTake(app.S, G.ctx.place);
+    if (!nextCtx || R.garmentDone || R.monthDone) {
+      const unlockedSky = R.unlockedSky;
+      leaveGameScreen();
+      return show("home", { noAutoPick: true, unlockedSky });
+    }
+    G.ctx = nextCtx;
+    G.overrideMech = null;
+    G.recordedOnce = false;
+    G.spec = stageSpecFor(G.ctx, null);
+    resetStageState(false);
+    renderScreen();
+  };
+  $("[data-act=go-home]", sh).onclick = () => {
+    closeSheet(true);
+    const unlockedSky = R.unlockedSky;
+    leaveGameScreen();
+    show("home", { noAutoPick: true, unlockedSky });
+  };
+}
+
+/* ---------- Frame Step Loops (All 5 Mechanics with Full Judge Reactivity) ---------- */
 
 function stepSpringY(gl, targetY, omega, dt) {
   const safeDt = Math.min(0.05, dt);
   const diff = gl.catY - targetY;
   const accel = -omega * omega * diff - 2 * omega * gl.catVy;
   gl.catVy += accel * safeDt;
-  gl.catY = Math.max(28, Math.min(198, gl.catY + gl.catVy * safeDt));
+  gl.catY = Math.max(36, Math.min(246, gl.catY + gl.catVy * safeDt));
 }
 
 function stepLoom(dt, voice, gateInfo) {
@@ -680,13 +924,13 @@ function stepLoom(dt, voice, gateInfo) {
   L.elapsed += dt;
   recordFrame(L.elapsed, { catY: L.catY, lane: L.lane, voiced: L.voiced });
 
-  const speed = 132, catX = 64, nowSec = G.clock;
+  const speed = 144, catX = 72, nowSec = G.clock;
   const inFever = nowSec < L.feverUntil;
   const isBoss = G.spec.variant === "boss";
 
   L.tailPts.unshift({ x: catX - 8, y: L.catY });
   for (const pt of L.tailPts) pt.x -= speed * dt * 0.78;
-  while (L.tailPts.length > 28) L.tailPts.pop();
+  while (L.tailPts.length > 30) L.tailPts.pop();
 
   if (isBoss) {
     const upcoming = L.items.find((it) => it.bossLane != null && L.elapsed >= it.t - 0.65 && L.elapsed <= it.t + 0.2);
@@ -694,14 +938,14 @@ function stepLoom(dt, voice, gateInfo) {
     L.bossY += (wantBossY - L.bossY) * Math.min(1, dt * 10);
   }
 
-  const startX = isBoss ? 304 : 344;
+  const startX = isBoss ? 336 : 382;
   for (const it of L.items) {
     if (L.elapsed < it.t - 0.8) continue;
     it.x = startX - (L.elapsed - it.t) * speed;
     if (L.elapsed < it.t || it.hit) continue;
 
     if (it.kind === "spool") {
-      if (Math.abs(it.x - catX) <= 21 && Math.abs(LOOM_Y[it.lane] - L.catY) <= 25) {
+      if (Math.abs(it.x - catX) <= 23 && Math.abs(LOOM_Y[it.lane] - L.catY) <= 28) {
         it.hit = true;
         L.score += inFever ? 2 : 1;
         L.sungLanes.push(it.lane);
@@ -719,15 +963,15 @@ function stepLoom(dt, voice, gateInfo) {
           playWarmChord(G.profile.mid, [0, 4, 7, 12], 0.40);
           recordNote(L.elapsed, G.profile.mid, 0.6, true);
           showPop(L, "⚡ 3-Color Pattern! FEVER x2!");
-          setJudgeMood("applause", 1.5);
+          onGameGood("FEVER!", true);
         } else {
-          setJudgeMood("pleased", 0.9);
+          onGameGood("✓");
         }
       }
     } else if (it.kind === "ribbon") {
       const wPx = (it.len || 1.1) * speed;
       const onX = catX >= it.x - 10 && catX <= it.x + wPx + 10;
-      const onLane = Math.abs(LOOM_Y[it.lane] - L.catY) <= 26;
+      const onLane = Math.abs(LOOM_Y[it.lane] - L.catY) <= 30;
       if (onX && onLane && L.voiced) {
         const prevProg = it.prog;
         it.prog = Math.min(1, it.prog + dt / (it.len * 0.68));
@@ -743,12 +987,12 @@ function stepLoom(dt, voice, gateInfo) {
           L.score += 3;
           buzz("success");
           showPop(L, "✨ Yarn Ribbon Woven!");
-          setJudgeMood("nod", 1.2);
+          onGameGood("Woven!", true);
         }
       }
       if (it.x + wPx < -20) it.hit = true;
     } else if (it.kind === "cloud") {
-      if (Math.abs(it.x - catX) <= 18) {
+      if (Math.abs(it.x - catX) <= 20) {
         it.hit = true;
         if (!L.voiced) {
           L.cloudsPassed++;
@@ -756,25 +1000,25 @@ function stepLoom(dt, voice, gateInfo) {
           chime([659, 784, 1046]);
           buzz("light");
           showPop(L, "🤫 Smooth Silent Breath! +2");
-          setJudgeMood("slow-blink", 1.1);
+          onGameGood("🤫 +2");
         } else {
           playTone(G.profile.mid - 4, 0.16, 0.34);
           showPop(L, "☁️ Stay quiet on blue clouds!");
-          setJudgeMood("oops", 0.8);
+          onGameOops("☁️");
         }
       }
     } else if (it.kind === "dual") {
-      if (Math.abs(it.x - catX) <= 17) {
+      if (Math.abs(it.x - catX) <= 19) {
         it.hit = true;
         if (L.lane === it.safeLane) {
           L.score += 2;
           buzz("light");
           showPop(L, "⚡ Clean Dodge!");
-          setJudgeMood("ear-flick", 0.9);
+          onGameGood("Dodge!");
         } else {
           playTone(G.profile.mid - 5, 0.15, 0.34);
           showPop(L, "⚠️ Watch the red warning lane!");
-          setJudgeMood("oops", 0.7);
+          onGameOops("🔥");
         }
       }
     }
@@ -793,13 +1037,13 @@ function stepLoom(dt, voice, gateInfo) {
 
 function stepGlide(dt, voice) {
   const gl = G.glide;
-  const nowSec = G.clock, speed = 104, catX = 76;
+  const nowSec = G.clock, speed = 114, catX = 84;
   const soaring = gl.soarDur > 0 && (nowSec - gl.soarStart) < gl.soarDur;
 
   let activeRamp = null, activeU = 0;
   if (G.phase === "playing") {
     for (const rm of gl.ramps) {
-      const x0 = 340 - (gl.elapsed - rm.t) * speed;
+      const x0 = 376 - (gl.elapsed - rm.t) * speed;
       const wPx = rm.dur * speed;
       const u = (catX - x0) / Math.max(1, wPx);
       if (u >= -0.06 && u <= 1.03) {
@@ -820,12 +1064,12 @@ function stepGlide(dt, voice) {
   gl.rideState = mom.reason;
 
   const freeLift = sirenLiftTarget(gl.windState.smoothMidi, G.profile.mid);
-  const freeY = freeLift.y + 10;
+  const freeY = Math.round(freeLift.y * 1.28);
 
   if (soaring) {
     const s = Math.max(0, Math.min(1, (nowSec - gl.soarStart) / gl.soarDur));
-    const arcY = gl.soarFromY * (1 - s) + 144 * s - Math.sin(Math.PI * s) * 34;
-    stepSpringY(gl, Math.max(38, arcY), 16, dt);
+    const arcY = gl.soarFromY * (1 - s) + 180 * s - Math.sin(Math.PI * s) * 44;
+    stepSpringY(gl, Math.max(46, arcY), 16, dt);
     gl.capeOpen += (1 - gl.capeOpen) * Math.min(1, dt * 14);
   } else if (activeRamp && mom.windEnergy > 0.08) {
     const ry = rampYAt(activeRamp, activeU);
@@ -836,7 +1080,7 @@ function stepGlide(dt, voice) {
     stepSpringY(gl, freeY, freeLift.voiced ? 8.5 : 5.2, dt);
   }
 
-  const wantTilt = Math.max(-26, Math.min(24, (gl.catVy / 140) * 20));
+  const wantTilt = Math.max(-26, Math.min(24, (gl.catVy / 150) * 20));
   gl.tiltDeg += (wantTilt - gl.tiltDeg) * Math.min(1, dt * 12);
   if (gl.rollAngle > 0) gl.rollAngle = Math.max(0, gl.rollAngle - dt * 680);
 
@@ -849,7 +1093,7 @@ function stepGlide(dt, voice) {
   gl.elapsed += dt;
 
   for (const rm of gl.ramps) {
-    const x0 = 340 - (gl.elapsed - rm.t) * speed;
+    const x0 = 376 - (gl.elapsed - rm.t) * speed;
     const wPx = rm.dur * speed;
     const u = (catX - x0) / Math.max(1, wPx);
 
@@ -865,7 +1109,7 @@ function stepGlide(dt, voice) {
           playTone(noteM, 0.24, 0.52);
           recordNote(gl.elapsed, noteM, 0.24, false);
           buzz("light");
-          setJudgeMood("ear-flick", 0.9);
+          onGameGood("✨");
         }
       } else if (voice && mom.reason === "flat") {
         gl.flatWarn = expDir === "up" ? "↗ Slide your voice upward (woo~↗) to catch wind!" : "↘ Sigh downward (ah~↘) to dive!";
@@ -885,29 +1129,31 @@ function stepGlide(dt, voice) {
           playWarmChord(G.profile.mid, [0, 4, 7, 12], 0.40);
           recordNote(gl.elapsed, G.profile.mid, 0.65, true);
           buzz("success");
+          onGameGood("SOAR!", true);
         } else {
           gl.flatWarn = "☁️ Landed on soft clouds — slide up to charge boost!";
           gl.warnUntil = nowSec + 1.4;
+          onGameOops("☁️");
         }
         gl.boost = 0;
       }
       const bellX = x0 + wPx + rm.gapDur * speed * 0.72;
-      if (!rm.bellLit && Math.hypot(bellX - catX, 64 - gl.catY) <= 36) {
+      if (!rm.bellLit && Math.hypot(bellX - catX, 82 - gl.catY) <= 42) {
         rm.bellLit = true;
         gl.bellsRung++;
         chime([784, 988, 1175, 1568]);
         buzz("success");
-        setJudgeMood("applause", 1.6);
+        onGameGood("🔔 BELL!", true);
       }
     } else {
       const bellX = x0 + wPx;
       const litEnough = rm.pearls.filter(Boolean).length >= Math.ceil(rm.pearls.length * 0.6);
-      if (!rm.bellLit && litEnough && Math.abs(bellX - catX) <= 26) {
+      if (!rm.bellLit && litEnough && Math.abs(bellX - catX) <= 28) {
         rm.bellLit = true;
         gl.bellsRung++;
         chime([659, 784, 1046, 1318]);
         buzz("success");
-        setJudgeMood("applause", 1.4);
+        onGameGood("🔔", true);
         if (rm.kind === "wave" && !rm.rolled) {
           rm.rolled = true;
           gl.rollAngle = 360;
@@ -950,6 +1196,7 @@ function stepBobber(dt, gateInfo) {
       const noteM = G.profile.mid + Math.round(B.catchProg * 9);
       playTone(noteM, 0.16, 0.36);
       recordNote(B.elapsed, noteM, 0.16, false);
+      onGameGood("🎣");
     }
   }
   if (out.caughtNow) {
@@ -959,7 +1206,7 @@ function stepBobber(dt, gateInfo) {
     recordNote(B.elapsed, G.profile.mid, 0.6, true);
     buzz("success");
     showPop(B, `🎣 Splendid Catch! (${B.catches}/${B.targetCatches})`);
-    setJudgeMood("applause", 1.5);
+    onGameGood("CAUGHT!", true);
   }
 
   recordFrame(B.elapsed, { barY: B.barY, fishY: B.fishY, inside: B.inside, catchProg: B.catchProg, loudness: B.loudness });
@@ -982,17 +1229,20 @@ function stepFreeze(dt, voice) {
 
   if (voiced && F.light === "green") {
     F.stepNoteAccum += dt;
-    if (F.stepNoteAccum >= 0.32) {
+    if (F.stepNoteAccum >= 0.34) {
       F.stepNoteAccum = 0;
       const noteM = G.profile.mid + PENTA[Math.floor(F.progress * 12) % PENTA.length];
       playTone(noteM, 0.16, 0.34);
       recordNote(F.elapsed, noteM, 0.16, false);
+      if (F.sustainSec >= 0.85) onGameGood("⚡");
     }
   }
 
   if (out.event === "warn") {
     playTone(G.profile.mid + 9, 0.12, 0.45);
     buzz("light");
+    setJudgeFace("ear-flick", 0.8);
+    paintPeek("ear-flick", "❗");
     showPop(F, "❗ Turning around… get ready to FREEZE!", 0.75);
   } else if (out.event === "red") {
     playTone(G.profile.mid + 12, 0.15, 0.50);
@@ -1002,12 +1252,12 @@ function stepFreeze(dt, voice) {
     playTone(G.profile.mid - 7, 0.25, 0.45);
     buzz("warning");
     showPop(F, "👀 CAUGHT!! Boinged back!", 1.1);
-    setJudgeMood("oops", 1.1);
+    onGameOops("👀");
   } else if (out.event === "clean_freeze") {
     chime([659, 784]);
     buzz("light");
     showPop(F, "🤫 Phew! Clean freeze!", 0.9);
-    setJudgeMood("pleased", 0.9);
+    onGameGood("🤫 Safe!", true);
   }
 
   recordFrame(F.elapsed, { progress: F.progress, light: F.light, voiced });
@@ -1069,11 +1319,12 @@ function stepEcho(dt, rawVoice) {
             recordNote(E.elapsed, noteM, 0.22, false);
             buzz("light");
             showPop(E, res.grade === "perfect" ? "🥁 Perfect Beat!" : "👍 Nice!");
-            setJudgeMood("pleased", 0.8);
+            onGameGood("🥁");
           }
         } else if (E.elapsed > tk.hitTime + 0.30) {
           tk.done = true;
           tk.grade = "miss";
+          onGameOops("✕");
         }
       } else if (tk.kind === "hold") {
         const endT = tk.hitTime + (tk.dur || 0.65);
@@ -1087,21 +1338,24 @@ function stepEcho(dt, rawVoice) {
           recordNote(E.elapsed, noteM, 0.55, true);
           buzz("success");
           showPop(E, "✨ Full Hold Duet!");
-          setJudgeMood("applause", 1.2);
+          onGameGood("DUET!", true);
         } else if (E.elapsed > endT + 0.22) {
           tk.done = true;
           tk.grade = "miss";
+          onGameOops("✕");
         }
       } else if (tk.kind === "rest") {
         if (Math.abs(E.elapsed - tk.hitTime) <= 0.18 && E.voiced) {
           tk.done = true;
           tk.grade = "noisy";
           showPop(E, "🤫 Stay quiet on the rest!");
+          onGameOops("🤫");
         } else if (E.elapsed > tk.hitTime + 0.20) {
           tk.done = true;
           tk.grade = "clean_rest";
           E.hits++;
           showPop(E, "🤫 Crisp Silent Rest!");
+          onGameGood("🤫");
         }
       }
     }
@@ -1114,10 +1368,21 @@ function stepEcho(dt, rawVoice) {
   drawEchoSvg();
 }
 
-/* ---------- Playfield SVG Renderers (All 5 Mechanics, 352 × 228) ---------- */
+/* ---------- Full-Bleed Playfield SVG Renderers (390 × 310 Edge-to-Edge!) ---------- */
 
 function drawCurrentPlayfield() {
   if (!G) return;
+  const arena = $("#gm-arena", G.root);
+  if (arena) {
+    let bg = G.spec.bg || "#fffdf6";
+    if (G.spec.mech === "freeze" && G.freeze) {
+      bg = G.freeze.light === "red" ? "#fbe3df" : G.freeze.light === "warn" ? "#fff4d4" : "#eef6ea";
+    }
+    if (G.spec.mech === "loom" && G.loom && G.clock < G.loom.feverUntil) {
+      bg = "#fff7db";
+    }
+    arena.style.background = bg;
+  }
   if (G.spec.mech === "loom") drawLoomSvg();
   else if (G.spec.mech === "glide") drawGlideSvg();
   else if (G.spec.mech === "bobber") drawBobberSvg();
@@ -1129,10 +1394,10 @@ function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
   if (!el || !G?.loom) return;
   const L = G.loom;
-  const catX = 64, nowSec = G.clock, speed = 132;
+  const catX = 72, nowSec = G.clock, speed = 144;
   const inFever = nowSec < L.feverUntil;
   const isBoss = G.spec.variant === "boss";
-  const startX = isBoss ? 304 : 344;
+  const startX = isBoss ? 336 : 382;
   const fr = friendOf(G.ctx.place);
 
   const laneNotes = [noteName(Math.round(G.profile.high)), noteName(Math.round(G.profile.mid)), noteName(Math.round(G.profile.low))];
@@ -1140,15 +1405,15 @@ function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
     const on = L.lane === idx;
     const lbl = idx === 0 ? `High ${laneNotes[0]}` : idx === 1 ? `Mid ${laneNotes[1]}` : `Low ${laneNotes[2]}`;
     return `<g class="hp-str-hit" data-lane="${idx}">
-      <rect x="6" y="${y - 26}" width="340" height="52" fill="transparent"/>
-      <line x1="14" y1="${y}" x2="338" y2="${y}" stroke="${on ? LANE_COLORS[idx] : "#cbb792"}" stroke-width="${on ? 3.5 : 2}" stroke-dasharray="${on ? "none" : "5 4"}"/>
-      <text x="18" y="${y - 10}" font-size="9.8" font-weight="800" fill="${on ? LANE_COLORS[idx] : "#8c7762"}">${lbl}</text>
+      <rect x="0" y="${y - 34}" width="${W}" height="68" fill="transparent"/>
+      <line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${on ? LANE_COLORS[idx] : "#cbb792"}" stroke-width="${on ? 3.8 : 2.2}" stroke-dasharray="${on ? "none" : "6 5"}"/>
+      <text x="14" y="${y - 12}" font-size="11" font-weight="800" fill="${on ? LANE_COLORS[idx] : "#8c7762"}">${lbl}</text>
     </g>`;
   }).join("");
 
   let tailD = "";
   if (!isReplaying && L.tailPts.length >= 2) {
-    tailD = `M${catX - 6} ${L.catY.toFixed(1)} ` + L.tailPts.slice(0, Math.min(26, 5 + L.score)).map((p) => `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    tailD = `M${catX - 6} ${L.catY.toFixed(1)} ` + L.tailPts.slice(0, Math.min(28, 5 + L.score)).map((p) => `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   }
 
   let objs = "";
@@ -1159,10 +1424,10 @@ function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
         if (it.kind === "dual") {
           for (let ln = 0; ln < 3; ln++) {
             if (ln === it.safeLane) {
-              objs += `<text x="292" y="${LOOM_Y[ln] + 4}" font-size="10.5" font-weight="900" fill="#2f7a3f">✓Safe</text>`;
+              objs += `<text x="330" y="${LOOM_Y[ln] + 4}" font-size="11.5" font-weight="900" fill="#2f7a3f">✓Safe</text>`;
             } else {
-              objs += `<line x1="74" y1="${LOOM_Y[ln]}" x2="334" y2="${LOOM_Y[ln]}" stroke="#d94534" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.75"/>
-                <text x="326" y="${LOOM_Y[ln] + 4}" text-anchor="middle" font-size="12" font-weight="900" fill="#d94534">⚠</text>`;
+              objs += `<line x1="82" y1="${LOOM_Y[ln]}" x2="374" y2="${LOOM_Y[ln]}" stroke="#d94534" stroke-width="2.6" stroke-dasharray="6 4" opacity="0.75"/>
+                <text x="366" y="${LOOM_Y[ln] + 4}" text-anchor="middle" font-size="13" font-weight="900" fill="#d94534">⚠</text>`;
             }
           }
         }
@@ -1172,32 +1437,32 @@ function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
       const x = startX - (L.elapsed - it.t) * speed;
       if (it.kind === "ribbon") {
         const wPx = (it.len || 1.1) * speed;
-        if (x + wPx < -20 || x > 362) continue;
+        if (x + wPx < -20 || x > W + 12) continue;
         const y = LOOM_Y[it.lane], col = LANE_COLORS[it.lane];
         objs += `<g transform="translate(${x.toFixed(1)} ${y})">
-          <rect x="0" y="-9.5" width="${wPx.toFixed(1)}" height="19" rx="9.5" fill="#f3e6cb" stroke="#262122" stroke-width="2"/>
-          <rect x="0" y="-9.5" width="${(wPx * it.prog).toFixed(1)}" height="19" rx="9.5" fill="${col}"/>
-          <text x="${(wPx / 2).toFixed(1)}" y="4" text-anchor="middle" font-size="9.8" font-weight="800" fill="#262122">Hold ${Math.round(it.prog * 100)}%</text>
+          <rect x="0" y="-11" width="${wPx.toFixed(1)}" height="22" rx="11" fill="#f3e6cb" stroke="#262122" stroke-width="2"/>
+          <rect x="0" y="-11" width="${(wPx * it.prog).toFixed(1)}" height="22" rx="11" fill="${col}"/>
+          <text x="${(wPx / 2).toFixed(1)}" y="4.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#262122">Hold ${Math.round(it.prog * 100)}%</text>
         </g>`;
-      } else if (x >= -24 && x <= 362) {
+      } else if (x >= -24 && x <= W + 12) {
         if (it.kind === "spool") {
           const y = LOOM_Y[it.lane], col = inFever ? "#ffd54f" : LANE_COLORS[it.lane];
           objs += `<g transform="translate(${x.toFixed(1)} ${y})">
-            <circle r="13.5" fill="${col}" stroke="#262122" stroke-width="2"/>
-            <path d="M-7 -4H7M-8 0H8M-7 4H7" stroke="#fffdf6" stroke-width="1.6" stroke-linecap="round"/>
+            <circle r="15" fill="${col}" stroke="#262122" stroke-width="2.2"/>
+            <path d="M-8 -4.5H8M-9 0H9M-8 4.5H8" stroke="#fffdf6" stroke-width="1.8" stroke-linecap="round"/>
           </g>`;
         } else if (it.kind === "cloud") {
-          objs += `<g transform="translate(${x.toFixed(1)} 112)">
-            <rect x="-16" y="-80" width="32" height="160" rx="16" fill="rgba(162, 217, 247, 0.8)" stroke="#2b6b94" stroke-width="2.2" stroke-dasharray="4 3"/>
-            <text y="-4" text-anchor="middle" font-size="13">🤫</text>
-            <text y="12" text-anchor="middle" font-size="9" font-weight="900" fill="#184766">Breathe</text>
+          objs += `<g transform="translate(${x.toFixed(1)} 152)">
+            <rect x="-18" y="-102" width="36" height="204" rx="18" fill="rgba(162, 217, 247, 0.82)" stroke="#2b6b94" stroke-width="2.2" stroke-dasharray="5 3"/>
+            <text y="-4" text-anchor="middle" font-size="15">🤫</text>
+            <text y="14" text-anchor="middle" font-size="10" font-weight="900" fill="#184766">Breathe</text>
           </g>`;
         } else if (it.kind === "dual") {
           for (let ln = 0; ln < 3; ln++) {
             if (ln === it.safeLane) continue;
             objs += `<g transform="translate(${x.toFixed(1)} ${LOOM_Y[ln]})">
-              <circle r="13" fill="#c94432" stroke="#262122" stroke-width="2"/>
-              <text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#fffdf6">✕</text>
+              <circle r="14.5" fill="#c94432" stroke="#262122" stroke-width="2.2"/>
+              <text y="4.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fffdf6">✕</text>
             </g>`;
           }
         }
@@ -1206,57 +1471,53 @@ function drawLoomSvg(isReplaying = false, repT = 0, repDur = 1) {
   }
 
   const bossSvg = isBoss && !isReplaying && G.phase !== "result"
-    ? `<g transform="translate(322 ${L.bossY.toFixed(1)})">
-        <circle r="20" fill="#fde6a6" stroke="#262122" stroke-width="2"/>
-        <image href="${fr.href}" x="-18" y="-20" width="36" height="38" preserveAspectRatio="xMidYMax meet"/>
+    ? `<g transform="translate(356 ${L.bossY.toFixed(1)})">
+        <circle r="24" fill="#fde6a6" stroke="#262122" stroke-width="2.2"/>
+        <image href="${fr.href}" x="-21" y="-23" width="42" height="44" preserveAspectRatio="xMidYMax meet"/>
       </g>`
     : "";
 
   const recipeDots = [0, 1, 2].map((i) =>
-    `<circle cx="${24 + i * 16}" cy="18" r="5.5" fill="${L.recipe[i] ? LANE_COLORS[i] : "#efe3ca"}" stroke="#262122" stroke-width="1.6"/>`
+    `<circle cx="${20 + i * 18}" cy="22" r="6" fill="${L.recipe[i] ? LANE_COLORS[i] : "#efe3ca"}" stroke="#262122" stroke-width="1.8"/>`
   ).join("");
 
   const gateNote = L.gateReason === "breath_noise" ? "🛡 Breath filtered" : L.voiced ? "" : "🤫 Quiet";
-  const badge = isReplaying
-    ? `<g transform="translate(176 22)"><rect x="-82" y="-11" width="164" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fffdf6">🎙️ Replaying your take…</text></g>`
-    : (nowSec < L.popUntil && L.popText
-        ? `<g transform="translate(176 22)"><rect x="-98" y="-12" width="196" height="22" rx="11" fill="#262122"/><text y="3" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffd97d">${esc(L.popText)}</text></g>`
-        : "");
+  const pop = !isReplaying && nowSec < L.popUntil && L.popText
+    ? `<g transform="translate(195 26)"><rect x="-102" y="-13" width="204" height="24" rx="12" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.8" font-weight="800" fill="#ffd97d">${esc(L.popText)}</text></g>`
+    : "";
 
   const pct = isReplaying
     ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
     : Math.min(100, Math.round((L.elapsed / L.duration) * 100));
 
   el.innerHTML = `
-    <rect x="2" y="2" width="348" height="224" rx="18" fill="${inFever ? "#fff7db" : "#fffdf6"}" stroke="${isReplaying ? "#bf452d" : inFever ? "#d4961a" : "#262122"}" stroke-width="2.6"/>
+    <rect width="${W}" height="${H}" fill="${inFever ? "#fff7db" : "#fffdf6"}"/>
     ${recipeDots}
-    <text x="72" y="22" font-size="9.5" font-weight="800" fill="#6b5847">${G.spec.variant === "twinkle" ? "🌟 Secret Song" : inFever ? "⚡ FEVER x2!" : "3-Color Pattern"}</text>
+    <text x="74" y="26" font-size="10.5" font-weight="800" fill="#6b5847">${G.spec.variant === "twinkle" ? "🌟 Secret Song" : inFever ? "⚡ FEVER x2!" : `🧶 ${L.score}`}</text>
     ${strings}
-    ${tailD ? `<path d="${tailD}" fill="none" stroke="${inFever ? "#f4b93c" : LANE_COLORS[L.lane]}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+    ${tailD ? `<path d="${tailD}" fill="none" stroke="${inFever ? "#f4b93c" : LANE_COLORS[L.lane]}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
     ${objs}
     ${bossSvg}
     <g transform="translate(${catX} ${L.catY.toFixed(1)})">
-      ${L.voiced ? `<circle r="21" fill="${LANE_COLORS[L.lane]}" opacity="0.24"/>` : `<text x="26" y="-11" text-anchor="start" font-size="9.2" font-weight="800" fill="#2b6b94">${gateNote}</text>`}
+      ${L.voiced ? `<circle r="24" fill="${LANE_COLORS[L.lane]}" opacity="0.24"/>` : `<text x="28" y="-12" text-anchor="start" font-size="10" font-weight="800" fill="#2b6b94">${gateNote}</text>`}
       ${CAT_SOUL_SVG}
     </g>
-    ${badge}
-    <rect x="18" y="212" width="316" height="5.5" rx="2.8" fill="#eadcc2"/>
-    <rect x="18" y="212" width="${(3.16 * pct).toFixed(1)}" height="5.5" rx="2.8" fill="#bf452d"/>
-    <text x="334" y="22" text-anchor="end" font-size="11.5" font-weight="800" fill="#262122">🧶 ${L.score}</text>`;
+    ${pop}
+    <rect x="0" y="0" width="${(W * pct / 100).toFixed(1)}" height="4" fill="#bf452d"/>`;
 }
 
 function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
   if (!el || !G?.glide) return;
   const gl = G.glide;
-  const catX = 76, speed = 104, nowSec = G.clock;
+  const catX = 84, speed = 114, nowSec = G.clock;
 
   let scenery = "";
   if (!isReplaying && G.phase === "playing") {
     for (const rm of gl.ramps) {
-      const x0 = 340 - (gl.elapsed - rm.t) * speed;
+      const x0 = 376 - (gl.elapsed - rm.t) * speed;
       const wPx = rm.dur * speed;
-      if (x0 + wPx + 180 < -30 || x0 > 370) continue;
+      if (x0 + wPx + 200 < -30 || x0 > W + 20) continue;
 
       const pts = [];
       for (let k = 0; k <= 16; k++) {
@@ -1266,37 +1527,37 @@ function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
       const dStr = `M${pts[0]} ` + pts.slice(1).map((p) => `L${p}`).join(" ");
       const railCol = rm.kind === "wave" ? "#f4976c" : rm.dir === "up" ? "#6ec6b8" : "#f4c96b";
 
-      scenery += `<path d="${dStr}" fill="none" stroke="${railCol}" stroke-width="15" stroke-linecap="round" opacity="0.34"/>
-        <path d="${dStr}" fill="none" stroke="${railCol}" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/>`;
+      scenery += `<path d="${dStr}" fill="none" stroke="${railCol}" stroke-width="17" stroke-linecap="round" opacity="0.34"/>
+        <path d="${dStr}" fill="none" stroke="${railCol}" stroke-width="3.2" stroke-dasharray="8 6" stroke-linecap="round"/>`;
 
       const arrow = rm.kind === "wave" ? "〰 S-Wave" : rm.dir === "up" ? "↗ woo~" : "↘ ah~";
       scenery += `<g transform="translate(${x0.toFixed(1)} ${rampYAt(rm, 0).toFixed(1)})">
-        <ellipse rx="7" ry="18" fill="none" stroke="#fffdf6" stroke-width="2.4"/>
-        <text x="4" y="-22" font-size="10" font-weight="800" fill="#ffe699">${arrow}</text>
+        <ellipse rx="8" ry="20" fill="none" stroke="#fffdf6" stroke-width="2.4"/>
+        <text x="6" y="-24" font-size="11" font-weight="800" fill="#ffe699">${arrow}</text>
       </g>`;
 
       rm.pearls.forEach((lit, idx) => {
         const u = (idx + 0.6) / (rm.pearls.length + 0.4);
         const px = x0 + u * wPx, py = rampYAt(rm, u);
-        scenery += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${lit ? 7.5 : 5.5}" fill="${lit ? "#ffe066" : "#fffdf6"}" stroke="#262122" stroke-width="1.8" opacity="${lit ? 1 : 0.78}"/>`;
+        scenery += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${lit ? 8.5 : 6}" fill="${lit ? "#ffe066" : "#fffdf6"}" stroke="#262122" stroke-width="1.8" opacity="${lit ? 1 : 0.8}"/>`;
       });
 
       if (rm.kind === "canyon") {
         const gapW = rm.gapDur * speed, cliffX = x0 + wPx;
-        scenery += `<rect x="${cliffX.toFixed(1)}" y="192" width="${gapW.toFixed(1)}" height="34" fill="#111927"/>
-          <text x="${(cliffX + gapW * 0.45).toFixed(1)}" y="207" text-anchor="middle" font-size="9.5" font-weight="800" fill="#89a7c2">☁️ Cloud Canyon ☁️</text>`;
+        scenery += `<rect x="${cliffX.toFixed(1)}" y="246" width="${gapW.toFixed(1)}" height="64" fill="#111927"/>
+          <text x="${(cliffX + gapW * 0.45).toFixed(1)}" y="268" text-anchor="middle" font-size="10.5" font-weight="800" fill="#89a7c2">☁️ Cloud Canyon ☁️</text>`;
         const bellX = cliffX + gapW * 0.72;
-        scenery += `<g transform="translate(${bellX.toFixed(1)} 64)">
-          <line x1="0" y1="-26" x2="0" y2="-15" stroke="#ffe066" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="0" cy="-27" r="3" fill="#ffe066"/>
-          <circle r="15.5" fill="${rm.bellLit ? "#ffe066" : "#d4961a"}" stroke="#262122" stroke-width="2.2"/>
-          <text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#262122">${rm.bellLit ? "✨" : "🔔"}</text>
+        scenery += `<g transform="translate(${bellX.toFixed(1)} 82)">
+          <line x1="0" y1="-30" x2="0" y2="-16" stroke="#ffe066" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="0" cy="-31" r="3.5" fill="#ffe066"/>
+          <circle r="17" fill="${rm.bellLit ? "#ffe066" : "#d4961a"}" stroke="#262122" stroke-width="2.2"/>
+          <text y="5.5" text-anchor="middle" font-size="13" font-weight="900" fill="#262122">${rm.bellLit ? "✨" : "🔔"}</text>
         </g>`;
       } else {
         const bellX = x0 + wPx, bellY = rampYAt(rm, 1);
         scenery += `<g transform="translate(${bellX.toFixed(1)} ${bellY.toFixed(1)})">
-          <circle r="14" fill="${rm.bellLit ? "#ffe066" : "#e8c468"}" stroke="#262122" stroke-width="2"/>
-          <text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#262122">${rm.bellLit ? "✨" : "🔔"}</text>
+          <circle r="15.5" fill="${rm.bellLit ? "#ffe066" : "#e8c468"}" stroke="#262122" stroke-width="2"/>
+          <text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#262122">${rm.bellLit ? "✨" : "🔔"}</text>
         </g>`;
       }
     }
@@ -1304,19 +1565,17 @@ function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
 
   const cape = gl.capeOpen > 0.08
     ? `<g opacity="${Math.min(1, gl.capeOpen * 1.15).toFixed(2)}">
-        <path d="M-6 2 L${(-35 - gl.capeOpen * 15).toFixed(1)} ${(-10 - gl.capeOpen * 6).toFixed(1)} L${(-29 - gl.capeOpen * 12).toFixed(1)} ${(12 + gl.capeOpen * 5).toFixed(1)} Z" fill="#d94e34" stroke="#262122" stroke-width="2" stroke-linejoin="round"/>
-        <line x1="-38" y1="-12" x2="-64" y2="-14" stroke="#ffe066" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="-34" y1="8" x2="-60" y2="12" stroke="#ffe066" stroke-width="2" stroke-linecap="round"/>
+        <path d="M-6 2 L${(-38 - gl.capeOpen * 16).toFixed(1)} ${(-11 - gl.capeOpen * 7).toFixed(1)} L${(-31 - gl.capeOpen * 13).toFixed(1)} ${(13 + gl.capeOpen * 6).toFixed(1)} Z" fill="#d94e34" stroke="#262122" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="-42" y1="-13" x2="-70" y2="-15" stroke="#ffe066" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="-38" y1="9" x2="-66" y2="13" stroke="#ffe066" stroke-width="2.4" stroke-linecap="round"/>
       </g>`
     : "";
 
   const boostPct = Math.round(gl.boost * 100);
   const stateChip = gl.capeOpen > 0.35 ? (gl.rideState === "coasting" || gl.rideState === "momentum" ? "⚡Coasting" : "🦅Gliding") : "";
-  const warn = isReplaying
-    ? `<g transform="translate(176 24)"><rect x="-84" y="-11" width="168" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fffdf6">🎙️ Replaying your glide…</text></g>`
-    : (nowSec < gl.warnUntil && gl.flatWarn
-        ? `<g transform="translate(176 26)"><rect x="-132" y="-12" width="264" height="22" rx="11" fill="rgba(255,248,220,0.95)" stroke="#262122" stroke-width="1.6"/><text y="3" text-anchor="middle" font-size="10" font-weight="800" fill="#8c311f">${esc(gl.flatWarn)}</text></g>`
-        : "");
+  const warn = !isReplaying && nowSec < gl.warnUntil && gl.flatWarn
+    ? `<g transform="translate(195 54)"><rect x="-140" y="-12" width="280" height="24" rx="12" fill="rgba(255,248,220,0.95)" stroke="#262122" stroke-width="1.6"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="800" fill="#8c311f">${esc(gl.flatWarn)}</text></g>`
+    : "";
 
   const rotDeg = (gl.tiltDeg - gl.rollAngle).toFixed(1);
   const pct = isReplaying
@@ -1324,110 +1583,97 @@ function drawGlideSvg(isReplaying = false, repT = 0, repDur = 1) {
     : Math.min(100, Math.round((gl.elapsed / gl.duration) * 100));
 
   el.innerHTML = `
-    <rect x="2" y="2" width="348" height="224" rx="18" fill="#1d2b44" stroke="#262122" stroke-width="2.6"/>
-    <circle cx="44" cy="36" r="1.5" fill="#fffdf6" opacity=".6"/><circle cx="164" cy="28" r="1.7" fill="#fffdf6" opacity=".75"/><circle cx="284" cy="40" r="1.5" fill="#fffdf6" opacity=".6"/>
-    <g fill="#f6efe0" stroke="#262122" stroke-width="1.6" opacity="0.92">
-      <ellipse cx="56" cy="212" rx="46" ry="12"/><ellipse cx="148" cy="214" rx="52" ry="12"/><ellipse cx="252" cy="212" rx="52" ry="12"/><ellipse cx="326" cy="214" rx="36" ry="11"/>
+    <rect width="${W}" height="${H}" fill="#1d2b44"/>
+    <circle cx="48" cy="46" r="1.8" fill="#fffdf6" opacity=".6"/><circle cx="174" cy="34" r="2" fill="#fffdf6" opacity=".75"/><circle cx="304" cy="52" r="1.8" fill="#fffdf6" opacity=".6"/>
+    <g fill="#f6efe0" stroke="#262122" stroke-width="1.8" opacity="0.92">
+      <ellipse cx="60" cy="264" rx="58" ry="15"/><ellipse cx="164" cy="268" rx="64" ry="15"/><ellipse cx="278" cy="264" rx="64" ry="15"/><ellipse cx="360" cy="268" rx="44" ry="14"/>
     </g>
     ${scenery}
     <g transform="translate(${catX} ${gl.catY.toFixed(1)}) rotate(${rotDeg})">
       ${cape}
       ${CAT_SOUL_SVG}
     </g>
-    <g transform="translate(16 15)">
-      <rect width="84" height="10" rx="5" fill="rgba(255,255,255,0.2)" stroke="#fffdf6" stroke-width="1.2"/>
-      <rect width="${(0.84 * boostPct).toFixed(1)}" height="10" rx="5" fill="#6ec6b8"/>
-      <text x="90" y="9" font-size="9.5" font-weight="800" fill="#ffe699">Wind ${boostPct}% ${stateChip}</text>
+    <g transform="translate(14 16)">
+      <rect width="92" height="11" rx="5.5" fill="rgba(255,255,255,0.2)" stroke="#fffdf6" stroke-width="1.2"/>
+      <rect width="${(0.92 * boostPct).toFixed(1)}" height="11" rx="5.5" fill="#6ec6b8"/>
+      <text x="98" y="10" font-size="10.5" font-weight="800" fill="#ffe699">Wind ${boostPct}% ${stateChip} · ✨${gl.pearlsLit}</text>
     </g>
     ${warn}
-    <rect x="18" y="214" width="316" height="4.5" rx="2.2" fill="rgba(255,255,255,.22)"/>
-    <rect x="18" y="214" width="${(3.16 * pct).toFixed(1)}" height="4.5" rx="2.2" fill="#ffe066"/>
-    <text x="334" y="23" text-anchor="end" font-size="11" font-weight="800" fill="#fffdf6">✨ ${gl.pearlsLit} · 🔔 ${gl.bellsRung}</text>`;
+    <rect x="0" y="0" width="${(W * pct / 100).toFixed(1)}" height="4" fill="#ffe066"/>`;
 }
 
-/* NEW #1: Voice Tension Bobber Renderer (Stardew-Style Loudness Gauge + Cozy Pond!) */
 function drawBobberSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
   if (!el || !G?.bobber) return;
   const B = G.bobber;
-  const trackTop = 32, trackH = 164; // y = 32..196
+  const trackTop = 64, trackH = 180;
   const toY = (n) => trackTop + (1 - n) * trackH;
   const barCenterY = toY(B.barY);
   const barPxH = B.barHalfH * 2 * trackH;
   const fishPxY = toY(B.fishY);
   const progH = Math.round(B.catchProg * trackH);
-  const loudW = Math.round(B.loudness * 140);
-  const pondFishY = 166 - B.catchProg * 58;
+  const loudW = Math.round(B.loudness * 164);
+  const pondFishY = 208 - B.catchProg * 74;
   const splash = G.clock < B.splashUntil;
 
-  const badge = isReplaying
-    ? `<g transform="translate(116 22)"><rect x="-78" y="-11" width="156" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#fffdf6">🎙️ Replaying your voice…</text></g>`
-    : (G.clock < B.popUntil && B.popText
-        ? `<g transform="translate(116 24)"><rect x="-92" y="-11" width="184" height="22" rx="11" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffd97d">${esc(B.popText)}</text></g>`
-        : `<text x="16" y="24" font-size="10.5" font-weight="900" fill="#1e5370">🎣 Caught: ${B.catches}/${B.targetCatches}</text>`);
+  const pop = !isReplaying && G.clock < B.popUntil && B.popText
+    ? `<g transform="translate(132 30)"><rect x="-98" y="-12" width="196" height="24" rx="12" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.8" font-weight="800" fill="#ffd97d">${esc(B.popText)}</text></g>`
+    : `<text x="16" y="30" font-size="12" font-weight="900" fill="#1e5370">🎣 Caught: ${B.catches}/${B.targetCatches}</text>`;
 
   const pct = isReplaying
     ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
     : Math.min(100, Math.round((B.elapsed / B.duration) * 100));
 
   el.innerHTML = `
-    <rect x="2" y="2" width="348" height="224" rx="18" fill="#eef6f9" stroke="#262122" stroke-width="2.6"/>
-    <!-- Left Cozy Pond & Fishing Cat Scene -->
-    <path d="M12 138 Q68 130 120 138 T222 138 L222 198 Q222 204 214 204 L20 204 Q12 204 12 198 Z" fill="#89c5dc" stroke="#262122" stroke-width="1.8"/>
-    <path d="M28 158 Q62 153 96 158 M132 168 Q166 163 200 168" fill="none" stroke="#fffdf6" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-    <!-- Wooden Dock & Fishing Cat -->
-    <rect x="14" y="116" width="76" height="14" rx="5" fill="#c7955c" stroke="#262122" stroke-width="1.8"/>
-    <path d="M68 104 Q118 46 160 66" fill="none" stroke="#7a4b2e" stroke-width="3.2" stroke-linecap="round"/>
-    <line x1="160" y1="66" x2="160" y2="${pondFishY.toFixed(1)}" stroke="#fffdf6" stroke-width="2" stroke-dasharray="${B.inside ? "none" : "4 3"}"/>
-    <g transform="translate(56 96) rotate(${(B.loudness * -14).toFixed(1)})">${CAT_SOUL_SVG}</g>
-    <!-- Rising Golden Fish / Yuzu in Pond -->
-    <g transform="translate(160 ${pondFishY.toFixed(1)})">
-      ${B.inside ? `<circle r="22" fill="#ffe066" opacity="0.45"/>` : ""}
-      <circle r="15" fill="${splash ? "#ffe066" : "#f49738"}" stroke="#262122" stroke-width="2"/>
-      <text y="5" text-anchor="middle" font-size="14">${splash ? "✨" : "🐟"}</text>
+    <rect width="${W}" height="${H}" fill="#eaf5f9"/>
+    <path d="M10 174 Q74 162 138 172 T248 174 Q256 232 238 258 Q132 268 16 258 Q4 220 10 174 Z" fill="#89c5dc" stroke="#262122" stroke-width="1.8"/>
+    <path d="M28 196 Q68 190 108 196 M142 210 Q180 204 218 210" fill="none" stroke="#fffdf6" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+    <rect x="0" y="144" width="96" height="16" rx="5" fill="#c7955c" stroke="#262122" stroke-width="1.8"/>
+    <path d="M76 130 Q132 60 182 84" fill="none" stroke="#7a4b2e" stroke-width="3.6" stroke-linecap="round"/>
+    <line x1="182" y1="84" x2="182" y2="${pondFishY.toFixed(1)}" stroke="#fffdf6" stroke-width="2.2" stroke-dasharray="${B.inside ? "none" : "5 3"}"/>
+    <g transform="translate(64 122) rotate(${(B.loudness * -14).toFixed(1)})">${CAT_SOUL_SVG}</g>
+    <g transform="translate(182 ${pondFishY.toFixed(1)})">
+      ${B.inside ? `<circle r="26" fill="#ffe066" opacity="0.45"/>` : ""}
+      <circle r="17" fill="${splash ? "#ffe066" : "#f49738"}" stroke="#262122" stroke-width="2.2"/>
+      <text y="6" text-anchor="middle" font-size="16">${splash ? "✨" : "🐟"}</text>
     </g>
-    <!-- Loudness Lift Meter at bottom-left -->
-    <g transform="translate(18 182)">
-      <text x="0" y="-4" font-size="9.2" font-weight="900" fill="#184766">🔊 Voice Lift (Loud=Up · Soft=Hover)</text>
-      <rect width="140" height="10" rx="5" fill="#fffdf6" stroke="#262122" stroke-width="1.4"/>
-      <rect width="${loudW}" height="10" rx="5" fill="${B.loudness > 0.36 ? "#e05a47" : "#4b83b8"}"/>
-      <line x1="50" y1="-2" x2="50" y2="12" stroke="#262122" stroke-width="1.6"/>
+    <g transform="translate(16 232)">
+      <text x="0" y="-5" font-size="10" font-weight="900" fill="#184766">🔊 Voice Lift (Loud=Up · Soft=Hover)</text>
+      <rect width="164" height="11" rx="5.5" fill="#fffdf6" stroke="#262122" stroke-width="1.5"/>
+      <rect width="${loudW}" height="11" rx="5.5" fill="${B.loudness > 0.36 ? "#e05a47" : "#4b83b8"}"/>
+      <line x1="59" y1="-2" x2="59" y2="13" stroke="#262122" stroke-width="1.8"/>
     </g>
-
-    <!-- Right Stardew-Style Vertical Tension Column (x=238..290) -->
-    <rect x="238" y="${trackTop}" width="52" height="${trackH}" rx="14" fill="#d8edf5" stroke="#262122" stroke-width="2.2"/>
-    <!-- Player Voice-Controlled Yarn Catch Frame -->
-    <rect x="242" y="${(barCenterY - barPxH / 2).toFixed(1)}" width="44" height="${barPxH.toFixed(1)}" rx="10"
-      fill="${B.inside ? "rgba(111, 193, 124, 0.78)" : "rgba(224, 90, 71, 0.45)"}"
-      stroke="${B.inside ? "#1d6e31" : "#a33322"}" stroke-width="2.4"/>
-    <!-- Moving Target Fish Icon -->
-    <g transform="translate(264 ${fishPxY.toFixed(1)})">
-      <circle r="12" fill="#f7b23b" stroke="#262122" stroke-width="2"/>
-      <text y="4.5" text-anchor="middle" font-size="12">🐟</text>
+    <rect x="268" y="${trackTop}" width="56" height="${trackH}" rx="16" fill="#d8edf5" stroke="#262122" stroke-width="2.2"/>
+    <rect x="272" y="${(barCenterY - barPxH / 2).toFixed(1)}" width="48" height="${barPxH.toFixed(1)}" rx="11"
+      fill="${B.inside ? "rgba(111, 193, 124, 0.8)" : "rgba(224, 90, 71, 0.45)"}"
+      stroke="${B.inside ? "#1d6e31" : "#a33322"}" stroke-width="2.6"/>
+    <g transform="translate(296 ${fishPxY.toFixed(1)})">
+      <circle r="13.5" fill="#f7b23b" stroke="#262122" stroke-width="2"/>
+      <text y="5" text-anchor="middle" font-size="13.5">🐟</text>
     </g>
-
-    <!-- Far-Right Catch Progress Bar (x=304..326) -->
-    <rect x="304" y="${trackTop}" width="22" height="${trackH}" rx="11" fill="#eadcc2" stroke="#262122" stroke-width="2"/>
-    <rect x="306" y="${trackTop + trackH - progH}" width="18" height="${Math.max(4, progH)}" rx="9" fill="${B.inside ? "#4caf62" : "#d4961a"}"/>
-    <text x="315" y="25" text-anchor="middle" font-size="9.2" font-weight="900" fill="#262122">${Math.round(B.catchProg * 100)}%</text>
-
-    ${badge}
-    <rect x="18" y="213" width="316" height="5" rx="2.5" fill="#d4e4eb"/>
-    <rect x="18" y="213" width="${(3.16 * pct).toFixed(1)}" height="5" rx="2.5" fill="#2c6294"/>`;
+    <rect x="338" y="${trackTop}" width="24" height="${trackH}" rx="12" fill="#eadcc2" stroke="#262122" stroke-width="2"/>
+    <rect x="340" y="${trackTop + trackH - progH}" width="20" height="${Math.max(4, progH)}" rx="10" fill="${B.inside ? "#4caf62" : "#d4961a"}"/>
+    <text x="350" y="${trackTop + trackH + 14}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#262122">${Math.round(B.catchProg * 100)}%</text>
+    ${pop}
+    <rect x="0" y="0" width="${(W * pct / 100).toFixed(1)}" height="4" fill="#2c6294"/>`;
 }
 
-/* NEW #2: Red Light, Yarn Cat! Renderer (Sustained Voice Sprint + Instant Freeze!) */
 function drawFreezeSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
   if (!el || !G?.freeze) return;
   const F = G.freeze;
   const fr = friendOf(G.ctx.place);
-  const startX = 34, goalX = 278;
+  const startX = 36, goalX = 304;
   const headX = startX + F.progress * (goalX - startX);
-  const laneY = 140;
+  const laneY = 178;
   const shakeX = G.clock < F.shakeUntil ? Math.sin(G.clock * 70) * 5 : 0;
 
   const bgCol = F.light === "red" ? "#fbe3df" : F.light === "warn" ? "#fff4d4" : "#eef6ea";
+  const arenaEl = $("#gm-arena", G.root);
+  if (arenaEl && arenaEl.dataset.bg !== bgCol) {
+    arenaEl.style.background = bgCol;
+    arenaEl.dataset.bg = bgCol;
+  }
   const lightBg = F.light === "red" ? "#c93b2b" : F.light === "warn" ? "#d48d16" : "#2f7a3f";
   const lightTxt = F.light === "red"
     ? "🔴 FREEZE!! STOP SINGING! 👀"
@@ -1439,64 +1685,50 @@ function drawFreezeSvg(isReplaying = false, repT = 0, repDur = 1) {
     ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
     : Math.min(100, Math.round((F.elapsed / F.duration) * 100));
 
-  const badge = isReplaying
-    ? `<g transform="translate(176 24)"><rect x="-90" y="-12" width="180" height="24" rx="12" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.8" font-weight="900" fill="#fffdf6">🎙️ Replaying your sprint…</text></g>`
-    : `<g transform="translate(176 26)"><rect x="-132" y="-14" width="264" height="28" rx="14" fill="${lightBg}" stroke="#262122" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fffdf6">${lightTxt}</text></g>`;
-
   const pop = !isReplaying && G.clock < F.popUntil && F.popText
-    ? `<g transform="translate(176 64)"><rect x="-106" y="-11" width="212" height="22" rx="11" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffd97d">${esc(F.popText)}</text></g>`
+    ? `<g transform="translate(195 78)"><rect x="-114" y="-12" width="228" height="24" rx="12" fill="#262122"/><text y="4" text-anchor="middle" font-size="10.8" font-weight="800" fill="#ffd97d">${esc(F.popText)}</text></g>`
     : "";
 
-  /* Animal faces AWAY on Green, looks sideways on Warn, stares RIGHT AT CAT on Red! */
   const animalFlip = F.light === "green" ? "scale(-1, 1)" : "scale(1, 1)";
   const animalBubble = F.light === "red" ? "👀" : F.light === "warn" ? "❗" : "💤";
 
   el.innerHTML = `
-    <rect x="2" y="2" width="348" height="224" rx="18" fill="${bgCol}" stroke="${F.light === "red" ? "#c93b2b" : "#262122"}" stroke-width="2.8"/>
-    ${badge}
+    <rect width="${W}" height="${H}" fill="${bgCol}"/>
+    <g transform="translate(158 32)">
+      <rect x="-144" y="-16" width="288" height="32" rx="16" fill="${lightBg}" stroke="#262122" stroke-width="2.2"/>
+      <text y="5" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fffdf6">${lightTxt}</text>
+    </g>
     ${pop}
-
-    <!-- Ground Track -->
-    <rect x="18" y="168" width="316" height="18" rx="9" fill="#e6d6b8" stroke="#262122" stroke-width="1.6"/>
-    <!-- Goal Golden Yarn Ball -->
+    <rect x="16" y="210" width="358" height="20" rx="10" fill="#e6d6b8" stroke="#262122" stroke-width="1.8"/>
     <g transform="translate(${goalX + 8} ${laneY - 2})">
-      <circle r="16" fill="#ffd54f" stroke="#262122" stroke-width="2.2"/>
-      <path d="M-8 -5H8M-9 0H9M-8 5H8" stroke="#8c5408" stroke-width="1.8" stroke-linecap="round"/>
+      <circle r="18" fill="#ffd54f" stroke="#262122" stroke-width="2.2"/>
+      <path d="M-9 -5.5H9M-10 0H10M-9 5.5H9" stroke="#8c5408" stroke-width="2" stroke-linecap="round"/>
     </g>
-
-    <!-- Guarding Resident Animal -->
-    <g transform="translate(310 ${laneY - 8})">
-      <circle r="26" fill="${F.light === "red" ? "#ffd2cc" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
+    <g transform="translate(344 ${laneY - 12})">
+      <circle r="30" fill="${F.light === "red" ? "#ffd2cc" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
       <g transform="${animalFlip}">
-        <image href="${fr.href}" x="-22" y="-24" width="44" height="46" preserveAspectRatio="xMidYMax meet"/>
+        <image href="${fr.href}" x="-25" y="-27" width="50" height="52" preserveAspectRatio="xMidYMax meet"/>
       </g>
-      <text x="0" y="-31" text-anchor="middle" font-size="15">${animalBubble}</text>
+      <text x="0" y="-36" text-anchor="middle" font-size="17">${animalBubble}</text>
     </g>
-
-    <!-- Red Sight Cone during Red Light! -->
-    ${F.light === "red" ? `<polygon points="284,${laneY - 12} 28,${laneY - 52} 28,${laneY + 34}" fill="rgba(217, 69, 52, 0.14)"/>` : ""}
-
-    <!-- Stretching Longcat Body (knitted ribbon growing dynamically from startX to headX!) -->
+    ${F.light === "red" ? `<polygon points="314,${laneY - 14} 20,${laneY - 64} 20,${laneY + 42}" fill="rgba(217, 69, 52, 0.16)"/>` : ""}
     <g transform="translate(${shakeX.toFixed(1)} 0)">
-      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="${F.sustainSec >= 0.85 ? "#f4b93c" : "#e05a47"}" stroke-width="20" stroke-linecap="round"/>
-      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="#262122" stroke-width="2.2" stroke-dasharray="4 6" stroke-linecap="round"/>
+      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="${F.sustainSec >= 0.85 ? "#f4b93c" : "#e05a47"}" stroke-width="22" stroke-linecap="round"/>
+      <line x1="${startX}" y1="${laneY}" x2="${headX.toFixed(1)}" y2="${laneY}" stroke="#262122" stroke-width="2.4" stroke-dasharray="4 7" stroke-linecap="round"/>
       <g transform="translate(${headX.toFixed(1)} ${laneY})">
-        ${F.voiced ? `<circle r="22" fill="${F.light === "red" ? "#c93b2b" : "#4caf62"}" opacity="0.28"/>` : ""}
+        ${F.voiced ? `<circle r="24" fill="${F.light === "red" ? "#c93b2b" : "#4caf62"}" opacity="0.28"/>` : ""}
         ${CAT_SOUL_SVG}
       </g>
     </g>
-
-    <text x="176" y="203" text-anchor="middle" font-size="10" font-weight="800" fill="#5e4b3a">Distance ${Math.round(F.progress * 100)}% · Clean Freezes ${F.cleanFreezes} · Caught ${F.caughtCount}</text>
-    <rect x="18" y="213" width="316" height="5" rx="2.5" fill="#dfd2b8"/>
-    <rect x="18" y="213" width="${(3.16 * pct).toFixed(1)}" height="5" rx="2.5" fill="${lightBg}"/>`;
+    <text x="195" y="250" text-anchor="middle" font-size="11" font-weight="800" fill="#5e4b3a">Distance ${Math.round(F.progress * 100)}% · Clean Freezes ${F.cleanFreezes} · Caught ${F.caughtCount}</text>
+    <rect x="0" y="0" width="${(W * pct / 100).toFixed(1)}" height="4" fill="${lightBg}"/>`;
 }
 
-/* NEW #3: Animal Rhythm Echo Renderer (100% Pitch-Free Call & Response!) */
 function drawEchoSvg(isReplaying = false, repT = 0, repDur = 1) {
   const el = $("#gm-box-svg", G?.root);
   if (!el || !G?.echo) return;
   const E = G.echo;
-  const hitX = 76, yMid = 118, speed = 112;
+  const hitX = 82, yMid = 154, speed = 122;
   const fr = friendOf(G.ctx.place);
 
   let tokensSvg = "";
@@ -1504,25 +1736,25 @@ function drawEchoSvg(isReplaying = false, repT = 0, repDur = 1) {
     for (const ph of E.phrases) {
       for (const tk of ph.tokens) {
         const x = hitX + (tk.hitTime - E.elapsed) * speed;
-        if (x < -90 || x > 350) continue;
+        if (x < -90 || x > W + 12) continue;
         if (tk.kind === "tap") {
           const col = tk.grade === "perfect" || tk.grade === "good" ? "#6fc17c" : tk.grade === "miss" ? "#d98273" : "#eab034";
           tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
-            <circle r="15" fill="${col}" stroke="#262122" stroke-width="2.2"/>
-            <text y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#262122">Tap</text>
+            <circle r="17" fill="${col}" stroke="#262122" stroke-width="2.2"/>
+            <text y="4.5" text-anchor="middle" font-size="11" font-weight="900" fill="#262122">Tap</text>
           </g>`;
         } else if (tk.kind === "hold") {
           const w = (tk.dur || 0.65) * speed;
           const prog = Math.min(1, tk.held / 0.40);
           tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
-            <rect x="0" y="-14" width="${w.toFixed(1)}" height="28" rx="14" fill="#f3e6cb" stroke="#262122" stroke-width="2.2"/>
-            <rect x="0" y="-14" width="${(w * prog).toFixed(1)}" height="28" rx="14" fill="#e05a47"/>
-            <text x="${(w / 2).toFixed(1)}" y="4" text-anchor="middle" font-size="10.2" font-weight="900" fill="#262122">Hold━━</text>
+            <rect x="0" y="-16" width="${w.toFixed(1)}" height="32" rx="16" fill="#f3e6cb" stroke="#262122" stroke-width="2.2"/>
+            <rect x="0" y="-16" width="${(w * prog).toFixed(1)}" height="32" rx="16" fill="#e05a47"/>
+            <text x="${(w / 2).toFixed(1)}" y="4.5" text-anchor="middle" font-size="11" font-weight="900" fill="#262122">Hold━━</text>
           </g>`;
         } else if (tk.kind === "rest") {
           tokensSvg += `<g transform="translate(${x.toFixed(1)} ${yMid})">
-            <circle r="14" fill="#d9eef9" stroke="#2b6b94" stroke-width="2" stroke-dasharray="3 3"/>
-            <text y="4" text-anchor="middle" font-size="12">🤫</text>
+            <circle r="16" fill="#d9eef9" stroke="#2b6b94" stroke-width="2.2" stroke-dasharray="4 3"/>
+            <text y="5" text-anchor="middle" font-size="13.5">🤫</text>
           </g>`;
         }
       }
@@ -1535,30 +1767,24 @@ function drawEchoSvg(isReplaying = false, repT = 0, repDur = 1) {
     ? Math.min(100, Math.round((repT / Math.max(0.1, repDur)) * 100))
     : Math.min(100, Math.round((E.elapsed / E.duration) * 100));
 
-  const badge = isReplaying
-    ? `<g transform="translate(176 23)"><rect x="-86" y="-11" width="172" height="22" rx="11" fill="#bf452d"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fffdf6">🎙️ Replaying your rhythm…</text></g>`
-    : `<text x="18" y="25" font-size="10.5" font-weight="900" fill="#8c311f">${esc(E.phaseLabel)}</text>`;
-
   const pop = !isReplaying && G.clock < E.popUntil && E.popText
-    ? `<g transform="translate(176 58)"><rect x="-84" y="-11" width="168" height="21" rx="10.5" fill="#262122"/><text y="3" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffd97d">${esc(E.popText)}</text></g>`
+    ? `<g transform="translate(195 78)"><rect x="-92" y="-12" width="184" height="24" rx="12" fill="#262122"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#ffd97d">${esc(E.popText)}</text></g>`
     : "";
 
   el.innerHTML = `
-    <rect x="2" y="2" width="348" height="224" rx="18" fill="#fcf5e3" stroke="#262122" stroke-width="2.6"/>
-    ${badge}
-    <text x="334" y="25" text-anchor="end" font-size="11.5" font-weight="800" fill="#262122">🥁 ${E.hits}/${E.total}</text>
-    <line x1="20" y1="${yMid}" x2="300" y2="${yMid}" stroke="#cbb792" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="${hitX}" cy="${yMid}" r="26" fill="${E.voiced ? "#ffe082" : "#f3ead6"}" stroke="#8c311f" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <rect width="${W}" height="${H}" fill="#fcf5e3"/>
+    <text x="16" y="30" font-size="11.5" font-weight="900" fill="#8c311f">${esc(E.phaseLabel)} · 🥁 ${E.hits}/${E.total}</text>
+    <line x1="16" y1="${yMid}" x2="340" y2="${yMid}" stroke="#cbb792" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="${hitX}" cy="${yMid}" r="29" fill="${E.voiced ? "#ffe082" : "#f3ead6"}" stroke="#8c311f" stroke-width="2.6" stroke-dasharray="5 4"/>
     ${tokensSvg}
     <g transform="translate(${hitX} ${yMid}) scale(${ringScale})">${CAT_SOUL_SVG}</g>
-    <g transform="translate(314 ${yMid}) scale(${bossScale})">
-      <circle r="23" fill="${E.bossPulse > 0.1 ? "#ffe066" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
-      <image href="${fr.href}" x="-20" y="-21" width="40" height="42" preserveAspectRatio="xMidYMax meet"/>
+    <g transform="translate(346 ${yMid}) scale(${bossScale})">
+      <circle r="27" fill="${E.bossPulse > 0.1 ? "#ffe066" : "#fffdf6"}" stroke="#262122" stroke-width="2.2"/>
+      <image href="${fr.href}" x="-23" y="-24" width="46" height="48" preserveAspectRatio="xMidYMax meet"/>
     </g>
     ${pop}
-    <text x="176" y="192" text-anchor="middle" font-size="9.8" font-weight="800" fill="#6b5847">💡 Pitch-free! Hum, sing, or make silly animal sounds on the beat</text>
-    <rect x="18" y="211" width="316" height="5.5" rx="2.8" fill="#eadcc2"/>
-    <rect x="18" y="211" width="${(3.16 * pct).toFixed(1)}" height="5.5" rx="2.8" fill="#2f7a3f"/>`;
+    <text x="195" y="242" text-anchor="middle" font-size="10.8" font-weight="800" fill="#6b5847">💡 Pitch-free! Hum, sing, or make silly animal sounds on the beat</text>
+    <rect x="0" y="0" width="${(W * pct / 100).toFixed(1)}" height="4" fill="#2f7a3f"/>`;
 }
 
 /* ---------- iOS Swipe-Down 3-Tone & Noise-Gate Bottom Sheet (`openTuneSheet`) ---------- */
@@ -1817,7 +2043,6 @@ function readVoice(dt) {
   if (f && f.midi != null && heardItself(f.midi)) {
     return { voice: null, gateInfo: { active: false, rms: 0, conf: 0, onsetThr: G.gate.thresholds().onset, reason: "speaker_echo" } };
   }
-  /* Pitch-free Rhythm Echo accepts any clear vocal/clap burst above noise gate even if unpitched! */
   if (G.spec.mech === "echo" && !G.cal && f) {
     const thr = G.gate.thresholds().onset;
     if ((f.rms ?? 0) >= thr * 1.05 && ((f.conf ?? 0) >= 0.32 || (f.rms ?? 0) >= thr * 2.0)) {
@@ -1838,10 +2063,9 @@ function readVoice(dt) {
 function advanceGame(dt) {
   if (!G) return;
   G.clock += dt;
-  if (G.face !== "neutral" && G.clock > G.faceUntil) {
+  if (G.phase !== "result" && G.face !== "neutral" && G.clock > G.faceUntil) {
     G.face = "neutral";
-    const el = $("#gm-judge", G.root);
-    if (el) el.innerHTML = judgeHeroSvg("neutral");
+    paintJudge();
   }
   if (G.touchHoldUntil && G.clock > G.touchHoldUntil) {
     G.touchMidi = null;
@@ -1854,10 +2078,10 @@ function advanceGame(dt) {
   const mr = $("#gm-mic-lbl", G.root);
   if (mr) {
     mr.textContent = voice
-      ? (G.spec.mech === "bobber" || G.spec.mech === "freeze" || G.spec.mech === "echo" ? "🔊 Live" : `🎵 ${noteName(Math.round(voice.midi))}`)
+      ? (G.spec.mech === "bobber" || G.spec.mech === "freeze" || G.spec.mech === "echo" ? "🔊" : `🎵${noteName(Math.round(voice.midi))}`)
       : gateInfo.reason === "breath_noise"
         ? "🛡"
-        : G.micOn ? "🎤" : "🎤 Off";
+        : G.micOn ? "🎤" : "Off";
   }
 
   if (G.cal) {
@@ -1907,165 +2131,105 @@ async function toggleMic() {
   if (b) b.classList.toggle("on", G.micOn);
 }
 
-function renderResultPanel() {
-  const slot = $("#gm-bottom-slot", G?.root);
-  if (!slot || !G || G.phase !== "result" || !G.result) return;
-  const R = G.result;
-  const run = G.lastRun;
-  const playing = !!G.replay?.playing;
-  const gName = garmentName(shownTime(app.S, G.ctx.place), G.ctx.zone);
-  const nt = St.nextTake(app.S, G.ctx.place);
-  const nextLabel = R.monthDone
-    ? "Back to Home ✨"
-    : R.garmentDone
-      ? `Finished ${gName}! Home →`
-      : nt
-        ? `Next Stage (${nt.step}/${STEPS}) →`
-        : "Back to Home →";
-
-  slot.innerHTML = `
-    <div class="gm-result-card">
-      <div class="gm-res-top">
-        <b>🎉 ${esc(gName)} grew to ${R.stepNow}/${STEPS}!</b>
-        ${R.treatsGot ? `<span class="gm-treat-pill">+${R.treatsGot} Treats</span>` : ""}
-      </div>
-      ${R.secretHit ? `<div class="hp-secret-pill">🌟 Secret Melody Decoded: ${esc(R.secretHit)}!</div>` : ""}
-      <div class="gm-replay-row">
-        ${playing
-          ? `<button class="btn small primary" data-act="rep-stop">⏹ Stop Replay</button>`
-          : `<button class="btn small" data-act="rep-raw">${run?.hasMicAudio ? "😂 Replay My Voice" : "▶️ Replay Run"}</button>
-             <button class="btn small" data-act="rep-duet">🎹 Voice + Piano</button>`}
-      </div>
-      <div class="gm-res-ctas">
-        <button class="btn small" data-act="play-again">↻ Play Again</button>
-        <button class="btn primary" data-act="next-stage">${esc(nextLabel)}</button>
-      </div>
-    </div>`;
-
-  const rRaw = $("[data-act=rep-raw]", slot);
-  if (rRaw) rRaw.onclick = () => startReplay(false);
-  const rDuet = $("[data-act=rep-duet]", slot);
-  if (rDuet) rDuet.onclick = () => startReplay(true);
-  const rStop = $("[data-act=rep-stop]", slot);
-  if (rStop) rStop.onclick = () => { stopReplayPlayback(); renderResultPanel(); };
-  $("[data-act=play-again]", slot).onclick = () => {
-    audioContext();
-    stopReplayPlayback();
-    resetStageState(true);
-    renderScreen();
-  };
-  $("[data-act=next-stage]", slot).onclick = () => {
-    stopReplayPlayback();
-    const nextCtx = St.nextTake(app.S, G.ctx.place);
-    if (!nextCtx || R.garmentDone || R.monthDone) {
-      const unlockedSky = R.unlockedSky;
-      leaveGameScreen();
-      return show("home", { noAutoPick: true, unlockedSky });
-    }
-    G.ctx = nextCtx;
-    G.overrideMech = null;
-    G.recordedOnce = false;
-    G.spec = stageSpecFor(G.ctx, null);
-    resetStageState(false);
-    renderScreen();
-  };
-}
-
 function renderScreen() {
   if (!G || !G.root) return;
+  const S = app.S;
   const p = placeById(G.ctx.place);
-  const gName = garmentName(shownTime(app.S, G.ctx.place), G.ctx.zone);
-  const fr = friendOf(G.ctx.place);
+  const gName = garmentName(shownTime(S, G.ctx.place), G.ctx.zone);
+  const sung = St.progress(S, G.ctx.place, G.ctx.time, G.ctx.zone);
+  const segs = Array.from({ length: STEPS }, (_, k) => `<i${k + 1 === G.ctx.step ? ' class="now"' : k < sung ? ' class="done"' : ""}></i>`).join("");
+  const picker = GAME_MECHANICS.map((m) =>
+    `<button class="hp-chip${m.id === G.spec.mech ? " on" : ""}" data-pick-mech="${m.id}">${m.icon} ${m.short}</button>`
+  ).join("");
 
   let readyOverlay = "";
-  let bottomHtml = "";
   if (G.phase === "ready") {
-    const picker = GAME_MECHANICS.map((m) =>
-      `<button class="hp-chip${m.id === G.spec.mech ? " on" : ""}" data-pick-mech="${m.id}">${m.icon} ${m.short}</button>`
-    ).join("");
     readyOverlay = `
-      <div class="gm-ready-overlay">
-        <span class="gm-badge">${esc(G.spec.badge)}</span>
-        <h3 class="gm-stage-title">${esc(G.spec.title)}</h3>
-        <p class="gm-stage-goal">${esc(G.spec.goal)}</p>
-        <div class="gm-ready-btns">
-          <button class="btn primary" data-act="start-play">▶ Play Stage</button>
+      <div class="gm-ready-full">
+        <div class="gm-ready-card">
+          <span class="gm-badge">${esc(G.spec.badge)}</span>
+          <h3 class="gm-stage-title">${esc(G.spec.title)}</h3>
+          <p class="gm-stage-goal">${esc(G.spec.goal)}</p>
+          <button class="btn primary gm-play-cta" data-act="start-play">▶ Play Stage</button>
+          <div class="gm-ready-sub">${picker}</div>
         </div>
-      </div>`;
-    bottomHtml = `
-      <div class="gm-picker-card">
-        <span class="gm-picker-lbl">Switch Voice Mode (5)</span>
-        <div class="gm-ready-sub">${picker}</div>
       </div>`;
   }
 
+  let floatCtrl = "";
   if (G.phase === "playing") {
-    let padHtml = "";
     if (G.spec.mech === "loom") {
-      padHtml = `<div class="hp-lane-btns four">
-        <button class="btn small" data-lane-btn="0">⬆ High</button>
-        <button class="btn small" data-lane-btn="1">● Mid</button>
-        <button class="btn small" data-lane-btn="2">⬇ Low</button>
-        <button class="btn small" data-act="silence-breath">🤫 Quiet</button>
+      floatCtrl = `<div class="gm-float-row">
+        <button class="gm-fbtn" data-lane-btn="0">⬆ High</button>
+        <button class="gm-fbtn" data-lane-btn="1">● Mid</button>
+        <button class="gm-fbtn" data-lane-btn="2">⬇ Low</button>
+        <button class="gm-fbtn" data-act="silence-breath">🤫 Quiet</button>
+        <button class="gm-fbtn ico" data-act="back-pick" aria-label="Switch Mode">🎮</button>
       </div>`;
     } else if (G.spec.mech === "glide") {
-      padHtml = `<div class="hp-pad" id="gm-touch-pad" role="slider" aria-label="Touch Glide Pad">
-        <span>👆 Touch Glide Pad: drag right = woo~↗ · drag left = ah~↘</span>
+      floatCtrl = `<div class="gm-float-row">
+        <div class="gm-fpad" id="gm-touch-pad">👆 Drag right ↗ / left ↘</div>
+        <button class="gm-fbtn ico" data-act="restart" aria-label="Restart">↻</button>
+        <button class="gm-fbtn ico" data-act="back-pick" aria-label="Switch Mode">🎮</button>
       </div>`;
     } else if (G.spec.mech === "bobber") {
-      padHtml = `<div class="hp-pad" id="gm-bobber-pad" role="button" aria-label="Touch Loudness Lift">
-        <span>🔊 Touch Lift: Hold = Sing Loud (Up) · Release = Drop</span>
+      floatCtrl = `<div class="gm-float-row">
+        <div class="gm-fpad" id="gm-bobber-pad">🔊 Hold = Loud (Up) · Release = Drop</div>
+        <button class="gm-fbtn ico" data-act="restart" aria-label="Restart">↻</button>
+        <button class="gm-fbtn ico" data-act="back-pick" aria-label="Switch Mode">🎮</button>
       </div>`;
     } else if (G.spec.mech === "freeze") {
-      padHtml = `<div class="hp-pad" id="gm-freeze-pad" role="button" aria-label="Touch Sprint and Freeze">
-        <span>🏃 Touch Test: Hold to Sprint on GREEN · Release to FREEZE on RED!</span>
+      floatCtrl = `<div class="gm-float-row">
+        <div class="gm-fpad" id="gm-freeze-pad">🏃 Hold = Sprint · Release = FREEZE</div>
+        <button class="gm-fbtn ico" data-act="restart" aria-label="Restart">↻</button>
+        <button class="gm-fbtn ico" data-act="back-pick" aria-label="Switch Mode">🎮</button>
       </div>`;
     } else {
-      padHtml = `<div class="hp-pad" id="gm-echo-pad" role="button" aria-label="Touch Rhythm Drum">
-        <span>🥁 Touch Drum: Tap = Short Beat · Hold = Long Beat━━</span>
+      floatCtrl = `<div class="gm-float-row">
+        <div class="gm-fpad" id="gm-echo-pad">🥁 Tap = Short · Hold = Long━━</div>
+        <button class="gm-fbtn ico" data-act="restart" aria-label="Restart">↻</button>
+        <button class="gm-fbtn ico" data-act="back-pick" aria-label="Switch Mode">🎮</button>
       </div>`;
     }
-    bottomHtml = `<div class="gm-play-ctrl">${padHtml}
-      <div class="hp-actions">
-        <button class="btn small" data-act="restart">↻ Restart</button>
-        <button class="btn small" data-act="back-pick">🎮 Switch Mode</button>
-        <button class="btn small" data-act="open-tune">🎛️ Tune</button>
-      </div>
-    </div>`;
   }
 
   G.root.innerHTML = `
-    <div class="gm-wrap">
-      <header class="gm-top">
-        <button class="home-pill paper" data-act="exit">‹ Home</button>
-        <div class="gm-crumb">
-          <b>${esc(p.name)}</b>
-          <span>${esc(gName)} · ${G.ctx.step}/${STEPS}</span>
-        </div>
-        <div class="gm-top-r">
-          <button class="hp-cal-btn" data-act="open-tune">🎛️ Tune</button>
-          <button class="hp-mic${G.micOn ? " on" : ""}" id="gm-mic-btn"><span id="gm-mic-lbl">${G.micOn ? "🎤" : "🎤 Off"}</span></button>
-        </div>
-      </header>
-
-      <section class="gm-hero">
-        <div class="gm-judge" id="gm-judge">${judgeHeroSvg(G.face)}</div>
-        <div class="gm-friend">
-          <svg viewBox="0 0 90 90" class="gm-friend-svg"><image href="${fr.href}" x="4" y="4" width="82" height="82" preserveAspectRatio="xMidYMax meet"/></svg>
-          <small>${esc(fr.name)}</small>
-        </div>
-      </section>
-
-      <div class="gm-field-wrap">
-        <svg class="hp-box-svg" id="gm-box-svg" viewBox="0 0 352 228" aria-label="Game Stage"></svg>
-        ${readyOverlay}
+    <header class="take-head gm-head">
+      <button class="icon-btn" data-act="exit" aria-label="Back to Home">✕</button>
+      <div class="take-title">
+        <b>${esc(gName)}</b>
+        <span class="psegs" aria-hidden="true">${segs}</span>
+        <span class="sub">${esc(p.name)} · ${esc(G.spec.title)}</span>
       </div>
+      <div class="gm-top-r">
+        <button class="hp-cal-btn" data-act="open-tune">🎛️ Tune</button>
+        <button class="hp-mic${G.micOn ? " on" : ""}" id="gm-mic-btn"><span id="gm-mic-lbl">${G.micOn ? "🎤" : "Off"}</span></button>
+      </div>
+    </header>
 
-      <div id="gm-bottom-slot">${bottomHtml}</div>
+    <div class="gm-arena" id="gm-arena" style="background:${esc(G.spec.bg || "#fffdf6")}">
+      <svg class="gm-svg-full" id="gm-box-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="Game Stage"></svg>
+      <div class="judge-peek" id="gm-judge-peek" aria-hidden="true"></div>
+      <div class="gm-float-bar" id="gm-float-bar"${G.phase !== "playing" ? " hidden" : ""}>${floatCtrl}</div>
+      <div class="gm-replay-bar" id="gm-replay-bar" hidden>
+        <span id="gm-replay-lbl">🎙️ Replaying…</span>
+        <button class="btn small primary" data-act="stop-rep">⏹ Stop</button>
+      </div>
+      ${readyOverlay}
+    </div>
+
+    <div class="judge-wrap" id="gm-judge-wrap">
+      <div class="judge-art" id="gm-judge"></div>
+      <div class="fx" id="gm-fx" aria-hidden="true"></div>
+      <div class="judge-paddle" id="gm-paddle" hidden>10</div>
+      <div class="stitch-pop" id="gm-stitch-pop" hidden>🐈 The cat grew longer!</div>
     </div>`;
 
+  G.judgeBack = "";
+  paintJudge(true);
+  paintComboFx(G.tier);
+  if (G.phase === "playing") paintPeek(G.face, "");
   drawCurrentPlayfield();
-  if (G.phase === "result") renderResultPanel();
   wireGameEvents();
 }
 
@@ -2077,6 +2241,12 @@ function wireGameEvents() {
   };
   $("#gm-mic-btn", r).onclick = () => toggleMic();
   $$("[data-act=open-tune]", r).forEach((b) => (b.onclick = () => openTuneSheet()));
+
+  const stopRep = $("[data-act=stop-rep]", r);
+  if (stopRep) stopRep.onclick = () => {
+    stopReplayPlayback();
+    openResultSheet();
+  };
 
   const startBtn = $("[data-act=start-play]", r);
   if (startBtn) startBtn.onclick = () => {
@@ -2204,8 +2374,13 @@ export function renderGameScreen(root, { ctx = null } = {}) {
     touchLoud: null,
     touchHoldUntil: 0,
     touchSilenced: false,
-    face: "pleased",
+    face: "neutral",
     faceUntil: 0,
+    peekFace: "",
+    peekTag: "",
+    judgeBack: "",
+    streak: 0,
+    tier: 0,
     clock: 0,
     raf: 0,
     lastT: 0,
