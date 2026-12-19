@@ -1657,3 +1657,7 @@ body { background: var(--sky, var(--soft)); }
 .gm-tune-head { text-align: center; margin-bottom: 6px; }
 .gm-tune-head h2 { margin: 0 0 3px; font-size: 17px; }
 .gm-tune-sub { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.32; }
+
+/* ---------- sitting with them (ui/home.js, sit.js; a Dev tools trial, 2026-12-18) ---------- */
+.home-sit { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 62px); left: max(14px, env(safe-area-inset-left, 0px)); max-width: calc(100% - 28px); font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px; color: var(--ink, #262122); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.home-sit[hidden] { display: none; }

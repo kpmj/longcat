@@ -14,6 +14,7 @@ import { DEMO_VOICES } from "../audio/demo-voices.js";
 import { MUSIC, MUSIC_PLACES, setTune, setPlaceMusic, startMusic, stopMusic, setTapSource, prepareTaps, tapSound, musicState } from "../audio/ambient.js";
 import { openMic, closeMic, readMic, micReady, MIC_MODES, setMicMode, micMode } from "../audio/mic.js";
 import { isNativeIos, nativeMicState } from "../native.js";
+import { SIT_MINUTES, sitOn, sitMinutes, setSit } from "../sit.js";
 import { resetTips } from "./tips.js";
 import { openVoiceCard } from "./voice-card.js";
 
@@ -212,6 +213,12 @@ export function openDev() {
     <h3>Dev tools</h3>
     <p class="muted small">Today is ${St.todayKey(S, real)} (offset ${S.dev.dayOffset} days) · sound ${audioState()} · faces learned ${S.faces} / 12 · sung on ${S.journal.length} days · ${S.takes.length} takes</p>
     <div class="try-box">
+      <h4>Try: sitting with them (2026-12-18)</h4>
+      <p class="muted small">From the board “The capybara keeps you company”. While Home is open the garment grows a row every few minutes, with nothing to sing; the first row of a sitting comes after a minute. Only while the screen is on: Home keeps it awake. Leaving loses nothing. A row counts as a sung step does, treats too. With no garment chosen, the next one goes on by itself. Singing works as before. Off for players.</p>
+      <div class="radio"><label><input type="checkbox" name="trysit" ${sitOn(S) ? "checked" : ""}> <span><b>Sit with them</b><small>A line on Home says which garment and when the next row comes.</small></span></label></div>
+      <div class="radio">${SIT_MINUTES.map((m) => `<label><input type="radio" name="sitmin" value="${m}" ${sitMinutes(S) === m ? "checked" : ""}> A row every ${m === 1 ? "minute (to check it quickly)" : `${m} minutes`}</label>`).join("")}</div>
+    </div>
+    <div class="try-box">
       <h4>Try: Zelda × Undertale singing game prototype (2026-12-13)</h4>
       <p class="muted small">Playable prototype of the three proposed voice-game modes (1. Forgiving Contour Hum + World Musical Callback, 2. 3-String Yarn Loom Box, 3. Sky-Bell Breath Box). Runs in its own sandbox without touching your save.</p>
       <button class="btn small primary" data-a="hum-proto">Open playable demo</button>
@@ -333,6 +340,10 @@ export function openDev() {
   /* "Singing well stays on the garment" (the trial of 2026-12-10) sits first in the box of a step as a game since
      2026-12-12 (the designer drew an arrow there): the reveal and the prize stand on it */
   const tm = el.querySelector("input[name=trymark]");
+  /* sitting with them (2026-12-18): Home starts or stops counting when it is drawn again */
+  const sitBox = el.querySelector("input[name=trysit]");
+  sitBox.onchange = () => { setSit(S, sitBox.checked); done(null); toast(sitBox.checked ? `Sitting with them: a row every ${sitMinutes(S) === 1 ? "minute" : `${sitMinutes(S)} minutes`} while Home is open.` : "Sitting with them: off."); };
+  $$("input[name=sitmin]", el).forEach((i) => (i.onchange = () => { setSit(S, undefined, i.value); app.save(); toast(`A row every ${i.value === "1" ? "minute" : `${i.value} minutes`}.`); }));
   /* the six trials of a step as a game: each on its own; the reveal and the prize stand on what a take won, so they
      turn "Singing well stays on the garment" on, and turning that off turns them off (state.js setFun, setTry) */
   const funBoxes = $$("input[name=tryfun]", el), syncFun = () => { funBoxes.forEach((i) => (i.checked = St.tryFun(S, i.value))); tm.checked = St.tryMark(S); };

@@ -23,6 +23,8 @@ import { revealItem, cheerItem, prizeTap, itemLine, ticketTap, openTicket } from
 import { drillForStep } from "../drill/drills.js";
 import { openVoiceCard } from "./voice-card.js";
 import { warmTakeAudio } from "./take-screen.js";
+import * as Sit from "../sit.js";
+import { isNativeIos, nativeKeepAwake } from "../native.js";
 
 /* Main page cat order from left to right: Hat (bottom), Scarf (scarf), Body/Top (top) */
 const HOME_ZONES = ["bottom", "scarf", "top"].map((id) => ZONES.find((z) => z.id === id)).filter(Boolean);
@@ -90,7 +92,88 @@ function cheerOnSun(e) {
   cheerItem(el);
 }
 function onResize() { clearTimeout(resizeT); resizeT = setTimeout(() => paintArt(), 120); }
-function leaveHome() { stopMusic(); window.removeEventListener("resize", onResize); clearTimeout(resizeT); }
+function leaveHome() { stopMusic(); window.removeEventListener("resize", onResize); clearTimeout(resizeT); stopSitting(); }
+
+/* ---------- sitting with them (a Dev tools trial, 2026-12-18; the rules are sit.js) ----------
+   While Home is on the screen a second is counted at a time; a row due is knitted here, on the picture, with the
+   step's glow and its cat's hop, and no sound (every sound has one place in the game). A finished garment puts the
+   next one on by itself; a finished time of day plays its beat as after singing. The screen is kept awake while
+   this runs (the app: the phone's idle timer; a browser: a screen wake lock where it has one). A sitting is one
+   stretch on Home: away from it for more than a minute, the next one starts again with its quick first row. */
+let sitTimer = 0, sitLast = 0, sitSeen = 0, sitSaved = 0, wakeLock = null;
+const sitting = { rows: 0 };
+const SIT_BREAK = 60000;
+function keepAwake(on) {
+  if (isNativeIos()) return nativeKeepAwake(on);
+  if (!on) { if (wakeLock) wakeLock.release().catch(() => {}); wakeLock = null; return; }
+  if (wakeLock && !wakeLock.released) return;
+  if (typeof navigator !== "undefined" && navigator.wakeLock?.request) navigator.wakeLock.request("screen").then((l) => { wakeLock = l; }, () => {});
+}
+function stopSitting() {
+  if (!sitTimer) return;
+  clearInterval(sitTimer);
+  sitTimer = 0;
+  keepAwake(false);
+  app.save();
+}
+function startSitting(root) {
+  const S = app.S;
+  if (!Sit.sitOn(S)) return stopSitting();
+  const now = performance.now();
+  if (now - sitSeen > SIT_BREAK) sitting.rows = 0;
+  sitSeen = sitLast = now;
+  keepAwake(true);
+  paintSit(root);
+  if (sitTimer) return;
+  sitTimer = setInterval(sitSecond, 1000);
+}
+function sitSecond() {
+  const S = app.S, now = performance.now(), dt = (now - sitLast) / 1000;
+  sitLast = now;
+  if (app.screen !== "home" || !Sit.sitOn(S)) return stopSitting();
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  if (now - sitSeen > SIT_BREAK) sitting.rows = 0;
+  sitSeen = now;
+  keepAwake(true); // a browser lets the lock go when the page is hidden; it is asked for again on return
+  const place = S.here;
+  if (!Sit.canSit(S, place, { away: visiting(S, place) })) return;
+  if (Sit.sitTick(S, sitting, dt)) return knitRow();
+  if (now - sitSaved > 30000) { sitSaved = now; app.save(); }
+  paintSit();
+}
+function knitRow() {
+  const S = app.S, place = S.here, out = Sit.sitRow(S, place, app.real());
+  sitSaved = performance.now();
+  app.save();
+  if (!out) return paintSit();
+  buzz("light");
+  if (out.timeDone) return show("beat", { place, time: out.timeDone });
+  if (out.garmentDone) {
+    const name = garmentName("morning", out.zone).toLowerCase();
+    if (out.nextZone) { St.chooseZone(S, place, out.nextZone); app.save(); }
+    show("home", { noAutoPick: true, picked: out.nextZone || out.zone, unlockedSky: out.unlockedSky || null });
+    /* after the new sky's own line, when there is one */
+    const line = `The ${name} is done.${out.nextZone ? ` The ${garmentName("morning", out.nextZone).toLowerCase()} is next.` : ""}`;
+    return out.unlockedSky ? setTimeout(() => app.screen === "home" && toast(line), 3200) : toast(line);
+  }
+  if (out.unlockedSky || out.chose) return show("home", { noAutoPick: true, picked: out.zone, unlockedSky: out.unlockedSky || null, glow: { zone: out.zone, step: out.step } });
+  app.props.glow = { zone: out.zone, step: out.step };
+  repaintHome();
+  paintDock(); // Sing's step number
+  const scene = document.getElementById("home-scene");
+  if (scene) hopCat(scene, out.zone);
+  paintSit();
+}
+/* the line on Home: which garment, and when its next row comes */
+function paintSit(root = document.getElementById("screen")) {
+  const el = root && $(".home-sit", root), S = app.S;
+  if (!el) return;
+  const place = S.here, zone = St.activeZone(S, place) || Sit.sitNextZone(S, place);
+  if (!zone || !Sit.canSit(S, place, { away: visiting(S, place) })) { el.hidden = true; return; }
+  const left = Sit.sitLeft(S, sitting.rows), when = left < 60 ? "in under a minute" : `in ${Math.ceil(left / 60)} min`;
+  el.hidden = false;
+  el.textContent = `🧶 ${garmentName("morning", zone)}, row ${Math.min(STEPS, St.progress(S, place, null, zone) + 1)} ${when}`;
+}
 
 /* a card says which cat it is about: that cat hops once as its sheet opens.
    During FTUE "pick" and "sing" (before finishing the first drill), only the Hat cat ("bottom") is selectable;
@@ -141,6 +224,11 @@ export function renderHome(root) {
   const shown = shownTime(S, place), away = visiting(S, place);
   /* a time not reached yet, opened by the dev tools' switch: looked at, not sung */
   const ahead = away && !St.reachedTimes(S, place).includes(shown);
+  /* sitting with them (Dev tools): no garment chosen, the next one goes on by itself instead of the picker */
+  if (Sit.canSit(S, place, { away }) && St.needsPick(S, place)) {
+    const z = Sit.sitNextZone(S, place);
+    if (z && St.chooseZone(S, place, z)) { app.save(); setTimeout(paintDock, 0); } // the dock was drawn before this page
+  }
   const nt = St.nextTake(S, place);
   /* who is visiting follows the date; Home is where a day that has turned is first noticed */
   St.keepVisit(S, real);
@@ -177,6 +265,7 @@ export function renderHome(root) {
       <div class="home-tools">${unread.length ? `<button class="home-ico paper letter" data-act="letter" aria-label="A letter">✉<i></i></button>` : ""}<button class="home-ico paper voice" data-act="voice" aria-label="My voice growth">∿</button><button class="home-ico paper music${musicOn(S) ? "" : " off"}" data-act="music" aria-pressed="${musicOn(S)}" aria-label="Music">♪</button></div>
     </header>
     ${special ? '<span class="home-special paper">New Year visit</span>' : ""}
+    ${Sit.sitOn(S) ? '<span class="home-sit paper" role="status" hidden></span>' : ""}
     <section class="home-tray paper" aria-label="The three garments">
       ${ftueBanner}
       <div class="home-tray-head">
@@ -277,6 +366,7 @@ export function renderHome(root) {
   if (!nt && time && !away && !app.props.noAutoPick && (!S.ftue || S.ftue === "done")) setTimeout(() => app.screen === "home" && document.getElementById("home-scene") && openPicker(), 350);
   if (!app.canSave && !warnedSave) { warnedSave = true; setTimeout(() => toast("This browser won’t remember your progress."), 600); }
   if (!away) setTimeout(() => homeTips(root, nt, unread), 450);
+  startSitting(root);
 }
 
 /* the home's one-time tips: the first step, the first letter */
@@ -468,4 +558,4 @@ function askRedo(place, time, zone, step) {
   el.querySelector("[data-a=no]").onclick = () => { closeSheet(true); openGarment(zone, time); };
 }
 
-app.screens.home = { render: renderHome, repaint: repaintHome, openPicker, openGarment, openTimes, leave: leaveHome };
+app.screens.home = { render: renderHome, repaint: repaintHome, openPicker, openGarment, openTimes, leave: leaveHome, sitting: () => ({ rows: sitting.rows, running: !!sitTimer, left: Sit.sitLeft(app.S, sitting.rows) }), sitSecond: (n = 1, dt = 1) => { for (let i = 0; i < n && app.screen === "home"; i++) { sitLast = performance.now() - dt * 1000; sitSecond(); } } };

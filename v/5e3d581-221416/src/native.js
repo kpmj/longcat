@@ -79,6 +79,11 @@ export function nativeMicInfo() {
   return { ...nativeMeta };
 }
 
+/* the screen stays on while Home is sat with (sit.js, a Dev tools trial); off again when Home is left */
+export function nativeKeepAwake(on) {
+  post({ type: "keepAwake", on: !!on });
+}
+
 export function nativeOpenSettings() {
   post({ type: "openSettings" });
 }
