@@ -22,13 +22,16 @@ export const TICK_MAX = 2;
 /* Home's order, left to right */
 export const SIT_ORDER = ["bottom", "scarf", "top"];
 
-export const sitOn = (S) => !!S?.dev?.sit;
+/* the designer tried it the same day and asked for it off (「把陪牠坐著的開關關掉」, 2026-12-18): a save where it was turned on
+   before that (`sit: true`) reads as off. The switch writes SIT_ROUND, so turning it on again works. */
+export const SIT_ROUND = 2;
+export const sitOn = (S) => S?.dev?.sit === SIT_ROUND;
 export const sitMinutes = (S) => (SIT_MINUTES.includes(S?.dev?.sitMin) ? S.dev.sitMin : SIT_DEFAULT);
 export const sitAcc = (S) => (Number.isFinite(S?.dev?.sitAcc) && S.dev.sitAcc > 0 ? S.dev.sitAcc : 0);
 
 export function setSit(S, on, minutes) {
   S.dev = S.dev || {};
-  if (on !== undefined) S.dev.sit = !!on;
+  if (on !== undefined) S.dev.sit = on ? SIT_ROUND : false;
   if (minutes !== undefined && SIT_MINUTES.includes(Number(minutes))) S.dev.sitMin = Number(minutes);
   return { on: sitOn(S), minutes: sitMinutes(S) };
 }
